@@ -34,10 +34,13 @@ export async function loadWorld() {
   const halls = new Map(W.buildings.filter(b => b.s).map(b => [b.n, b])); for (const b of halls.values()) b.box = { x0: b.x0, x1: b.x1, z0: b.z0, z1: b.z1 };
   for (const b of W.buildings) { const h = b.o && halls.get(b.o); if (h) { h.box.x0 = Math.min(h.box.x0, b.x0); h.box.x1 = Math.max(h.box.x1, b.x1); h.box.z0 = Math.min(h.box.z0, b.z0); h.box.z1 = Math.max(h.box.z1, b.z1); } }
   for (const [k, r, h] of [['lamp', 0.16, 4], ['bench', 0.5, 0.6], ['pole', 0.2, 9], ['flood', 0.4, 15], ['uprights', 0.22, 3], ['hoop', 0.16, 3], ['flag', 0.16, 9], ['rack', 0.7, 0.8]]) for (const q of W.props[k]) put(trunks, 8, q[0], q[1], { x: q[0], z: q[1], r, h });
+  // Porches with steps. x, z: the middle of the wall behind. nx, nz: outwards. d: how deep. y: the porch floor. run: how far the steps reach.
+  W.porches = W.porches.map(([n, x, z, nx, nz, w, d, y, run, risers, top]) => ({ n, x, z, nx, nz, w, d, y, run, risers, top }));
+  for (const o of W.porches) { const at = (s, t) => [o.x + o.nx * s + o.nz * t, o.z + o.nz * s - o.nx * t]; for (const t of o.cols = [-1, -1 / 3, 1 / 3, 1].map(k => k * (o.w / 2 - 0.85))) { const [x, z] = at(o.d - 0.75, t); W.round.push({ x, z, r: 0.6, h: 14 }); } for (const k of [-1, 1]) wall(...at(o.d - 0.1, k * (o.w / 2 - 0.35)), ...at(o.d + o.run, k * (o.w / 2 - 0.35)), 2.1); }
   for (const [x, z, r, h] of [...W.props.chimney, ...W.props.tank]) W.round.push({ x, z, r, h }); for (const [x, z] of W.props.mast) W.round.push({ x, z, r: 1.7, h: 30 });
   for (const [k, h] of [['net', 0], ['fence', 0], ['solar', 1.7]]) for (const [ax, az, bx, bz, tall] of W.props[k]) wall(ax, az, bx, bz, h || tall);
   for (const t of W.trees) put(trunks, 8, t.x, t.z, t);
-  for (const m of W.marks) if (m.k !== 'marker') put(trunks, 8, m.x, m.z, { x: m.x, z: m.z, r: m.k === 'fountain' ? 4.2 : m.k === 'spirit' ? 1.7 : 1.2 });
+  for (const m of W.marks) if (m.k !== 'marker') put(trunks, 8, m.x, m.z, { x: m.x, z: m.z, r: m.k === 'fountain' ? 4.2 : m.k === 'spirit' ? 1.7 : m.k === 'jimmy' ? 0.8 : 1.2, ...(m.bed ? { x: m.bed[0], z: m.bed[1], r: m.bed[2] } : {}) });
 }
 
 // ---------- LOOKING THINGS UP ----------
@@ -79,11 +82,17 @@ const span = { t: 0, d: 0, y: 0 };
 export function onSpan(o, x, z) { const dx = x - o.a[0], dz = z - o.a[1]; span.t = dx * o.ux + dz * o.uz; span.d = dx * -o.uz + dz * o.ux; span.y = o.ya + (o.yb - o.ya) * clamp(span.t / o.l); return span; }
 export function tunnelAt(x, y, z) { for (const t of W.tunnels) { const s = onSpan(t, x, z); if (s.t > 0 && s.t < t.l && Math.abs(s.d) < t.w / 2 + 0.3 && y < s.y + 1.6) return t; } return null; }
 
+// How high a porch or its steps are at a spot, or a very low number if there are none here.
+export function porchAt(x, z) {
+  for (const o of W.porches) { const a = x - o.x, b = z - o.z, s = a * o.nx + b * o.nz, t = Math.abs(a * o.nz - b * o.nx); if (s > -0.5 && s < o.d + o.run && t < o.w / 2) return o.y - Math.max(0, s - o.d) / o.run * o.risers * 0.155; }
+  return -1e9;
+}
 // The highest surface that someone at height y could be standing on.
 export function floorAt(x, y, z) {
   const t = tunnelAt(x, y, z); if (t) return onSpan(t, x, z).y;
   let f = heightAt(x, z);
   for (const b of W.bridges) { const s = onSpan(b, x, z); if (s.t > -0.5 && s.t < b.l + 0.5 && Math.abs(s.d) < b.w / 2 && y > s.y - 0.9) f = Math.max(f, s.y); }
+  const p = porchAt(x, z); if (y > p - 0.9) f = Math.max(f, p);
   for (const b of buildingsNear(x, z)) if (y > b.g && inBuilding(b, x, z)) { const r = roofAt(b, x, z); if (y > r - 0.75) f = Math.max(f, r); }
   return f;
 }
@@ -111,13 +120,14 @@ export function slide(x, y, z, r) {
     if (!moved) break;
   }
   for (const b of W.bridges) { const s = onSpan(b, push.x, push.z), m = b.w / 2 - r; if (s.t > 1.5 && s.t < b.l - 1.5 && Math.abs(s.d) > m && Math.abs(s.d) < b.w / 2 + r && y > s.y - 0.9 && y < s.y + 0.95 && y - heightAt(push.x, push.z) > 0.8) { const k = Math.sign(s.d) * (Math.abs(s.d) < b.w / 2 ? m : b.w / 2 + r) - s.d; push.x += -b.uz * k; push.z += b.ux * k; } }
+  if (y < porchAt(push.x, push.z) - 0.75) for (const o of W.porches) { const t = (push.x - o.x) * o.nz - (push.z - o.z) * o.nx, k = Math.sign(t) * (o.w / 2 + r) - t; if (Math.abs(t) < o.w / 2) { push.x += o.nz * k; push.z -= o.nx * k; push.hit = o; } }      // the porch's sides
   push.x = clamp(push.x, X0 + EDGE, X1 - EDGE); push.z = clamp(push.z, Z0 + EDGE, Z1 - EDGE); if (push.x !== x && (push.x === X0 + EDGE || push.x === X1 - EDGE) || push.z !== z && (push.z === Z0 + EDGE || push.z === Z1 - EDGE)) push.hit = 'edge';
   return push;
 }
 // Is this spot open air? The camera uses it to stay out of walls and hills.
 export function openAt(x, y, z, below = null) {
   if (below) { const s = onSpan(below, x, z); if (s.t > 0 && s.t < below.l) return Math.abs(s.d) < below.w / 2 - 0.12 && y > s.y + 0.15 && y < s.y + below.h - 0.12; }
-  if (y < heightAt(x, z) + 0.25) return false;
+  if (y < Math.max(heightAt(x, z), porchAt(x, z)) + 0.25) return false;
   for (const b of buildingsNear(x, z)) if (y < b.top + 0.15 && !(b.u && y < b.b - 0.2) && inBuilding(b, x, z) && y < roofAt(b, x, z) + 0.2) return false;
   return true;
 }

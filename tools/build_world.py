@@ -249,6 +249,17 @@ def gabled(f, ref, low, angle, mid, blocks, name, sec, wall, roof, lh, door):
         q = back([(x1, z0), (x1, z1), (x0, z1), (x0, z0)], angle, mid); g = clean(Polygon(q)); q = q if Polygon(q).exterior.is_ccw else [q[1], q[0], q[3], q[2]]
         emit(g, ref, low, ref + lv * lh, lh, wall, roof, 'gable', sides=q, **({'name': name, 'sec': sec, 'door': door} if k == 0 else {'owner': name}))
 
+porches = []; paved = []
+def porch(n, f, ref, eave, bottom, lh):
+    """Take the porch out of the hall's outline, write down its floor and steps, and hang a gable over it. Returns the new outline and door."""
+    o = M.PORCH[n]; (a, b), (c, e) = o['front'], o['back']; w = math.dist(a, b); u = ((b[0] - a[0]) / w, (b[1] - a[1]) / w); nx, nz = -u[1], u[0]
+    mx, mz = (c[0] + e[0]) / 2, (c[1] + e[1]) / 2; d = ((a[0] + b[0]) / 2 - mx) * nx + ((a[1] + b[1]) / 2 - mz) * nz
+    if d < 0: nx, nz, d = -nx, -nz, -d
+    y, run, top = ref + o['rise'], o['risers'] * o['tread'], eave - 1.5; at = lambda s, t: (mx + nx * s + u[0] * t, mz + nz * s + u[1] * t)
+    porches.append([n, *(round(v, 2) for v in (mx, mz)), round(nx, 4), round(nz, 4), *(round(v, 2) for v in (w, d, y, run)), o['risers'], round(top, 2)]); paved.append(Polygon([at(0, -w / 2 - .5), at(d + run + 1, -w / 2 - .5), at(d + run + 1, w / 2 + .5), at(0, w / 2 + .5)]))
+    q = [at(d + .3, -w / 2), at(-9, -w / 2), at(-9, w / 2), at(d + .3, w / 2)]; q = q if Polygon(q).exterior.is_ccw else [q[1], q[0], q[3], q[2]]
+    emit(clean(Polygon(q)), top, top, eave, 1.5, 'white', 'tile', 'gable', owner=n, under=True, sides=q)
+    return clean(f.difference(Polygon([c, a, b, e]).buffer(0.06, join_style='mitre'))).simplify(0.25), (mx, mz, nx, nz, y)
 small = [(Point(x, z), *rest) for x, z, *rest in M.SMALL]
 for i, t, p in raw:
     f = clean(p).simplify(0.18)
@@ -276,6 +287,7 @@ for i, t, p in raw:
     if wall in ('brick', 'pale', 'tan') and lv == 1 and not sec: lh = 5.0
     if eave: lh = eave / lv
     door = front_door(f, hs); ref = door[4] if door else float(np.median(hs)); top = max(ref + lv * lh, high + max(1, lv - 1) * lh * 0.8); taken.append(f); bottom = low - 1.2
+    if n in M.PORCH: f, door = porch(n, f, ref, top, bottom, lh)
     if n: used_names[n] = used_names.get(n, 0) + 1
     if wall == 'stand':
         ground0 = min(height(*q) for q in field.exterior.coords); far = lambda x, z: field.distance(Point(x, z)) - 4; front = clean(Polygon(M.PLECKER))
@@ -332,6 +344,7 @@ for r in sorted(roads, key=lambda r: {'stream': 0, 'trail': 1, 'walk': 2, 'steps
     stroke(r['p'], r['w'] + (0.5 if r['k'] in ('walk', 'street') else 0), {'stream': WET, 'rail': BED, 'walk': PATH, 'steps': PATH, 'trail': PATH}.get(r['k'], TAR))
 for f in taken: dr.polygon(T(f.buffer(0.5).exterior.coords), fill=HOUSE)
 for l in lakes: dr.polygon(T(l['p'].exterior.coords), fill=WET)
+for p in paved: dr.polygon(T(p.exterior.coords), fill=PATH)
 for b in bridges + tunnels: stroke([b['a'], b['b']], 0.5, PATH) if b in tunnels else None
 ground = np.array(im)[::2, ::2]
 
@@ -449,10 +462,10 @@ b2 = [pack_b(b) for b in blds]
 line = lambda r: {'k': r['k'], 'w': round(r['w'], 1), 'p': rows(r['p']), **({'n': r['n']} if r['n'] else {}), **({'two': 1} if r['two'] else {})}
 spot = lambda b: {k: ([round(v, 2) for v in b[k]] if isinstance(b[k], tuple) else round(b[k], 2) if isinstance(b[k], float) else b[k]) for k in b if k != 'id'}
 marks = []
-for n, lat, lon, kind, text in LANDMARKS: x, z = place(lat, lon); marks.append({'n': n, 'x': round(x, 1), 'z': round(z, 1), 'k': kind, 't': text})
+for n, lat, lon, kind, text in LANDMARKS: x, z = place(lat, lon); marks.append({'n': n, 'x': round(x, 1), 'z': round(z, 1), 'k': kind, 't': text, **({'bed': M.JIMMY_BED} if kind == 'bigjimmy' else {})})
 world = {'made': 'tools/build_world.py', 'credit': 'Map data © OpenStreetMap contributors (ODbL). Elevation: USGS 3DEP via Terrain Tiles.', 'sea': SEA, 'origin': L0, 'kx': KX, 'ky': KY, 'size': [X0, X1, Z0, Z1, CELL],
          'sections': [{'n': n, 't': d, 'g': GROUNDS.get(n, [])} for n, (d, _) in SECTIONS.items()], 'roads': [line(r) for r in roads if LineString(r['p']).intersects(inside)], 'areas': [{'k': k, 'p': rows(p)} for k, p in areas if clean(p).intersects(inside)],
-         'crossings': [rows(c) for c in crossings], 'campus': [rows(c.exterior.coords) for c in campus], 'buildings': b2, 'lakes': [{'y': l['y'], 'p': rows(l['p'].simplify(.2).exterior.coords)} for l in lakes], 'bridges': [spot(b) for b in bridges], 'tunnels': [spot(t) for t in tunnels], 'marks': marks, 'props': props, 'fields': fields}
+         'crossings': [rows(c) for c in crossings], 'campus': [rows(c.exterior.coords) for c in campus], 'buildings': b2, 'lakes': [{'y': l['y'], 'p': rows(l['p'].simplify(.2).exterior.coords)} for l in lakes], 'bridges': [spot(b) for b in bridges], 'tunnels': [spot(t) for t in tunnels], 'marks': marks, 'porches': porches, 'props': props, 'fields': fields}
 (OUT / 'world.json').write_text(json.dumps(world, separators=(',', ':'), ensure_ascii=False))
 q = np.clip(np.round(land * 50), -30000, 30000).astype('<i2'); d = q.copy(); d[:, 1:] = q[:, 1:] - q[:, :-1]; d[1:, 0] = q[1:, 0] - q[:-1, 0]
 (OUT / 'terrain.dat').write_bytes(gzip.compress(d.tobytes(), 9, mtime=0)); (OUT / 'ground.dat').write_bytes(gzip.compress(ground.astype('u1').tobytes(), 9, mtime=0))

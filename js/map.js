@@ -17,7 +17,7 @@ function drawSheet(streets) {
 
 export class Atlas {
   constructor(streets, player, on) {
-    drawSheet(streets); Object.assign(this, { player, on, zoom: 1.2, x: 0, z: 0, goal: null, picked: null, clock: 0 }); this.big = $('bigmap'); this.mini = $('mini');
+    drawSheet(streets); Object.assign(this, { player, on, zoom: 1.2, x: 0, z: 0, goal: null, picked: null, clock: 0, dpr: 1, text: 1 }); this.big = $('bigmap'); this.mini = $('mini');
     // Everywhere you can go: halls and landmarks, sorted into their sections.
     this.places = [...W.halls.map(b => ({ n: b.n, s: b.s, x: b.d ? b.d[0] : b.x, z: b.d ? b.d[1] : b.z, b, t: '' })), ...W.marks.map(m => ({ n: m.n, s: m.s, x: m.x, z: m.z, m, t: m.t }))].sort((a, b) => a.n.localeCompare(b.n));
     this.fill(); this.wire();
@@ -45,24 +45,27 @@ export class Atlas {
     const ok = (x, z) => x > X0 + 30 && x < X1 - 30 && z > Z0 + 30 && z < Z1 - 30 && !lakeAt(x, z) && kindAt(x, z) !== 7 && !buildingsNear(x, z).some(b => inBuilding(b, x, z)) && Math.hypot(heightAt(x + 1, z) - heightAt(x - 1, z), heightAt(x, z + 1) - heightAt(x, z - 1)) < 1.1;
     for (let k = 0; k < 160; k++) { const a = k * 2.4, r = k * 0.45, x = sx + Math.cos(a) * r, z = sz + Math.sin(a) * r; if (ok(x, z) && (k < 1 || Math.hypot(x - p.x, z - p.z) > 3.5)) return [x, z, Math.atan2(p.x - x, p.z - z)]; } return [sx, sz, 0];
   }
-  scale(k) { this.zoom = clamp(this.zoom * k, 0.28, 6); this.draw(); }
+  // Zoom out until the whole map shows, whatever the window's shape.
+  scale(k) { const c = this.big; this.zoom = clamp(this.zoom * k, Math.min(c.width / (X1 - X0), c.height / (Z1 - Z0)), 6 * this.dpr); this.draw(); }
   centre() { this.x = this.player.pos.x; this.z = this.player.pos.z; }
-  size() { const c = this.big, r = c.getBoundingClientRect(), d = Math.min(2, devicePixelRatio || 1); if (r.width) { c.width = Math.round(r.width * d); c.height = Math.round(r.height * d); } }
-  open() { this.size(); this.zoom = Math.max(0.5, this.big.width / 900); this.centre(); this.draw(); }
+  // Match both maps to their size on screen, so they stay sharp. Text on them follows the page's text size.
+  size() { const d = this.dpr = Math.min(2, devicePixelRatio || 1); this.text = parseFloat(getComputedStyle(document.documentElement).fontSize) / 17; for (const c of [this.big, this.mini]) { const w = Math.round(c.clientWidth * d), h = Math.round(c.clientHeight * d); if (w && h && (c.width !== w || c.height !== h)) { if (c === this.big && this.zoom) this.zoom *= w / c.width; c.width = w; c.height = h; } } this.clock = 0; }
+  open() { this.size(); const c = this.big; this.zoom = Math.max(0.4 * this.dpr, Math.min(c.width / 900, c.height / 760)); this.centre(); this.draw(); }
   arrow(x, px, py, yaw, s) { x.save(); x.translate(px, py); x.rotate(Math.PI - yaw); x.beginPath(); x.moveTo(0, -s); x.lineTo(s * 0.72, s * 0.8); x.lineTo(0, s * 0.42); x.lineTo(-s * 0.72, s * 0.8); x.closePath(); x.lineWidth = s * 0.34; x.strokeStyle = '#1a0a2e'; x.stroke(); x.fillStyle = '#ffffff'; x.fill(); x.restore(); }
-  view(c, cx, cz, zoom) { const x = c.getContext('2d'); x.setTransform(1, 0, 0, 1, 0, 0); x.fillStyle = '#4c6b3c'; x.fillRect(0, 0, c.width, c.height); x.imageSmoothingEnabled = true; const w = c.width / zoom, h = c.height / zoom, k = SCALE; x.drawImage(sheet, (cx - w / 2 - X0) * k, (cz - h / 2 - Z0) * k, w * k, h * k, 0, 0, c.width, c.height); return x; }
+  view(c, cx, cz, zoom) { const x = c.getContext('2d'); x.setTransform(1, 0, 0, 1, 0, 0); x.fillStyle = '#1a0a2e'; x.fillRect(0, 0, c.width, c.height); x.imageSmoothingEnabled = true; const w = c.width / zoom, h = c.height / zoom, k = SCALE; x.drawImage(sheet, (cx - w / 2 - X0) * k, (cz - h / 2 - Z0) * k, w * k, h * k, 0, 0, c.width, c.height); return x; }
   pin(x, px, py, s) { x.beginPath(); x.arc(px, py, s, 0, 7); x.fillStyle = '#ffd24a'; x.fill(); x.lineWidth = s * 0.45; x.strokeStyle = '#1a0a2e'; x.stroke(); x.beginPath(); x.arc(px, py, s * 0.35, 0, 7); x.fillStyle = '#1a0a2e'; x.fill(); }
   draw() {
-    const c = this.big; this.x = clamp(this.x, X0, X1); this.z = clamp(this.z, Z0, Z1); const x = this.view(c, this.x, this.z, this.zoom), d = Math.min(2, devicePixelRatio || 1), at = (a, b) => [(a - this.x) * this.zoom + c.width / 2, (b - this.z) * this.zoom + c.height / 2], used = [];
-    const label = (t, a, b, size, col, bold) => { const [px, py] = at(a, b), f = size * d; x.font = `${bold ? 700 : 400} ${f}px "Atkinson Hyperlegible", system-ui, sans-serif`; const w = x.measureText(t).width; if (px < -w || px > c.width + w || py < 0 || py > c.height + 20) return; const r = [px - w / 2 - 3, py - f * 0.7, px + w / 2 + 3, py + f * 0.7]; if (used.some(q => q[0] < r[2] && q[2] > r[0] && q[1] < r[3] && q[3] > r[1])) return; used.push(r); x.textAlign = 'center'; x.textBaseline = 'middle'; x.lineJoin = 'round'; x.lineWidth = f * 0.32; x.strokeStyle = '#1a0a2e'; x.strokeText(t, px, py); x.fillStyle = col; x.fillText(t, px, py); };
+    const c = this.big, d = this.dpr, hold = (v, a, b, half) => b - a > half * 2 ? clamp(v, a + half, b - half) : (a + b) / 2;      // keep the sheet filling the window
+    this.x = hold(this.x, X0, X1, c.width / this.zoom / 2); this.z = hold(this.z, Z0, Z1, c.height / this.zoom / 2); const x = this.view(c, this.x, this.z, this.zoom), at = (a, b) => [(a - this.x) * this.zoom + c.width / 2, (b - this.z) * this.zoom + c.height / 2], q = $('zoomin').parentElement.getBoundingClientRect(), e0 = c.getBoundingClientRect(), used = [[(q.left - e0.left) * d, (q.top - e0.top) * d, (q.right - e0.left) * d, (q.bottom - e0.top) * d]];      // names keep clear of the buttons
+    const label = (t, a, b, size, col, bold) => { let [px, py] = at(a, b); const f = size * d * this.text; x.font = `${bold ? 700 : 400} ${f}px "Atkinson Hyperlegible", system-ui, sans-serif`; const w = x.measureText(t).width; if (px < 0 || px > c.width || py < 0 || py > c.height) return; const e = 6 * d; px = clamp(px, w / 2 + e, c.width - w / 2 - e); py = clamp(py, f * 0.8 + e, c.height - f * 0.8 - e); const r = [px - w / 2 - 5 * d, py - f * 0.9, px + w / 2 + 5 * d, py + f * 0.9]; if (used.some(q => q[0] < r[2] && q[2] > r[0] && q[1] < r[3] && q[3] > r[1])) return; used.push(r); x.textAlign = 'center'; x.textBaseline = 'middle'; x.lineJoin = 'round'; x.lineWidth = f * 0.32; x.strokeStyle = '#1a0a2e'; x.strokeText(t, px, py); x.fillStyle = col; x.fillText(t, px, py); };
     if (this.zoom / d < 1.1) for (const s of W.sections) if (s.mid) label(s.n, ...s.mid, 17, '#ffe39a', true);
     for (const m of W.marks) { const [px, py] = at(m.x, m.z); x.beginPath(); x.arc(px, py, 4 * d, 0, 7); x.fillStyle = '#fff'; x.fill(); x.lineWidth = 2 * d; x.strokeStyle = '#5b1fa0'; x.stroke(); }
     if (this.zoom / d > 0.75) { for (const b of W.halls) label(b.n, b.x, b.z, 14, '#fff'); if (this.zoom / d > 1.1) for (const m of W.marks) label(m.n, m.x, m.z + 12 / this.zoom * d, 13, '#e3cbff'); }
     if (this.goal) this.pin(x, ...at(this.goal.x, this.goal.z), 9 * d); this.arrow(x, ...at(this.player.pos.x, this.player.pos.z), this.player.yaw, 13 * d);
   }
   drawMini(dt) {
-    if ((this.clock -= dt) > 0) return; this.clock = 0.08; const c = this.mini, p = this.player.pos, z = c.width / 230, x = this.view(c, p.x, p.z, z);
-    if (this.goal) { let dx = (this.goal.x - p.x) * z, dz = (this.goal.z - p.z) * z; const l = Math.hypot(dx, dz), m = c.width / 2 - 26; if (l > m) { dx *= m / l; dz *= m / l; } this.pin(x, c.width / 2 + dx, c.height / 2 + dz, 13); }
-    this.arrow(x, c.width / 2, c.height / 2, this.player.yaw, 19); x.font = '700 34px "Atkinson Hyperlegible", system-ui, sans-serif'; x.textAlign = 'center'; x.lineWidth = 8; x.strokeStyle = '#1a0a2e'; x.strokeText('N', c.width / 2, 40); x.fillStyle = '#fff'; x.fillText('N', c.width / 2, 40);
+    if ((this.clock -= dt) > 0) return; this.clock = 0.08; const c = this.mini, p = this.player.pos, z = c.width / 230, q = c.width / 420, x = this.view(c, p.x, p.z, z);
+    if (this.goal) { let dx = (this.goal.x - p.x) * z, dz = (this.goal.z - p.z) * z; const l = Math.hypot(dx, dz), m = c.width / 2 - 26 * q; if (l > m) { dx *= m / l; dz *= m / l; } this.pin(x, c.width / 2 + dx, c.height / 2 + dz, 13 * q); }
+    this.arrow(x, c.width / 2, c.height / 2, this.player.yaw, 19 * q); x.font = `700 ${34 * q}px "Atkinson Hyperlegible", system-ui, sans-serif`; x.textAlign = 'center'; x.lineWidth = 8 * q; x.strokeStyle = '#1a0a2e'; x.strokeText('N', c.width / 2, 40 * q); x.fillStyle = '#fff'; x.fillText('N', c.width / 2, 40 * q);
   }
 }

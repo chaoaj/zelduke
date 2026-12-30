@@ -66,9 +66,11 @@ function put(x, z, yaw) { player.reset(x, z, yaw, heightAt(x, z)); hero.fresh = 
 
 // ---------- GRAPHICS ----------
 let scaleNow = 1, grassNow = 1, frameMs = 16, tuned = 0;
+let dpr = 0;
 function applyQuality() {
-  const t = tier(), ratio = Math.min(devicePixelRatio || 1, t.ratio) * scaleNow, w = Math.max(320, Math.round(innerWidth * ratio)), h = Math.max(200, Math.round(innerHeight * ratio));
-  renderer.setSize(w, h, false); post.setSize(w, h, t.msaa, t.contact !== false && scaleNow > 0.7); camera.aspect = innerWidth / innerHeight; camera.fov = widen(player.fov, camera.aspect); camera.updateProjectionMatrix(); grass.userData.set(t.grass * grassNow);
+  // Measure the canvas itself, not the window: on phones the two differ while the address bar slides or the phone turns.
+  dpr = devicePixelRatio || 1; const t = tier(), W1 = canvas.clientWidth || innerWidth, H1 = canvas.clientHeight || innerHeight, ratio = Math.min(dpr, t.ratio) * scaleNow, w = Math.max(2, Math.round(W1 * ratio)), h = Math.max(2, Math.round(H1 * ratio));
+  renderer.setSize(w, h, false); post.setSize(w, h, t.msaa, t.contact !== false && scaleNow > 0.7); camera.aspect = W1 / H1; camera.fov = widen(player.fov, camera.aspect); camera.updateProjectionMatrix(); grass.userData.set(t.grass * grassNow);
   if (sky.sun.shadow.mapSize.x !== t.shadow) { sky.sun.shadow.mapSize.set(t.shadow, t.shadow); sky.sun.shadow.map?.dispose(); sky.sun.shadow.map = null; }
 }
 // Automatic graphics: if frames are slow, draw fewer pixels, then less grass. Climb back when there is room.
@@ -94,7 +96,7 @@ function hud(dt) {
   const b = hallNear(45), st = streetAt(p.x, p.z); $('near').textContent = player.below ? player.below.n : b && b.n !== s ? b.n : st || '';
   // Is there a sign to read?
   prompt = null; let bd = 4.5; for (const h of W.halls) if (h.sign) { const d = Math.min(Math.hypot(h.sign[0] - p.x, h.sign[1] - p.z), h.d ? Math.hypot(h.d[0] - p.x, h.d[1] - p.z) : 99); if (d < bd) { bd = d; prompt = { n: h.n, t: `${W.sections.find(q => q.n === h.s).t} The doors of ${h.n} don't open yet. Its inside will be built with the rest of ${h.s.replace(/^The /, 'the ')}.` }; } }
-  for (const m of W.marks) { const d = Math.hypot(m.x - p.x, m.z - p.z) - (m.k === 'fountain' ? 4 : 1); if (d < bd) { bd = d; prompt = m; } }
+  for (const m of W.marks) { const d = Math.hypot(m.x - p.x, m.z - p.z) - (m.k === 'fountain' ? 4 : m.k === 'bigjimmy' ? 3 : 1); if (d < bd) { bd = d; prompt = m; } }
   const text = prompt ? `${input.pad ? 'X' : 'E'}: read about ${prompt.n}` : !input.locked && !input.noLock && !input.touch && !input.pad ? 'Click to look around with the mouse' : ''; if ($('hint').textContent !== text) $('hint').textContent = text; $('readbtn').hidden = !prompt; $('jumpword').textContent = player.grounded ? 'Jump' : 'Glide';
   const g = atlas.goal; $('goal').hidden = !g; if (g) { const dx = g.x - p.x, dz = g.z - p.z, d = Math.hypot(dx, dz); $('goaltext').textContent = `${g.n}, ${feet(d)}`; $('goaldir').setAttribute('transform', `rotate(${((player.camYaw - Math.atan2(dx, dz)) * 180 / Math.PI).toFixed(0)} 12 12)`); if (d < 14) { say(`You have reached ${g.n}.`); sound.arrive(); atlas.goal = null; } }
 }
@@ -138,7 +140,7 @@ export function tick(dt, ms = 16) {
     if (state === 'play') { player.look(dt, input); player.move(dt, input); if ((bumpT -= dt) < 0 && (player.bump === 'edge' || player.bump === 'deep')) { bumpT = 7; say(player.bump === 'edge' ? 'The map ends here for now.' : 'Too deep to wade any further.'); } }
     input.endFrame();
   }
-  if (state === 'title' && atlas) { titleT += options.calm ? 0 : dt; const w = W.halls.find(b => b.n === 'Wilson Hall'), a = 2.45 + Math.sin(titleT * 0.05) * 0.5, x = w.x - 95 * Math.sin(a) * -1 - 60, z = w.z - 85; camera.position.set(-455 - Math.sin(titleT * 0.04) * 26, heightAt(-455, -470) + 9, -478 - Math.cos(titleT * 0.04) * 14); camera.lookAt(w.x + 6, heightAt(w.x, w.z) + 11, w.z + 2); camera.updateMatrixWorld(); player.dist = 5.4; } else player.follow(dt);
+  if (state === 'title' && atlas) { titleT += options.calm ? 0 : dt; const w = W.halls.find(b => b.n === 'Wilson Hall'), a = 2.45 + Math.sin(titleT * 0.05) * 0.5, x = w.x - 95 * Math.sin(a) * -1 - 60, z = w.z - 85; camera.position.set(-455 - Math.sin(titleT * 0.04) * 26, heightAt(-455, -470) + 9, -478 - Math.cos(titleT * 0.04) * 14); camera.lookAt(w.x, heightAt(w.x, w.z) - 6, w.z); camera.updateMatrixWorld(); player.dist = 5.4; } else player.follow(dt);
   G.uPlayer.value.copy(player.pos); if (!still) hero.update(dt, { pos: player.pos, yaw: player.yaw, speed: player.speed, grounded: player.grounded, vy: player.vel.y, gliding: player.gliding, bank: player.bank });
   hero.show(player.dist > 1.0 || state === 'title'); sky.setTime(hour); sky.follow(state === 'title' ? camera.position : player.pos);
   ground.update(camera.position.x, camera.position.z); sortTrees(camera); grass.userData.cull(camera); if (playing) hud(dt);
@@ -147,7 +149,9 @@ export function tick(dt, ms = 16) {
   if (frameNo++ % (tier().every || 1) === 0 || frameNo < 4) renderer.shadowMap.needsUpdate = true;
   renderer.info.reset(); post.render(scene, camera); if (playing) tune(ms, dt);
 }
-addEventListener('resize', () => { if (post) { applyQuality(); if ($('map').open) { atlas.size(); atlas.draw(); } } });
+// Refit whenever the picture or a map changes size, or the window moves to a sharper screen.
+const fit = new ResizeObserver(() => { if (!post) return; applyQuality(); if (!atlas) return; atlas.size(); if (state !== 'title') atlas.drawMini(0); if ($('map').open) atlas.draw(); });
+for (const c of [canvas, $('mini'), $('bigmap')]) fit.observe(c);
 canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); $('live').textContent = 'The graphics stopped. Reload the page to carry on.'; });
 
 build().then(() => { $('loading').textContent = 'Campus is ready.'; $('start').disabled = false; if (!location.hash.includes('hold')) requestAnimationFrame(frame); })

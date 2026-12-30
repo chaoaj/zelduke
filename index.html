@@ -43,12 +43,12 @@
 <main id="title" class="screen">
   <div class="titlebox">
     <h1>Zelduke</h1>
-    <p class="lead">Explore a life-size JMU campus as Bowers the ranger. Walk the Quad, wade into Newman Lake, and glide off the hills.</p>
+    <div class="intro"><p class="lead">Explore a life-size JMU campus as Bowers the ranger. Walk the Quad, wade into Newman Lake, and glide off the hills.</p>
     <p id="loading" role="status">Unrolling the map…</p>
-    <div class="row"><button id="start" class="big" disabled>Start walking</button><button data-open="help">How to play</button><button data-open="options">Options</button><button data-full hidden>Full screen</button></div>
-    <p class="small">Play with a mouse and keyboard, the keyboard alone, a game controller, or touch.</p>
-    <p class="version"><span id="version"></span> <a href="release-notes.html">Release notes</a></p>
-    <p class="credit">Map data © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>. Elevation from the USGS. This is a fan project, not an official JMU game.</p>
+    <div class="row"><button id="start" class="big" disabled>Start walking</button><button data-open="help">How to play</button><button data-open="options">Options</button><button data-full hidden>Full screen</button></div></div>
+    <div class="foot"><p>Play with a mouse and keyboard, the keyboard alone, a game controller, or touch.</p>
+      <p class="version"><span id="version"></span> <a href="release-notes.html">Release notes</a></p>
+      <p>Map data © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>. Elevation from the USGS. This is a fan project, not an official JMU game.</p></div>
   </div>
 </main>
 
@@ -56,7 +56,7 @@
   <div class="col"><button data-close class="big">Back to campus</button><button data-open="map">Map and places</button><button data-open="help">How to play</button><button data-open="options">Options</button><button data-full hidden>Full screen on or off</button><button id="home">Return to the Quad</button></div>
 </dialog>
 
-<dialog id="map" class="wide" aria-labelledby="maph"><button class="x" data-close aria-label="Close the map"></button><h2 id="maph" tabindex="-1" autofocus>Map of campus</h2>
+<dialog id="map" aria-labelledby="maph"><button class="x" data-close aria-label="Close the map"></button><h2 id="maph" tabindex="-1" autofocus>Map of campus</h2>
   <div class="mapwrap">
     <div class="mapbox"><canvas id="bigmap" width="1100" height="1000" tabindex="0" role="application" aria-label="Campus map. Arrow keys move it, plus and minus zoom. Every place on it is also in the list."></canvas>
       <div class="zoom" role="group" aria-label="Map view"><button id="zoomin" aria-label="Zoom in">+</button><button id="zoomout" aria-label="Zoom out">−</button><button id="zoomme">Find me</button></div></div>
@@ -69,16 +69,19 @@
 
 <dialog id="sign" aria-labelledby="signh"><button class="x" data-close aria-label="Close"></button><h2 id="signh" tabindex="-1" autofocus></h2><p id="signtext"></p><button data-close class="big">Close</button></dialog>
 
-<dialog id="help" class="wide" aria-labelledby="helph"><button class="x" data-close aria-label="Close"></button><h2 id="helph" tabindex="-1" autofocus>How to play</h2>
-  <p>This first version is for wandering. The land, streets and buildings are life size, taken from real map and elevation data. The buildings are empty shells for now, and their doors don't open yet.</p>
+<dialog id="help" aria-labelledby="helph"><button class="x" data-close aria-label="Close"></button><h2 id="helph" tabindex="-1" autofocus>How to play</h2>
+  <div class="cols"><section>
   <h3>Keyboard and mouse</h3>
   <table><thead><tr><th scope="col">Action</th><th scope="col">Keys</th></tr></thead><tbody>
     <tr><td>Walk</td><td><kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd></td></tr><tr><td>Look</td><td>Mouse, or the arrow keys</td></tr><tr><td>Run</td><td>Hold <kbd>Shift</kbd></td></tr>
     <tr><td>Jump, then glide</td><td><kbd>Space</kbd>, then hold it in the air</td></tr><tr><td>Read a sign</td><td><kbd>E</kbd> or <kbd>Enter</kbd></td></tr><tr><td>Map and travel</td><td><kbd>M</kbd></td></tr><tr><td>Say where I am</td><td><kbd>R</kbd></td></tr>
     <tr><td>Turn the view the way Bowers faces</td><td><kbd>C</kbd></td></tr><tr><td>Time of day</td><td><kbd>T</kbd></td></tr><tr><td>Sound on or off</td><td><kbd>V</kbd></td></tr><tr><td>Pause</td><td><kbd>P</kbd> or <kbd>Esc</kbd></td></tr></tbody></table>
+  </section><section>
   <h3>Touch</h3><p>Drag on the left side to walk, and push past the ring to run. Drag anywhere else to look. Tap <b>Jump</b>, then hold it in the air to glide. Tap the small map to open the big one.</p>
   <h3>Controller</h3><p>Left stick walks, right stick looks. A jumps and glides, B runs, X reads signs, Y opens the map, Start pauses. The d-pad changes the time of day (down) and says where you are (right).</p>
+  <h3>About campus</h3><p>The land, streets and buildings are life size, taken from real map and elevation data. The buildings are empty for now, and their doors don't open yet.</p>
   <button data-close class="big">Close</button>
+  </section></div>
 </dialog>
 
 <dialog id="options" aria-labelledby="optionsh"><button class="x" data-close aria-label="Close"></button><h2 id="optionsh" tabindex="-1" autofocus>Options</h2>

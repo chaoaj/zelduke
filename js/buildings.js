@@ -91,17 +91,18 @@ export function makeBuildings() {
     const g = geometry(t), n = g.attributes.normal; for (let i = 0; i < n.count; i++) if (n.getY(i) < 0) n.setXYZ(i, -n.getX(i), -n.getY(i), -n.getZ(i));      // roofs always face the sky
     for (const m of [new THREE.Mesh(geometry(w), wm), new THREE.Mesh(g, rm)]) { m.castShadow = m.receiveShadow = true; group.add(m); }
   }
-  group.add(makeDoors(), makeSigns(), makeCupola()); return group;
+  group.add(makeDoors(), makeSigns(), makePorches(), makeCupola()); return group;
 }
 
 // ---------- FRONT DOORS ----------
 const coloured = (g, c) => { const n = g.attributes.position.count, a = new Float32Array(n * 3), k = new THREE.Color(c); for (let i = 0; i < n; i++) k.toArray(a, i * 3); g.setAttribute('color', new THREE.BufferAttribute(a, 3)); g.deleteAttribute('uv'); return g; };
 const box = (w, h, d, x, y, z, c) => coloured(new THREE.BoxGeometry(w, h, d).translate(x, y, z), c);
+const porchOf = b => W.porches.find(o => o.n === b.n);
 function makeDoors() {
   const group = new THREE.Group(), mat = toon({ vertexColors: true }, { shine: 0.2 });
   const kinds = [
     [b => b.d && !b.s, mergeGeometries([box(1.3, 2.35, 0.16, 0, 1.17, 0, '#e9e4d8'), box(0.96, 2.08, 0.2, 0, 1.06, 0.02, '#5b2f28'), box(0.07, 0.07, 0.3, 0.36, 1.05, 0.03, '#d2ab5c'), box(1.7, 0.4, 1.3, 0, -0.2, 0.55, '#a7a196')])],
-    [b => b.d && b.s, mergeGeometries([box(3.1, 3.1, 0.22, 0, 1.55, 0, '#e6e0d2'), box(2.5, 2.7, 0.27, 0, 1.36, 0.02, '#2c3138'), ...[-0.62, 0.62].map(x => box(1.08, 2.2, 0.31, x, 1.18, 0.02, '#3f5561')), box(0.07, 0.9, 0.45, -0.12, 1.15, 0.03, '#d2ab5c'), box(0.07, 0.9, 0.45, 0.12, 1.15, 0.03, '#d2ab5c'), box(4.2, 0.22, 1.9, 0, 3.22, 0.8, '#6d6a72'), box(4.4, 0.6, 2.2, 0, -0.3, 0.9, '#b0a99b')])],
+    [b => b.d && b.s && !porchOf(b), mergeGeometries([box(3.1, 3.1, 0.22, 0, 1.55, 0, '#e6e0d2'), box(2.5, 2.7, 0.27, 0, 1.36, 0.02, '#2c3138'), ...[-0.62, 0.62].map(x => box(1.08, 2.2, 0.31, x, 1.18, 0.02, '#3f5561')), box(0.07, 0.9, 0.45, -0.12, 1.15, 0.03, '#d2ab5c'), box(0.07, 0.9, 0.45, 0.12, 1.15, 0.03, '#d2ab5c'), box(4.2, 0.22, 1.9, 0, 3.22, 0.8, '#6d6a72'), box(4.4, 0.6, 2.2, 0, -0.3, 0.9, '#b0a99b')])],
   ];
   const o = new THREE.Object3D();
   for (const [pick, g] of kinds) { const list = W.buildings.filter(pick), m = new THREE.InstancedMesh(g, mat, list.length); list.forEach((b, i) => { const [x, z, nx, nz, y] = b.d; o.position.set(x, y, z); o.rotation.y = Math.atan2(nx, nz); o.updateMatrix(); m.setMatrixAt(i, o.matrix); }); m.castShadow = m.receiveShadow = true; m.frustumCulled = false; group.add(m); }
@@ -116,12 +117,42 @@ function makeSigns() {
   halls.forEach((b, i) => {
     const cx = i % cols * cw, cy = Math.floor(i / cols) * ch; let size = 40; do x.font = `700 ${size--}px "Atkinson Hyperlegible", system-ui, sans-serif`; while (x.measureText(b.n).width > cw - 48);
     x.fillStyle = LOOK.gold; x.fillRect(cx + 4, cy + 4, cw - 8, 3); x.fillRect(cx + 4, cy + ch - 7, cw - 8, 3); x.fillStyle = '#fff'; x.fillText(b.n, cx + cw / 2, cy + ch / 2 + 2);
-    const at = b.d || [b.x, b.z1, 0, 1, heightAt(b.x, b.z1)], [dx, dz, nx, nz] = at, tx = nz, tz = -nx, sx = dx + nx * 3.4 + tx * 4.2, sz = dz + nz * 3.4 + tz * 4.2, y = heightAt(sx, sz), w = 2, h = 0.25; b.sign = [sx, sz];
+    const at = b.d || [b.x, b.z1, 0, 1, heightAt(b.x, b.z1)], [dx, dz, nx, nz] = at, tx = nz, tz = -nx, o = porchOf(b), out = o ? o.d + o.run + 0.4 : 3.4, over = o ? o.w / 2 + 2.6 : 4.2, sx = dx + nx * out + tx * over, sz = dz + nz * out + tz * over, y = heightAt(sx, sz), w = 2, h = 0.25; b.sign = [sx, sz];
     for (const s of [1, -1]) { const k = P.length / 3; for (const [a, v] of [[-1, 0], [1, 0], [1, 1], [-1, 1]]) { P.push(sx + tx * a * w * s + nx * 0.06 * s, y + 1.05 + v * h * 2, sz + tz * a * w * s + nz * 0.06 * s); N.push(nx * s, 0, nz * s); U.push((cx + (a + 1) / 2 * cw) / c.width, 1 - (cy + (1 - v) * ch) / c.height); } I.push(k, k + 1, k + 2, k, k + 2, k + 3); }
     const turn = Math.atan2(nx, nz); posts.push(box(2 * w + 0.1, 2 * h + 0.1, 0.1, 0, 1.3, 0, '#2b0a52').rotateY(turn).translate(sx, y, sz)); for (const s of [-1, 1]) posts.push(box(0.12, 2.0, 0.12, s * (w - 0.3), 0.6, 0, '#4a4b50').rotateY(turn).translate(sx, y, sz));
   });
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); g.setIndex(I);
   const group = new THREE.Group(), face = new THREE.Mesh(g, toon({ map: t }, { fLight: 'outgoingLight+=diffuseColor.rgb*(.10+.35*uNight);' })), back = new THREE.Mesh(mergeGeometries(posts), toon({ vertexColors: true })); back.castShadow = true; face.frustumCulled = false; group.add(face, back); return group;
+}
+
+// ---------- PORCHES ----------
+// Wilson Hall's front: a broad flight of steps, four round columns, and an arched door. The gable above is one of the hall's blocks (see PORCH in tools/massing.py).
+function makePorches() {
+  const parts = [], WHITE = '#eee9dd', TREAD = ['#c2bcae', '#b6b0a2'], BLUE = '#8d9196';
+  for (const o of W.porches) {
+    const g = [], w2 = o.w / 2, tall = o.top - o.y, rise = 0.155, tread = o.run / o.risers, cyl = (r0, r1, h, x, y, z, c, n = 24) => coloured(new THREE.CylinderGeometry(r0, r1, h, n).translate(x, y, z), c);
+    g.push(box(o.w, 3.4, o.d, 0, -1.82, o.d / 2, BLUE), box(o.w + 0.16, 0.14, o.d + 0.1, 0, -0.07, o.d / 2, TREAD[0]));
+    for (let i = 0; i < o.risers; i++) g.push(box(o.w - 1.0, 1.2, tread + 0.03, 0, -rise * (i + 1) - 0.6, o.d + tread * (i + 0.5), TREAD[i % 2]), box(o.w - 1.0, 0.035, 0.05, 0, -rise * (i + 1) - 0.018, o.d + tread * (i + 1) - 0.01, '#8f897c'));
+    for (const s of [-1, 1]) {      // low walls beside the steps, each with a lamp globe, and handrails between
+      const x = s * (w2 - 0.35), z = o.d + o.run / 2; g.push(box(0.62, 4, o.run + 0.3, x, -2.12, z + 0.1, BLUE), box(0.78, 0.14, o.run + 0.46, x, -0.07, z + 0.1, TREAD[0]), cyl(0.05, 0.07, 1.5, x, 0.72, o.d + o.run - 0.1, '#23272b', 10), coloured(new THREE.SphereGeometry(0.21, 16, 12).translate(x, 1.62, o.d + o.run - 0.1), '#fff6dc'));
+      const rx = s * 2.6, a = [o.d + 0.1, 0.92], b = [o.d + o.run - 0.1, 0.92 - rise * o.risers], len = Math.hypot(b[0] - a[0], b[1] - a[1]), tilt = Math.atan2(a[1] - b[1], b[0] - a[0]); g.push(coloured(new THREE.BoxGeometry(0.05, 0.05, len).rotateX(tilt).translate(rx, (a[1] + b[1]) / 2, (a[0] + b[0]) / 2), '#23272b')); for (const t of [0, 0.5, 1]) g.push(cyl(0.022, 0.022, 0.95, rx, a[1] + (b[1] - a[1]) * t - 0.46, a[0] + (b[0] - a[0]) * t, '#23272b', 8));
+    }
+    for (const x of o.cols) {
+      const z = o.d - 0.75; g.push(box(1.24, 0.2, 1.24, x, 0.1, z, WHITE), cyl(0.56, 0.6, 0.16, x, 0.28, z, WHITE), cyl(0.44, 0.52, tall - 0.8, x, 0.36 + (tall - 0.8) / 2, z, WHITE, 28), cyl(0.60, 0.45, 0.2, x, tall - 0.34, z, WHITE), box(1.24, 0.24, 1.24, x, tall - 0.12, z, WHITE));
+      g.push(box(0.95, tall, 0.16, x, tall / 2, 0.06, WHITE));
+    }
+    // The arched door: a ring of stone blocks, a fan light, and two doors.
+    const arch = (r0, r1, d, c) => { const q = new THREE.Shape(); q.absarc(0, 0, r1, 0, Math.PI); if (r0) q.absarc(0, 0, r0, Math.PI, 0, true); return coloured(new THREE.ExtrudeGeometry(q, { depth: d, bevelEnabled: false, curveSegments: 20 }).translate(0, 2.45, 0), c); };
+    g.push(box(3.1, 2.45, 0.2, 0, 1.225, 0.02, WHITE), arch(0, 1.55, 0.12, WHITE), arch(0, 1.2, 0.17, '#3f5561'), arch(1.55, 2.0, 0.26, BLUE)); for (const s of [-1, 1]) g.push(box(0.45, 2.45, 0.3, s * 1.775, 1.225, 0.06, BLUE), box(0.98, 2.2, 0.27, s * 0.55, 1.12, 0.02, '#2f4a48'), box(0.66, 0.95, 0.31, s * 0.55, 1.58, 0.02, '#3f5561'), box(0.05, 0.5, 0.42, s * 0.12, 1.1, 0.03, '#d2ab5c'));
+    for (const a of [0.52, 1.05, 1.571, 2.09, 2.62]) g.push(coloured(new THREE.BoxGeometry(0.05, 1.2, 0.06).translate(0, 0.6, 0).rotateZ(a - 1.571).translate(0, 2.45, 0.18), WHITE)); g.push(box(2.5, 0.12, 0.3, 0, 2.42, 0.04, WHITE));
+    g.push(box(o.w - 0.1, 0.12, o.d + 0.25, 0, tall + 0.02, o.d / 2 + 0.12, WHITE));      // the ceiling
+    // Trim on the gable, and the clock.
+    const f = o.d + 0.36, y0 = tall + 1.5, up = w2 * 0.62, len = Math.hypot(w2 + 0.4, up + 0.25), a = Math.atan2(up, w2); g.push(box(o.w + 0.7, 0.26, 0.5, 0, y0 - 0.02, f + 0.1, WHITE), box(o.w + 0.3, 0.14, 0.3, 0, tall + 0.55, f, WHITE)); for (const s of [-1, 1]) g.push(coloured(new THREE.BoxGeometry(len, 0.3, 0.46).translate(-s * len / 2, 0, 0).rotateZ(-s * a).translate(0, 0, 0).translate(s * 0, y0 + up - 0.02, f + 0.08).translate(s * len * Math.cos(a), -len * Math.sin(a), 0), WHITE));
+    { const q = new THREE.Shape([new THREE.Vector2(-w2, 0), new THREE.Vector2(w2, 0), new THREE.Vector2(0, up)]); g.push(coloured(new THREE.ExtrudeGeometry(q, { depth: 0.06, bevelEnabled: false }).translate(0, y0, f - 0.03), WHITE), box(o.w, 1.5, 0.06, 0, tall + 0.75, f, WHITE)); }
+    g.push(cyl(0.95, 0.95, 0.16, 0, 0, 0, '#a98a4a', 32).rotateX(Math.PI / 2).translate(0, y0 + up * 0.40, f + 0.03), cyl(0.82, 0.82, 0.2, 0, 0, 0, '#f7f3e8', 32).rotateX(Math.PI / 2).translate(0, y0 + up * 0.40, f + 0.03), box(0.07, 0.62, 0.05, 0, y0 + up * 0.40 + 0.27, f + 0.15, '#23272b'), coloured(new THREE.BoxGeometry(0.08, 0.45, 0.05).translate(0, 0.2, 0).rotateZ(-2.1).translate(0, y0 + up * 0.40, f + 0.15), '#23272b'));
+    const m = mergeGeometries(g.map(q => (q.index || q.setIndex([...Array(q.attributes.position.count).keys()]), q))); parts.push(m.rotateY(Math.atan2(o.nx, o.nz)).translate(o.x, o.y, o.z));
+  }
+  const group = new THREE.Group(); if (!parts.length) return group; const o = new THREE.Mesh(mergeGeometries(parts), toon({ vertexColors: true }, { fLight: 'outgoingLight+=vec3(1.4,1.1,.6)*step(.9,diffuseColor.r)*step(diffuseColor.b,.8)*uNight;' })); o.castShadow = o.receiveShadow = true; group.add(o); return group;
 }
 
 // The white lantern on top of Wilson Hall, so you can find the Quad from far away.

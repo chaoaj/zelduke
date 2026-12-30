@@ -99,10 +99,12 @@ export function makeGrass() {
   const blade = segs => { const p = [], n = [], idx = []; for (let i = 0; i <= segs; i++) { const t = i / segs, w = 0.5 * (1 - t ** 1.6); if (i === segs) { p.push(0, 1, 0); n.push(0, 1, 0); } else { p.push(-w, t, 0, w, t, 0); n.push(0, 1, 0, 0, 1, 0); } if (i < segs - 1) { const a = i * 2; idx.push(a, a + 1, a + 2, a + 2, a + 1, a + 3); } else if (i === segs - 1) idx.push(i * 2, i * 2 + 1, i * 2 + 2); } return geo(p, n, idx); };
   const mat = (span, from, width) => toon({ side: THREE.DoubleSide }, {
     up: true, uniforms: L,
-    vPars: `attribute vec2 aOff; attribute vec4 aRnd; varying vec3 vC; varying float vT, vX; ${landCode()} ${GRASS}`,
+    vPars: `attribute vec2 aOff; attribute vec4 aRnd; uniform vec4 uTA,uTB; varying vec3 vC; varying float vT, vX; ${landCode()} ${GRASS}`,
     vNormal: `vec2 cam=cameraPosition.xz+vec2(-viewMatrix[0][2],-viewMatrix[2][2])*${(span * 0.36).toFixed(1)}, wp=mod(aOff-cam+${(span / 2).toFixed(1)},${span.toFixed(1)})-${(span / 2).toFixed(1)}+cam;
       float ground1=landAt(wp), dc=distance(wp,cameraPosition.xz), k=coverAt(wp)*1.0; vec2 sl=vec2(landAt(wp-vec2(1.5,0.))-landAt(wp+vec2(1.5,0.)),landAt(wp-vec2(0.,1.5))-landAt(wp+vec2(0.,1.5)))/3.;
       k*=smoothstep(${(span * 0.86).toFixed(1)},${(span * 0.62).toFixed(1)},dc)${from ? `*smoothstep(${from[0].toFixed(1)},${from[1].toFixed(1)},dc)*step(.33,coverAt(wp))` : ''}*smoothstep(.75,.45,length(sl)); k*=step(.13,k);
+      // No blades on the ground just over a tunnel. They would hang down through its ceiling.
+      { vec2 ab=uTA.zw-uTA.xy; float l=length(ab); vec2 u=ab/l, q=wp-uTA.xy; float s=dot(q,u), d=abs(dot(q,vec2(-u.y,u.x))); if(s>-1.6&&s<l+1.6&&d<uTB.z*.5+1.3&&ground1<mix(uTB.x,uTB.y,clamp(s/l,0.,1.))+uTB.w+1.3) k=0.; }
       float gust=smoothstep(.45,.85,vnoise(wp*.055-vec2(uTime*.55,uTime*.3)))*uWind, sway=(vnoise(wp*.35+uTime*.9)-.5)*uWind; objectNormal=normalize(vec3(sl.x,1.,sl.y)+vec3(aRnd.x-.5,0.,aRnd.y-.5)*.22);`,
     vPos: /* glsl */`
       float t=position.y, a=aRnd.x*6.283, rough=smoothstep(.26,.5,k), tall=k*(.55+.75*aRnd.y); tall*=.62+.7*vnoise(wp*.09)*rough;

@@ -153,7 +153,7 @@ MASTS = [(971.3, -33.2, 42), (-649.7, 219.6, 55)]                               
 TANKS = [(299, 757, 6.3, 13)]                                                       # the water tank in the Arboretum
 FLOODS = [(138.1, 227.3, 2.8), (174.3, 332.4, -0.35), (92, 306, 1.2), (226, 262, -1.9)]    # field lights: x, z, which way they face
 JETS = [(-566, 216.5)]                                                              # the fountain in Newman Lake
-FLAGS = [(-880.8, -1282.2), (-799.5, -1220.4), (432, 18)]
+FLAGS = [(-880.8, -1282.2), (-799.5, -1220.4), (420.3, 14.9), (421.3, 17.9), (420.1, 20.7)]
 SCOREBOARDS = [((-380.5, -57.5), (-354.4, -62.5), 7, 9), ((-662, -1398), (-656, -1412), 3, 6), ((-691, -1290), (-689, -1300), 3, 5)]      # two ends, bottom, top
 
 # Woods that the map data leaves out or draws as open garden: the Arboretum, the slope by the power plant, and University Park
@@ -163,3 +163,9 @@ WOODS = [
     [(281, 1156), (309, 1138), (346, 1138), (377, 1205), (383, 1261), (340, 1264), (294, 1242)],
     [(255, 282), (354, 282), (360, 320), (311, 329), (262, 313)],
 ]
+
+# Open porches with columns and steps. front, back: the two corners at the front of the porch and the two where it meets the hall.
+# rise: porch floor above the ground floor. risers: how many steps. The map data draws this porch as part of the building.
+PORCH = {'Wilson Hall': {'front': [(-418.1, -440.6), (-429.6, -427.3)], 'back': [(-414.7, -437.7), (-425.9, -424.1)], 'rise': 1.05, 'risers': 11, 'tread': 0.38}}
+# The round flower bed that Big Jimmy and the flagpoles stand in: x, z, radius
+JIMMY_BED = (419.0, 17.6, 4.0)

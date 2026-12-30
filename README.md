@@ -2,7 +2,7 @@
 
 An open-world adventure across a life-size James Madison University campus, made with [Three.js](https://threejs.org/) r188. You play Bowers, the ranger from [Hunt the Wumpus 3D](https://github.com/chaoaj/hunt-the-wumpus-2d).
 
-**Version 0.0.2.** Every section of campus now has its building exteriors and grounds at real scale. Doors stay closed for now.
+**Version 0.0.3.** Every section of campus has its building exteriors and grounds at real scale. Doors stay closed for now.
 
 - **Play it:** <https://chaoaj.github.io/zelduke/> (once GitHub Pages is on for this repo)
 - **What comes next:** [PLAN.md](PLAN.md) builds campus out one section at a time
@@ -61,6 +61,7 @@ The 3D view is still mostly visual. Finding your way through it without sight is
 | `js/buildings.js` | Turns outlines into walls, windows, roofs, doors and signs |
 | `js/plants.js` | Trees and grass |
 | `js/marks.js` | Landmarks |
+| `js/statues.js` | Big Jimmy and Little Jimmy |
 | `js/props.js` | Lamps, benches, fences, goals, steps, flags and everything else standing on the grounds |
 | `js/player.js` | How Bowers moves, and the camera |
 | `js/map.js` | The small map, the big map and the list of places |
@@ -89,7 +90,7 @@ To test in the browser's console, try `zelduke.go('Rose Library')` or `zelduke.h
 
 1. Change `VERSION` in `js/version.js`.
 2. Add what changed to the top of `release-notes.html`, and to the list below.
-3. Commit, then tag it: `git tag v0.0.3 && git push --tags`.
+3. Commit, then tag it: `git tag v0.0.4 && git push --tags`.
 
 | Number | When it goes up |
 | --- | --- |
@@ -106,5 +107,6 @@ To test in the browser's console, try `zelduke.go('Rose Library')` or `zelduke.h
 
 ## Release history
 
+- **0.0.3** (December 30, 2026): Every screen now fits and fills the window. Big Jimmy and Little Jimmy stand in bronze. Wilson Hall has its steps, columns and clock. No more grass in the tunnel.
 - **0.0.2** (December 29, 2026): Exteriors and grounds for every section, at real scale: wings, towers and roofs, stadium seating, sports fields, lamps, benches and steps. The map now reaches University Park and Sentara Park.
 - **0.0.1** (December 29, 2026): The first version. A life-size campus to wander, with Bowers, 1,874 building shells, a map with travel, and day and night.

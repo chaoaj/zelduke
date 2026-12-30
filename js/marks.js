@@ -1,9 +1,10 @@
-// Landmarks from JMU's campus map: rocks, the fountain, and marker stones where statues and other things will go later.
+// Landmarks from JMU's campus map: rocks, the fountain, and marker stones where other things will go later. The statues are in statues.js.
 import * as THREE from 'three';
 import { toon, NOISE } from './materials.js';
 import { W, heightAt } from './world.js';
 import { mergeGeometries } from './merge.js';
 import { noise3 } from './util.js';
+import { makeStatues } from './statues.js';
 
 const paint = (g, c) => { const n = g.attributes.position.count, a = new Float32Array(n * 3), k = new THREE.Color(c); for (let i = 0; i < n; i++) k.toArray(a, i * 3); g.setAttribute('color', new THREE.BufferAttribute(a, 3)); g.deleteAttribute('uv'); if (!g.index) g.setIndex([...Array(n).keys()]); return g; };
 // A fountain: drops that rise and fall along simple arcs. size 1 is about two metres tall.
@@ -13,7 +14,9 @@ export function spray(x, y, z, size) {
 }
 export function makeMarks() {
   const group = new THREE.Group(), parts = [];
+  const statues = W.marks.filter(m => m.k.endsWith('jimmy')); group.add(makeStatues(statues));
   for (const m of W.marks) {
+    if (statues.includes(m)) continue;
     const y = heightAt(m.x, m.z);
     if (m.k === 'rock' || m.k === 'spirit') {
       const big = m.k === 'spirit' ? 1.75 : 1.25, g = new THREE.IcosahedronGeometry(1, 5), p = g.attributes.position; g.deleteAttribute('uv'); g.deleteAttribute('normal');

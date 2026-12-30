@@ -1,6 +1,6 @@
 # Building out campus
 
-Version 0.0.2 has every section's land, streets, building exteriors and grounds at real scale. No building has an inside yet. From here, one section at a time gets finished. Each finished section raises the middle number: the Quad is 0.1.0, the Lake Area is 0.2.0, and so on.
+Version 0.0.3 has every section's land, streets, building exteriors and grounds at real scale. No building has an inside yet. From here, one section at a time gets finished. Each finished section raises the middle number: the Quad is 0.1.0, the Lake Area is 0.2.0, and so on.
 
 Section names follow [JMU's campus map](https://map.jmu.edu) where it has them.
 
@@ -17,7 +17,7 @@ Section names follow [JMU's campus map](https://map.jmu.edu) where it has them.
 
 | Version | Section | Buildings | Build first | Idea for something to do |
 | --- | --- | --- | --- | --- |
-| 0.1.0 | **The Quad** | 26 | Wilson Hall's columns and tower, the Quad Tunnel, Kissing Rock | The first quest: open the way into the tunnels under the Quad |
+| 0.1.0 | **The Quad** | 26 | Wilson Hall's tower and white window panels, the Quad Tunnel, Kissing Rock | The first quest: open the way into the tunnels under the Quad |
 | 0.2.0 | **The Lake Area** | 22 | Newman Lake's bank and paths, Greek Row, Hartman Hall's glass drum | Swimming, fishing, and geese that hold a grudge |
 | 0.3.0 | **Bridgeforth Stadium** | 6 | Gates and concourse, the Plecker center's entrance, Godwin Hall | An arena for the first big fight |
 | 0.4.0 | **Warner Commons** | 10 | D-Hall, the Union, the train tracks | A market hub: food that restores hearts, and side quests |
@@ -36,10 +36,10 @@ Quests and ideas are suggestions. Swap them freely.
 
 ## Small steps before 0.1.0
 
-- **0.0.3: Movement.** Stamina for running, climbing and gliding. Climbing walls and trees. Swimming.
-- **0.0.4: The bow.** Bring over aiming, locking on and arrows from Hunt the Wumpus 3D.
-- **0.0.5: Finding your way without sight.** Follow a path automatically to any place, with sound cues for paths, walls and doors.
-- **0.0.6: Saving.** Keep Bowers's place, the time and what he has found.
+- **0.0.4: Movement.** Stamina for running, climbing and gliding. Climbing walls and trees. Swimming.
+- **0.0.5: The bow.** Bring over aiming, locking on and arrows from Hunt the Wumpus 3D.
+- **0.0.6: Finding your way without sight.** Follow a path automatically to any place, with sound cues for paths, walls and doors.
+- **0.0.7: Saving.** Keep Bowers's place, the time and what he has found.
 
 ## Guesses to check
 
@@ -55,6 +55,6 @@ These came from my reading of the map, not from a survey. Someone who walks camp
 
 ## Things to know before building more
 
-- **Statues, logos and the Duke Dog.** The game has plain marker stones at those spots. Check JMU's rules for its name, logos and mascot before adding any likeness, above all if the game will be shared widely.
+- **Statues, logos and the Duke Dog.** Big Jimmy and Little Jimmy are our own bronze figures at the real sizes and spots, not copies of Lee Leuning's sculptures. The Duke Dog spots still have plain marker stones. Check JMU's rules for its name, logos and mascot before adding any likeness, above all if the game will be shared widely.
 - **Speed.** A view draws up to 1.5 million triangles on a computer and 0.8 million on a phone. Insides should load only when a door opens.
 - **Fixing the map helps everyone.** Corrections made on [OpenStreetMap](https://www.openstreetmap.org/) reach the game the next time the source data is refreshed.
