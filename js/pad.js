@@ -6,7 +6,7 @@ const TURN = 1250;         // how fast the right stick turns the view, as mouse 
 const DEAD = 0.16;         // ignore this much stick, because worn sticks never quite rest at zero
 
 // Standard button numbers -> what they do in play. Triggers are 6 and 7.
-const PLAY = { 0: 'jump', 1: 'sprint', 2: 'read', 3: 'map', 4: 'centre', 5: 'sprint', 6: 'centre', 7: 'sprint', 8: 'map', 9: 'pause', 11: 'where', 12: 'map', 13: 'time', 14: 'cancel', 15: 'where' };
+const PLAY = { 0: 'jump', 1: 'sprint', 2: 'read', 3: 'map', 4: 'aimHold', 5: 'lock', 6: 'aimHold', 7: 'attack', 8: 'map', 9: 'pause', 11: 'centre', 12: 'where', 13: 'time', 14: 'cancel', 15: 'where' };
 
 // Some browsers hand over the raw buttons in the controller's own order. These lists put them back:
 // position = standard button, value = raw button.
@@ -41,7 +41,7 @@ export class Pad {
   drop() { const i = this.input; if (this.moving) { i.mx = i.my = 0; this.moving = false; } for (const k of Object.values(PLAY)) if (this.holds?.has(k)) i.held.delete(k); this.holds = new Set(); this.fast = false; }
 
   // Called every frame, also while a menu is open. Browsers only show a controller after one of its buttons is pressed.
-  poll(dt) {
+  poll(dt, locked = false) {
     const pads = navigator.getGamepads ? [...navigator.getGamepads()].filter(p => p?.connected) : []; if (!pads.length) return;
     const busy = p => p.buttons.some(b => b.pressed);
     let p = pads.find(q => q.index === this.index); if (!p || (!busy(p) && pads.some(busy))) p = pads.find(busy) || p; if (!p) return;
@@ -49,10 +49,10 @@ export class Pad {
     const r = readPad(p), i = this.input, [mx, my] = stick(r.lx, r.ly, 1), [rx, ry] = stick(r.rx, r.ry, 1.9);
     const down = r.buttons.map((v, k) => v > (this.was[k] ? 0.25 : 0.4)), hit = k => down[k] && !this.was[k], up = k => !down[k] && this.was[k];
     if (down.some((d, k) => d && !this.was[k]) || mx || my || rx || ry) this.use(true);
-    if (i.pad) { if (i.active) this.play(dt, { mx, my, rx, ry, hit, up }); else this.menu(dt, { x: mx, y: my, ry, hit, down }); }
+    if (i.pad) { if (i.active) this.play(dt, { mx, my, rx, ry, hit, up, locked }); else this.menu(dt, { x: mx, y: my, ry, hit, down }); }
     this.was = down;
   }
-  play(dt, { mx, my, rx, ry, hit, up }) {
+  play(dt, { mx, my, rx, ry, hit, up, locked }) {
     const i = this.input; this.holds ??= new Set();
     for (const [b, k] of Object.entries(PLAY)) {
       if (hit(b)) { i.held.add(k); i.pressed.add(k); this.holds.add(k); }
@@ -61,7 +61,8 @@ export class Pad {
     if (mx || my || this.moving) { i.mx = mx; i.my = -my; this.moving = !!(mx || my); }
     // Click the left stick to run until you let the stick go.
     if (hit(10)) this.fast = !this.fast; if (!this.moving) this.fast = false; if (this.fast) i.held.add('sprint'); else if (!this.holds.has('sprint')) i.held.delete('sprint');
-    i.dx += rx * TURN * dt; i.dy += ry * TURN * 0.62 * dt;
+    if (locked) { if (Math.abs(rx) > 0.45 && !this.flicked) { i.wheel = Math.sign(rx); this.flicked = true; } if (Math.abs(rx) < 0.15) this.flicked = false; }      // flick to the next target
+    else { i.dx += rx * TURN * dt; i.dy += ry * TURN * 0.62 * dt; this.flicked = Math.abs(rx) > 0.15; }
   }
   // In menus the d-pad or left stick moves between buttons, A presses, B goes back, and the right stick scrolls.
   menu(dt, { x, y, ry, hit, down }) {

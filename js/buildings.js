@@ -7,8 +7,8 @@ import { rng } from './util.js';
 
 const BLOCK = 320;                                            // buildings are drawn in 320-metre squares, so squares behind you can be skipped
 // Wall kinds, in the order the shader knows them, with a few colours each.
-const WALLS = { stone: [0, ['#a9aba8', '#a2a5a6', '#b0b0ab']], brick: [1, ['#9a5d48', '#a2654c', '#8f5644', '#a56f57']], dark: [2, ['#93604c', '#8c5a48']], tan: [3, ['#c2ae8b', '#b9a27e', '#cbb999']], pale: [4, ['#cdc6b6', '#c4c1b8', '#d4ccba']], deck: [5, ['#b9b3a7']], stand: [6, ['#a9a7a6']], glass: [8, ['#c3ccd0']], metal: [9, ['#d9dcdc', '#cfd3d6']], buff: [1, ['#b98f5e', '#b48a5a']], white: [3, ['#d9d6cc', '#d2d0c8']], cobrick: [1, ['#9c5d47']], siding: [7, ['#e2dccd', '#c9d0cc', '#d8c9a8', '#a9b7bd', '#c7b7a4', '#eee9df', '#b5bda5']] };
-const ROOFS = { tile: ['#b86244', '#ae5a3e'], slate: ['#6d727a', '#787c80', '#62676f', '#7f776d'], brown: ['#75614f', '#7d6855'], flat: ['#a29f98', '#aeaaa2', '#969490'], light: ['#bdb6a8', '#c4beb2'], blue: ['#4a6076'], teal: ['#4c8f8c', '#478683'], grey: ['#76747b'], white: ['#dfe1e0'] };
+const WALLS = { stone: [0, ['#a9aba8', '#a2a5a6', '#b0b0ab']], brick: [1, ['#9a5d48', '#a2654c', '#8f5644', '#a56f57']], dark: [2, ['#93604c', '#8c5a48']], tan: [3, ['#c2ae8b', '#b9a27e', '#cbb999']], pale: [4, ['#cdc6b6', '#c4c1b8', '#d4ccba']], deck: [5, ['#b9b3a7']], stand: [6, ['#a9a7a6']], glass: [8, ['#c3ccd0']], metal: [9, ['#d9dcdc', '#cfd3d6']], buff: [1, ['#b98f5e', '#b48a5a']], white: [3, ['#d9d6cc', '#d2d0c8']], bronze: [9, ['#35332f']], cobrick: [1, ['#9c5d47']], siding: [7, ['#e2dccd', '#c9d0cc', '#d8c9a8', '#a9b7bd', '#c7b7a4', '#eee9df', '#b5bda5']] };
+const ROOFS = { tile: ['#b86244', '#ae5a3e'], slate: ['#6d727a', '#787c80', '#62676f', '#7f776d'], brown: ['#75614f', '#7d6855'], flat: ['#a29f98', '#aeaaa2', '#969490'], light: ['#bdb6a8', '#c4beb2'], blue: ['#4a6076'], teal: ['#4c8f8c', '#478683'], grey: ['#76747b'], white: ['#dfe1e0'], purple: ['#4d3390'] };
 export const LOOK = { purple: '#450084', gold: '#cbb677' };
 
 function geometry(o) {
@@ -60,13 +60,13 @@ const wallMaterial = () => toon({ vertexColors: true, side: THREE.DoubleSide }, 
   fLight: 'outgoingLight=mix(outgoingLight,diffuseColor.rgb*(uSunCol*.25+uHorizon*.55),glass*.55); outgoingLight+=diffuseColor.rgb*uHorizon*vec3(.30,.26,.21)*(1.-glass); outgoingLight+=vec3(1.5,.92,.42)*lamp*smoothstep(.25,.9,uNight)*1.1;',
 });
 const roofMaterial = () => toon({ vertexColors: true, side: THREE.DoubleSide }, {
-  relief: 'world', vPars: 'varying vec3 vN2; attribute vec4 aKind; varying float vK;', vPos: 'vN2=normal; vK=aKind.x;', fPars: 'varying vec3 vN2; varying float vK;',
+  relief: 'world', vPars: 'varying vec3 vN2; attribute vec4 aKind; varying float vK, vK2;', vPos: 'vN2=normal; vK=aKind.x; vK2=aKind.y;', fPars: 'varying vec3 vN2; varying float vK, vK2;',
   fColor: /* glsl */`
     vec3 n=normalize(vN2); n*=sign(n.y+1e-4); float steep=length(n.xz); vec2 dn=steep>.05?n.xz/steep:vec2(1.,0.); float across=dot(vW.xz,vec2(-dn.y,dn.x)), down=vW.y/max(.2,steep), w=fwidth(across), wd=fwidth(down);
     if(vK<.5){ float q=fract(across/.30), c=smoothstep(.14,.03,w); relief+=vec3(-dn.y,0.,dn.x)*cos(q*6.283)*.75*c; float row=fract(down/.42); diffuseColor.rgb*=mix(1.,mix(.60,1.12,sin(q*3.1416))*mix(.74,1.04,smoothstep(0.,.22,row)),c)*(.84+.32*h21(floor(vec2(across/.30,down/.42)))*c+.16*(1.-c)); }
     else if(vK<1.5){ float row=floor(down/.18), c=smoothstep(.12,.03,max(w,wd)); diffuseColor.rgb*=mix(1.,mix(.76,1.05,smoothstep(0.,.25,fract(down/.18)))*(.86+.26*h21(vec2(floor(across/.32+mod(row,2.)*.5),row))),c); }
     else if(vK>3.5){ float q=fract(across/.45), c=smoothstep(.2,.05,w); diffuseColor.rgb*=mix(1.,mix(1.22,.94,smoothstep(.0,.12,min(q,1.-q))),c)*(.95+.08*vnoise(vW.xz*.3)); }      // standing-seam metal
-    else if(vK>2.5){ float q=vW.y/.42, w3=fwidth(q); diffuseColor.rgb*=mix(1.,mix(.74,1.14,smoothstep(.0,.35,fract(q))),smoothstep(.6,.2,w3)); }      // rows of seats
+    else if(vK>2.5){ float q=vW.y/.42, w3=fwidth(q); float flat1=step(steep,.05), bench=smoothstep(.52,.60,fract(q))*smoothstep(1.,.93,fract(q)), c=smoothstep(.9,.25,w3); diffuseColor.rgb*=mix(1.,mix(.74,1.14,smoothstep(.0,.35,fract(q))),c*(1.-flat1)); diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.52,.51,.55),vK2*(1.-flat1)*mix(.36,bench,c)); diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.50,.485,.455)*(.9+.2*vnoise(vW.xz*.7)),vK2*flat1); }      // rows of seats
     else diffuseColor.rgb*=.88+.20*vnoise(vW.xz*.45)+.05*vnoise(vW.xz*3.);`,
   fLight: 'outgoingLight+=diffuseColor.rgb*uHorizon*vec3(.26,.22,.18);',
 });
@@ -79,9 +79,11 @@ function build(b, wall, roof, r) {
     quad(wall, a, d, [b.b, b.b], [ta, td], 0, l, (stand ? Math.max(ta, td) : b.e + rim) - b.g, nx, nz, false);
     if (flat) quad(wall, [a[0] - nx * 0.3, a[1] - nz * 0.3], [d[0] - nx * 0.3, d[1] - nz * 0.3], [b.e - 0.05, b.e - 0.05], [ta, td], 0, l, b.e + 9 - b.g, -nx, -nz, true);
   }
-  const V = b.roof || P.map(q => [q[0], b.e, q[1]]), k0 = roof.p.length / 3, rk = stand ? 3 : b.r === 'tile' ? 0 : flat ? 2 : ['blue', 'teal', 'light', 'white'].includes(b.r) ? 4 : 1; if (stand) rc.set('#c9c7ca');
+  const V = b.roof || P.map(q => [q[0], b.e, q[1]]), k0 = roof.p.length / 3, rk = stand ? 3 : b.r === 'tile' ? 0 : flat ? 2 : ['blue', 'teal', 'light', 'white'].includes(b.r) ? 4 : 1; if (stand && b.r !== 'purple') rc.set(b.r === 'grey' ? '#b4b1aa' : '#c9c7ca');
   // Give every triangle its own corners, so each face of the roof stays crisp.
-  for (let i = 0; i < b.ri.length; i++) { const q = V[b.ri[i]]; roof.p.push(...q); roof.c.push(rc.r, rc.g, rc.b); roof.k.push(rk, 0, 0, 0); roof.i.push(k0 + i); }
+  for (let i = 0; i < b.ri.length; i++) { const q = V[b.ri[i]]; roof.p.push(...q); roof.c.push(rc.r, rc.g, rc.b); roof.k.push(rk, b.r === 'purple' ? 1 : 0, 0, 0); roof.i.push(k0 + i); }
+  // An upper deck hangs in the air, so it needs an underside.
+  if (stand && b.u) { const k1 = roof.p.length / 3; for (let i = 0; i < b.ri.length; i++) { const q = V[b.ri[i]]; roof.p.push(q[0], b.b, q[2]); roof.c.push(0.30, 0.29, 0.30); roof.k.push(2, 0, 0, 0); roof.i.push(k1 + i); } }
 }
 
 export function makeBuildings() {
@@ -97,12 +99,13 @@ export function makeBuildings() {
 // ---------- FRONT DOORS ----------
 const coloured = (g, c) => { const n = g.attributes.position.count, a = new Float32Array(n * 3), k = new THREE.Color(c); for (let i = 0; i < n; i++) k.toArray(a, i * 3); g.setAttribute('color', new THREE.BufferAttribute(a, 3)); g.deleteAttribute('uv'); return g; };
 const box = (w, h, d, x, y, z, c) => coloured(new THREE.BoxGeometry(w, h, d).translate(x, y, z), c);
+const UREC = 'University Recreation Center (UREC)';          // its front is in urec.js
 const porchOf = b => W.porches.find(o => o.n === b.n);
 function makeDoors() {
   const group = new THREE.Group(), mat = toon({ vertexColors: true }, { shine: 0.2 });
   const kinds = [
     [b => b.d && !b.s, mergeGeometries([box(1.3, 2.35, 0.16, 0, 1.17, 0, '#e9e4d8'), box(0.96, 2.08, 0.2, 0, 1.06, 0.02, '#5b2f28'), box(0.07, 0.07, 0.3, 0.36, 1.05, 0.03, '#d2ab5c'), box(1.7, 0.4, 1.3, 0, -0.2, 0.55, '#a7a196')])],
-    [b => b.d && b.s && !porchOf(b), mergeGeometries([box(3.1, 3.1, 0.22, 0, 1.55, 0, '#e6e0d2'), box(2.5, 2.7, 0.27, 0, 1.36, 0.02, '#2c3138'), ...[-0.62, 0.62].map(x => box(1.08, 2.2, 0.31, x, 1.18, 0.02, '#3f5561')), box(0.07, 0.9, 0.45, -0.12, 1.15, 0.03, '#d2ab5c'), box(0.07, 0.9, 0.45, 0.12, 1.15, 0.03, '#d2ab5c'), box(4.2, 0.22, 1.9, 0, 3.22, 0.8, '#6d6a72'), box(4.4, 0.6, 2.2, 0, -0.3, 0.9, '#b0a99b')])],
+    [b => b.d && b.s && b.w !== 'stand' && !porchOf(b) && b.n !== UREC, mergeGeometries([box(3.1, 3.1, 0.22, 0, 1.55, 0, '#e6e0d2'), box(2.5, 2.7, 0.27, 0, 1.36, 0.02, '#2c3138'), ...[-0.62, 0.62].map(x => box(1.08, 2.2, 0.31, x, 1.18, 0.02, '#3f5561')), box(0.07, 0.9, 0.45, -0.12, 1.15, 0.03, '#d2ab5c'), box(0.07, 0.9, 0.45, 0.12, 1.15, 0.03, '#d2ab5c'), box(4.2, 0.22, 1.9, 0, 3.22, 0.8, '#6d6a72'), box(4.4, 0.6, 2.2, 0, -0.3, 0.9, '#b0a99b')])],
   ];
   const o = new THREE.Object3D();
   for (const [pick, g] of kinds) { const list = W.buildings.filter(pick), m = new THREE.InstancedMesh(g, mat, list.length); list.forEach((b, i) => { const [x, z, nx, nz, y] = b.d; o.position.set(x, y, z); o.rotation.y = Math.atan2(nx, nz); o.updateMatrix(); m.setMatrixAt(i, o.matrix); }); m.castShadow = m.receiveShadow = true; m.frustumCulled = false; group.add(m); }
@@ -117,7 +120,7 @@ function makeSigns() {
   halls.forEach((b, i) => {
     const cx = i % cols * cw, cy = Math.floor(i / cols) * ch; let size = 40; do x.font = `700 ${size--}px "Atkinson Hyperlegible", system-ui, sans-serif`; while (x.measureText(b.n).width > cw - 48);
     x.fillStyle = LOOK.gold; x.fillRect(cx + 4, cy + 4, cw - 8, 3); x.fillRect(cx + 4, cy + ch - 7, cw - 8, 3); x.fillStyle = '#fff'; x.fillText(b.n, cx + cw / 2, cy + ch / 2 + 2);
-    const at = b.d || [b.x, b.z1, 0, 1, heightAt(b.x, b.z1)], [dx, dz, nx, nz] = at, tx = nz, tz = -nx, o = porchOf(b), out = o ? o.d + o.run + 0.4 : 3.4, over = o ? o.w / 2 + 2.6 : 4.2, sx = dx + nx * out + tx * over, sz = dz + nz * out + tz * over, y = heightAt(sx, sz), w = 2, h = 0.25; b.sign = [sx, sz];
+    const at = b.d || [b.x, b.z1, 0, 1, heightAt(b.x, b.z1)], [dx, dz, nx, nz] = at, tx = nz, tz = -nx, o = porchOf(b), out = b.n === UREC ? 12.4 : o ? o.d + o.run + 0.4 : 3.4, over = b.n === UREC ? 0 : o ? o.w / 2 + 2.6 : 4.2, sx = dx + nx * out + tx * over, sz = dz + nz * out + tz * over, y = heightAt(sx, sz), w = 2, h = 0.25; b.sign = [sx, sz];
     for (const s of [1, -1]) { const k = P.length / 3; for (const [a, v] of [[-1, 0], [1, 0], [1, 1], [-1, 1]]) { P.push(sx + tx * a * w * s + nx * 0.06 * s, y + 1.05 + v * h * 2, sz + tz * a * w * s + nz * 0.06 * s); N.push(nx * s, 0, nz * s); U.push((cx + (a + 1) / 2 * cw) / c.width, 1 - (cy + (1 - v) * ch) / c.height); } I.push(k, k + 1, k + 2, k, k + 2, k + 3); }
     const turn = Math.atan2(nx, nz); posts.push(box(2 * w + 0.1, 2 * h + 0.1, 0.1, 0, 1.3, 0, '#2b0a52').rotateY(turn).translate(sx, y, sz)); for (const s of [-1, 1]) posts.push(box(0.12, 2.0, 0.12, s * (w - 0.3), 0.6, 0, '#4a4b50').rotateY(turn).translate(sx, y, sz));
   });
@@ -129,7 +132,7 @@ function makeSigns() {
 // Wilson Hall's front: a broad flight of steps, four round columns, and an arched door. The gable above is one of the hall's blocks (see PORCH in tools/massing.py).
 function makePorches() {
   const parts = [], WHITE = '#eee9dd', TREAD = ['#c2bcae', '#b6b0a2'], BLUE = '#8d9196';
-  for (const o of W.porches) {
+  for (const o of W.porches) if (o.top) {
     const g = [], w2 = o.w / 2, tall = o.top - o.y, rise = 0.155, tread = o.run / o.risers, cyl = (r0, r1, h, x, y, z, c, n = 24) => coloured(new THREE.CylinderGeometry(r0, r1, h, n).translate(x, y, z), c);
     g.push(box(o.w, 3.4, o.d, 0, -1.82, o.d / 2, BLUE), box(o.w + 0.16, 0.14, o.d + 0.1, 0, -0.07, o.d / 2, TREAD[0]));
     for (let i = 0; i < o.risers; i++) g.push(box(o.w - 1.0, 1.2, tread + 0.03, 0, -rise * (i + 1) - 0.6, o.d + tread * (i + 0.5), TREAD[i % 2]), box(o.w - 1.0, 0.035, 0.05, 0, -rise * (i + 1) - 0.018, o.d + tread * (i + 1) - 0.01, '#8f897c'));

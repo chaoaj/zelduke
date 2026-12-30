@@ -30,10 +30,19 @@
   <div id="goal" class="goal" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path id="goaldir" d="M12 2l7 18-7-4-7 4z"/></svg><span id="goaltext"></span></div>
   <div class="mini"><canvas id="mini" width="420" height="420" role="img" aria-label="Small map, north at the top"></canvas><span class="keys"><kbd>M</kbd> Map</span><button id="mapbtn" class="ontouch" aria-label="Open the map"></button></div>
 
+  <div class="quiver"><span id="quiver" aria-hidden="true"></span><span><b id="arrows">12</b> <span id="arrowword">arrows</span></span></div>
+  <svg id="reticle" viewBox="-60 -60 120 120" aria-hidden="true" hidden><g class="under"><circle r="26"/><path d="M0-40V-30M0 40V30M-40 0H-30M40 0H30"/></g><circle id="ring" r="26"/><path d="M0-40V-30M0 40V30M-40 0H-30M40 0H30"/><circle id="power" r="33" pathLength="100"/><circle class="dot" r="2.4"/></svg>
+  <div id="mark" hidden><svg viewBox="-50 -50 100 100" aria-hidden="true"><path class="under" d="M-40-22V-40H-22M22-40H40V-22M40 22V40H22M-22 40H-40V22"/><path d="M-40-22V-40H-22M22-40H40V-22M40 22V40H22M-22 40H-40V22"/></svg><p id="marktext"></p></div>
+
   <button id="pausebtn" class="ontouch round" aria-label="Pause"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14M16 5v14"/></svg></button>
   <div class="pad ontouch" role="group" aria-label="Actions">
     <button id="readbtn" class="round" data-key="read" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v10H4zM12 15v6"/></svg><span>Read</span></button>
     <button id="jumpbtn" class="round" data-key="jump"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20V5M5.5 11.5L12 5l6.5 6.5"/></svg><span id="jumpword">Jump</span></button>
+    <button id="bowbtn" class="round" data-key="aim"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3c9 2 13 9 13 9s-4 7-13 9M6 3v18M2 12h12M11 9l3 3-3 3"/></svg><span>Bow</span></button>
+    <button id="lockbtn" class="round" data-key="lock" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/><circle cx="12" cy="12" r="2.5"/></svg><span id="lockword">Lock on</span></button>
+    <button id="awaybtn" class="round" data-key="cancel" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg><span>Put away</span></button>
+    <button id="swordbtn" class="round main" data-key="attack"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 4l-1 5L9 18l-3-3 9-10zM5 13l6 6M7 17l-4 4"/></svg><span>Sword</span></button>
+    <button id="shootbtn" class="round main" data-key="attack" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20L20 4M13 4h7v7M4 15v5h5"/></svg><span>Shoot</span></button>
   </div>
   <p id="say" aria-hidden="true"></p>
   <p id="hint" class="hint"></p>
@@ -74,11 +83,15 @@
   <h3>Keyboard and mouse</h3>
   <table><thead><tr><th scope="col">Action</th><th scope="col">Keys</th></tr></thead><tbody>
     <tr><td>Walk</td><td><kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd></td></tr><tr><td>Look</td><td>Mouse, or the arrow keys</td></tr><tr><td>Run</td><td>Hold <kbd>Shift</kbd></td></tr>
-    <tr><td>Jump, then glide</td><td><kbd>Space</kbd>, then hold it in the air</td></tr><tr><td>Read a sign</td><td><kbd>E</kbd> or <kbd>Enter</kbd></td></tr><tr><td>Map and travel</td><td><kbd>M</kbd></td></tr><tr><td>Say where I am</td><td><kbd>R</kbd></td></tr>
+    <tr><td>Jump, then glide</td><td><kbd>Space</kbd>, then hold it in the air</td></tr><tr><td>Swing the sword</td><td>Left button, or <kbd>G</kbd>. Up to three in a row</td></tr><tr><td>Draw or put away the sword</td><td><kbd>Z</kbd></td></tr>
+    <tr><td>Aim the bow</td><td>Hold the right button, or <kbd>F</kbd> on and off</td></tr><tr><td>Lock on, next target</td><td><kbd>Q</kbd>, then the wheel or <kbd>Q</kbd></td></tr><tr><td>Draw and shoot</td><td>Hold the left button or <kbd>E</kbd>, let go</td></tr><tr><td>Put the bow or sword away</td><td><kbd>X</kbd></td></tr>
+    <tr><td>Read a sign</td><td><kbd>E</kbd> or <kbd>Enter</kbd></td></tr><tr><td>Map and travel</td><td><kbd>M</kbd></td></tr><tr><td>Say where I am</td><td><kbd>R</kbd></td></tr>
     <tr><td>Turn the view the way Bowers faces</td><td><kbd>C</kbd></td></tr><tr><td>Time of day</td><td><kbd>T</kbd></td></tr><tr><td>Sound on or off</td><td><kbd>V</kbd></td></tr><tr><td>Pause</td><td><kbd>P</kbd> or <kbd>Esc</kbd></td></tr></tbody></table>
   </section><section>
   <h3>Touch</h3><p>Drag on the left side to walk, and push past the ring to run. Drag anywhere else to look. Tap <b>Jump</b>, then hold it in the air to glide. Tap the small map to open the big one.</p>
-  <h3>Controller</h3><p>Left stick walks, right stick looks. A jumps and glides, B runs, X reads signs, Y opens the map, Start pauses. The d-pad changes the time of day (down) and says where you are (right).</p>
+  <p>Tap <b>Sword</b> to swing it. Tap <b>Bow</b> to raise the bow, then <b>Lock on</b> to aim for you, or drag to aim. Tap <b>Shoot</b> for a full shot, or hold it, aim and let go.</p>
+  <h3>Controller</h3><p>Left stick walks, right stick looks. A jumps and glides, B runs, X reads signs, Y opens the map, Start pauses. RT swings the sword. Hold LT to aim the bow, RB locks on, and holding then letting go of RT shoots. The d-pad puts weapons away (left), changes the time of day (down) and says where you are (right or up). Click the right stick to face the way Bowers does.</p>
+  <h3>Arrows</h3><p>You start with 12. Walk up to a spent arrow to take it back. The rack in the practice yard, beside your starting spot on the Quad, fills your quiver.</p>
   <h3>About campus</h3><p>The land, streets and buildings are life size, taken from real map and elevation data. The buildings are empty for now, and their doors don't open yet.</p>
   <button data-close class="big">Close</button>
   </section></div>

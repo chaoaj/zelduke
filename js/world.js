@@ -36,11 +36,18 @@ export async function loadWorld() {
   for (const [k, r, h] of [['lamp', 0.16, 4], ['bench', 0.5, 0.6], ['pole', 0.2, 9], ['flood', 0.4, 15], ['uprights', 0.22, 3], ['hoop', 0.16, 3], ['flag', 0.16, 9], ['rack', 0.7, 0.8]]) for (const q of W.props[k]) put(trunks, 8, q[0], q[1], { x: q[0], z: q[1], r, h });
   // Porches with steps. x, z: the middle of the wall behind. nx, nz: outwards. d: how deep. y: the porch floor. run: how far the steps reach.
   W.porches = W.porches.map(([n, x, z, nx, nz, w, d, y, run, risers, top]) => ({ n, x, z, nx, nz, w, d, y, run, risers, top }));
-  for (const o of W.porches) { const at = (s, t) => [o.x + o.nx * s + o.nz * t, o.z + o.nz * s - o.nx * t]; for (const t of o.cols = [-1, -1 / 3, 1 / 3, 1].map(k => k * (o.w / 2 - 0.85))) { const [x, z] = at(o.d - 0.75, t); W.round.push({ x, z, r: 0.6, h: 14 }); } for (const k of [-1, 1]) wall(...at(o.d - 0.1, k * (o.w / 2 - 0.35)), ...at(o.d + o.run, k * (o.w / 2 - 0.35)), 2.1); }
+  for (const o of W.porches) if (o.top) { const at = (s, t) => [o.x + o.nx * s + o.nz * t, o.z + o.nz * s - o.nx * t]; for (const t of o.cols = [-1, -1 / 3, 1 / 3, 1].map(k => k * (o.w / 2 - 0.85))) { const [x, z] = at(o.d - 0.75, t); W.round.push({ x, z, r: 0.6, h: 14 }); } for (const k of [-1, 1]) wall(...at(o.d - 0.1, k * (o.w / 2 - 0.35)), ...at(o.d + o.run, k * (o.w / 2 - 0.35)), 2.1); }
+  const S = W.stadium; for (const [q, y] of S.rails) for (let i = 2; i < q.length; i += 2) wall(q[i - 2], q[i - 1], q[i], q[i + 1], 1, y); for (const [ax, az, bx, bz, y] of S.landing) wall(ax, az, bx, bz, 1.1, y); W.round.push({ x: S.booth[0], z: S.booth[1], r: 2.3, h: 3 }); for (const [, posts] of S.gates) for (const [x, z] of posts) W.round.push({ x, z, r: 0.5, h: 5 });
+  for (const t of W.tunnels) for (const m of mouths(t)) {      // the front walls at each end of a tunnel
+    const at = d => { const [f, h] = wallLine(t, d); return [m.x + m.ox * f + m.oz * d, m.z + m.oz * f - m.ox * d, h]; }, e = t.w / 2 + t.wing[0], n = 5;
+    for (const s of [-1, 1]) { const stops = [t.w / 2 + 0.1, ...[...Array(n + 1).keys()].map(k => e + t.wing[1] * k / n)]; for (let k = 1; k < stops.length; k++) { const p = at(s * stops[k - 1]), q = at(s * stops[k]); wall(p[0], p[1], q[0], q[1], (p[2] + q[2]) / 2 - 0.1, m.y); } }
+  }
+  { const U = W.urec, s = Math.sin(U.yaw), c = Math.cos(U.yaw), at = (x, z) => [U.mid[0] + c * x + s * z, U.mid[1] - s * x + c * z], low = (x0, z0, x1, z1, h = 0.95, y = 0) => wall(...at(x0, z0), ...at(x1, z1), h, U.y + y);      // low walls round the terrace at UREC
+    for (const y of [0, -1.1]) { low(-4.5, 6.4, 4.5, 6.4, 1.1, y); low(-8.9, -4, -8.9, 6.4, 1.1, y); low(8.9, -1.8, 8.9, 6.4, 1.1, y); for (const x of [-4.5, 4.5, -8.95, 8.95]) low(x, 6.4, x, 9.1, 1.1, y); } low(9, -1.75, 22.4, -1.75, 2.1, -1.1); for (const x of [-5.75, -1.95, 1.95, 5.75]) W.round.push({ x: at(x, -0.4)[0], z: at(x, -0.4)[1], r: 0.5, h: 6 }); }
   for (const [x, z, r, h] of [...W.props.chimney, ...W.props.tank]) W.round.push({ x, z, r, h }); for (const [x, z] of W.props.mast) W.round.push({ x, z, r: 1.7, h: 30 });
   for (const [k, h] of [['net', 0], ['fence', 0], ['solar', 1.7]]) for (const [ax, az, bx, bz, tall] of W.props[k]) wall(ax, az, bx, bz, h || tall);
   for (const t of W.trees) put(trunks, 8, t.x, t.z, t);
-  for (const m of W.marks) if (m.k !== 'marker') put(trunks, 8, m.x, m.z, { x: m.x, z: m.z, r: m.k === 'fountain' ? 4.2 : m.k === 'spirit' ? 1.7 : m.k === 'jimmy' ? 0.8 : 1.2, ...(m.bed ? { x: m.bed[0], z: m.bed[1], r: m.bed[2] } : {}) });
+  for (const m of W.marks) if (m.k !== 'marker' && m.k !== 'tunnel') put(trunks, 8, m.x, m.z, { x: m.x, z: m.z, r: m.k === 'fountain' ? 4.2 : m.k === 'spirit' ? 1.7 : m.k === 'jimmy' ? 0.8 : m.k === 'dog' ? 1.05 : 1.2, ...(m.bed ? { x: m.bed[0], z: m.bed[1], r: m.bed[2] } : {}) });
 }
 
 // ---------- LOOKING THINGS UP ----------
@@ -48,7 +55,8 @@ const cells = new Map(), trunks = new Map(), fences = new Map(), BOX = 32, key =
 const put = (map, size, x, z, o) => { const k = key(Math.floor(x / size) + 1000, Math.floor(z / size) + 1000); map.has(k) ? map.get(k).push(o) : map.set(k, [o]); };
 function index(b) { for (let i = Math.floor((b.x0 - 1) / BOX); i <= Math.floor((b.x1 + 1) / BOX); i++) for (let j = Math.floor((b.z0 - 1) / BOX); j <= Math.floor((b.z1 + 1) / BOX); j++) { const k = key(i + 1000, j + 1000); cells.has(k) ? cells.get(k).push(b) : cells.set(k, [b]); } }
 // Thin walls: fences, nets and the like. h is how tall they are, so a low one can be jumped.
-function wall(ax, az, bx, bz, h) { const o = { ax, az, bx, bz, h }; for (let i = Math.floor((Math.min(ax, bx) - 1) / BOX); i <= Math.floor((Math.max(ax, bx) + 1) / BOX); i++) for (let j = Math.floor((Math.min(az, bz) - 1) / BOX); j <= Math.floor((Math.max(az, bz) + 1) / BOX); j++) { const k = key(i + 1000, j + 1000); fences.has(k) ? fences.get(k).push(o) : fences.set(k, [o]); } }
+// low: for a railing up on a deck, the height of the floor it stands on.
+function wall(ax, az, bx, bz, h, low) { const o = { ax, az, bx, bz, h, low }; for (let i = Math.floor((Math.min(ax, bx) - 1) / BOX); i <= Math.floor((Math.max(ax, bx) + 1) / BOX); i++) for (let j = Math.floor((Math.min(az, bz) - 1) / BOX); j <= Math.floor((Math.max(az, bz) + 1) / BOX); j++) { const k = key(i + 1000, j + 1000); fences.has(k) ? fences.get(k).push(o) : fences.set(k, [o]); } }
 export const buildingsNear = (x, z) => cells.get(key(Math.floor(x / BOX) + 1000, Math.floor(z / BOX) + 1000)) || none;
 export function treesNear(x, z, visit) { const a = Math.floor(x / 8) + 1000, b = Math.floor(z / 8) + 1000; for (let i = a - 1; i <= a + 1; i++) for (let j = b - 1; j <= b + 1; j++) for (const t of trunks.get(key(i, j)) || none) visit(t); }
 export function kindAt(x, z) { const i = Math.floor(x - X0), j = Math.floor(z - Z0); return i < 0 || j < 0 || i >= X1 - X0 || j >= Z1 - Z0 ? 0 : ground[j * (X1 - X0) + i]; }
@@ -82,6 +90,18 @@ const span = { t: 0, d: 0, y: 0 };
 export function onSpan(o, x, z) { const dx = x - o.a[0], dz = z - o.a[1]; span.t = dx * o.ux + dz * o.uz; span.d = dx * -o.uz + dz * o.ux; span.y = o.ya + (o.yb - o.ya) * clamp(span.t / o.l); return span; }
 export function tunnelAt(x, y, z) { for (const t of W.tunnels) { const s = onSpan(t, x, z); if (s.t > 0 && s.t < t.l && Math.abs(s.d) < t.w / 2 + 0.3 && y < s.y + 1.6) return t; } return null; }
 
+// The planted bank behind the front walls of a tunnel. js/tunnel.js draws it. d: metres to the side. q: metres behind the wall.
+// Returns the height there, or a very low number away from the bank.
+export function mouths(t) { return t.mouths ||= [[t.a, -1, t.ya], [t.b, 1, t.yb]].map(([c, s, y]) => ({ x: c[0], z: c[1], ox: t.ux * s, oz: t.uz * s, y })); }
+export const wallLine = (t, d) => { const [start, out, lean, top, end] = t.wing, k = clamp((Math.abs(d) - t.w / 2 - start) / out); return [k * out * lean, top + (end - top) * k]; };      // how far forward the wall is there, and how tall
+export function bankAt(x, z) {
+  for (const t of W.tunnels) for (const m of mouths(t)) {
+    const dx = x - m.x, dz = z - m.z, p = dx * m.ox + dz * m.oz, d = dx * m.oz - dz * m.ox; if (Math.abs(d) > t.w / 2 + t.wing[0] + t.wing[1] || p > 6 || p < -10) continue;
+    const [f, tall] = wallLine(t, d), q = f - p, deep = t.wing[5]; if (q < 0 || q > deep) continue;
+    const e = q / deep; return (m.y + tall - 0.14) * (1 - e) + heightAt(m.x + m.ox * (f - deep) + m.oz * d, m.z + m.oz * (f - deep) - m.ox * d) * e;
+  }
+  return -1e9;
+}
 // How high a porch or its steps are at a spot, or a very low number if there are none here.
 export function porchAt(x, z) {
   for (const o of W.porches) { const a = x - o.x, b = z - o.z, s = a * o.nx + b * o.nz, t = Math.abs(a * o.nz - b * o.nx); if (s > -0.5 && s < o.d + o.run && t < o.w / 2) return o.y - Math.max(0, s - o.d) / o.run * o.risers * 0.155; }
@@ -92,7 +112,7 @@ export function floorAt(x, y, z) {
   const t = tunnelAt(x, y, z); if (t) return onSpan(t, x, z).y;
   let f = heightAt(x, z);
   for (const b of W.bridges) { const s = onSpan(b, x, z); if (s.t > -0.5 && s.t < b.l + 0.5 && Math.abs(s.d) < b.w / 2 && y > s.y - 0.9) f = Math.max(f, s.y); }
-  const p = porchAt(x, z); if (y > p - 0.9) f = Math.max(f, p);
+  const p = porchAt(x, z); if (y > p - 0.9) f = Math.max(f, p); const k = bankAt(x, z); if (y > k - 0.9) f = Math.max(f, k);
   for (const b of buildingsNear(x, z)) if (y > b.g && inBuilding(b, x, z)) { const r = roofAt(b, x, z); if (y > r - 0.75) f = Math.max(f, r); }
   return f;
 }
@@ -116,7 +136,7 @@ export function slide(x, y, z, r) {
     }
     treesNear(push.x, push.z, t => { const m = r + (t.r || (t.k === 0 ? 0.36 : 0.26) * t.s), dx = push.x - t.x, dz = push.z - t.z, d = Math.hypot(dx, dz); if (d < m && y < heightAt(t.x, t.z) + (t.h || (t.r ? 1.3 : 6)) - (t.h ? 0.15 : 0)) { push.x = t.x + dx / (d || 1) * m; push.z = t.z + dz / (d || 1) * m; push.hit = t; moved = true; } });
     for (const o of W.round) { const m = r + o.r, dx = push.x - o.x, dz = push.z - o.z, d = Math.hypot(dx, dz); if (d < m && y < heightAt(o.x, o.z) + o.h) { push.x = o.x + dx / (d || 1) * m; push.z = o.z + dz / (d || 1) * m; push.hit = o; moved = true; } }
-    for (const o of fences.get(key(Math.floor(push.x / BOX) + 1000, Math.floor(push.z / BOX) + 1000)) || none) { const ex = o.bx - o.ax, ez = o.bz - o.az, u = clamp(((push.x - o.ax) * ex + (push.z - o.az) * ez) / (ex * ex + ez * ez || 1)), qx = o.ax + ex * u, qz = o.az + ez * u, dx = push.x - qx, dz = push.z - qz, d = Math.hypot(dx, dz), m = r * 0.8; if (d < m && y < heightAt(qx, qz) + o.h - 0.12) { push.x = qx + (d > 1e-4 ? dx / d : 1) * m; push.z = qz + (d > 1e-4 ? dz / d : 0) * m; push.hit = o; moved = true; } }
+    for (const o of fences.get(key(Math.floor(push.x / BOX) + 1000, Math.floor(push.z / BOX) + 1000)) || none) { const ex = o.bx - o.ax, ez = o.bz - o.az, u = clamp(((push.x - o.ax) * ex + (push.z - o.az) * ez) / (ex * ex + ez * ez || 1)), qx = o.ax + ex * u, qz = o.az + ez * u, dx = push.x - qx, dz = push.z - qz, d = Math.hypot(dx, dz), m = r * 0.8; if (d < m && (o.low === undefined ? y < heightAt(qx, qz) + o.h - 0.12 : y > o.low - 0.6 && y < o.low + o.h - 0.12)) { push.x = qx + (d > 1e-4 ? dx / d : 1) * m; push.z = qz + (d > 1e-4 ? dz / d : 0) * m; push.hit = o; moved = true; } }
     if (!moved) break;
   }
   for (const b of W.bridges) { const s = onSpan(b, push.x, push.z), m = b.w / 2 - r; if (s.t > 1.5 && s.t < b.l - 1.5 && Math.abs(s.d) > m && Math.abs(s.d) < b.w / 2 + r && y > s.y - 0.9 && y < s.y + 0.95 && y - heightAt(push.x, push.z) > 0.8) { const k = Math.sign(s.d) * (Math.abs(s.d) < b.w / 2 ? m : b.w / 2 + r) - s.d; push.x += -b.uz * k; push.z += b.ux * k; } }
@@ -124,10 +144,21 @@ export function slide(x, y, z, r) {
   push.x = clamp(push.x, X0 + EDGE, X1 - EDGE); push.z = clamp(push.z, Z0 + EDGE, Z1 - EDGE); if (push.x !== x && (push.x === X0 + EDGE || push.x === X1 - EDGE) || push.z !== z && (push.z === Z0 + EDGE || push.z === Z1 - EDGE)) push.hit = 'edge';
   return push;
 }
+// What is solid at a point? Arrows and the sword use this. Returns 'ground', 'water', 'wall', 'tree' or null.
+export function hitAt(x, y, z) {
+  for (const t of W.tunnels) { const s = onSpan(t, x, z); if (s.t > -1 && s.t < t.l + 1 && Math.abs(s.d) < t.w / 2 && y < s.y + t.h) return y < s.y ? 'wall' : null; }
+  const g = heightAt(x, z); if (y < g) return lakeAt(x, z) ? 'water' : 'ground'; const l = lakeAt(x, z); if (l && y < l.y) return 'water';
+  if (y < porchAt(x, z)) return 'wall'; if (y < bankAt(x, z)) return 'ground';
+  for (const b of buildingsNear(x, z)) if (y < b.top && !(b.u && y < b.b) && inBuilding(b, x, z) && y < roofAt(b, x, z)) return 'wall';
+  for (const b of W.bridges) { const s = onSpan(b, x, z); if (s.t > 0 && s.t < b.l && Math.abs(s.d) < b.w / 2 && y < s.y && y > s.y - 0.9) return 'wall'; }
+  let hit = null; treesNear(x, z, t => { if (!hit && Math.hypot(x - t.x, z - t.z) < (t.r || (t.k === 0 ? 0.36 : 0.26) * t.s) && y < (t.r ? heightAt(t.x, t.z) + (t.h || 1.3) : t.h + 6 * t.s)) hit = t.r ? 'wall' : 'tree'; }); if (hit) return hit;
+  for (const o of W.round) if (!o.soft && Math.abs(x - o.x) < o.r && Math.abs(z - o.z) < o.r && Math.hypot(x - o.x, z - o.z) < o.r && y < heightAt(o.x, o.z) + o.h) return 'wall';
+  return null;
+}
 // Is this spot open air? The camera uses it to stay out of walls and hills.
 export function openAt(x, y, z, below = null) {
   if (below) { const s = onSpan(below, x, z); if (s.t > 0 && s.t < below.l) return Math.abs(s.d) < below.w / 2 - 0.12 && y > s.y + 0.15 && y < s.y + below.h - 0.12; }
-  if (y < Math.max(heightAt(x, z), porchAt(x, z)) + 0.25) return false;
+  if (y < Math.max(heightAt(x, z), porchAt(x, z), bankAt(x, z)) + 0.25) return false;
   for (const b of buildingsNear(x, z)) if (y < b.top + 0.15 && !(b.u && y < b.b - 0.2) && inBuilding(b, x, z) && y < roofAt(b, x, z) + 0.2) return false;
   return true;
 }

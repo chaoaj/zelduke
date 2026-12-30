@@ -17,6 +17,18 @@ export class Sound {
   piano(n, vol, at = 0) { const f = hz(n); [[1, 1, 2.8], [2, 0.32, 1.7], [3.01, 0.12, 1], [4.02, 0.05, 0.6]].forEach(([m, v, l]) => this.tone(f * m, f * m * 0.999, l, vol * v, 'sine', 0.9, at)); }
   // What he walks on changes the sound: soft on grass, crisp on stone, a splash in water.
   step(run, on) { if (on === 'water') this.hiss(1100, 0.2, 0.09, 'bandpass', 2400, 0.2); else if (on === 'grass') this.hiss(850, 0.09, 0.045 + run * 0.035, 'bandpass', 380); else { this.hiss(1700, 0.07, 0.05 + run * 0.04, 'bandpass', 700, on === 'tunnel' ? 1.2 : 0.1); this.tone(150, 80, 0.05, 0.03 + run * 0.02, 'triangle', on === 'tunnel' ? 0.8 : 0); } }
+  // The bow, the arrows and the sword.
+  draw() { this.hiss(500, 0.5, 0.035, 'bandpass', 1300); this.tone(130, 210, 0.45, 0.02, 'triangle'); }
+  shoot(p) { this.tone(260, 90, 0.16, 0.2 * p, 'triangle'); this.hiss(3200, 0.28, 0.13 * p, 'bandpass', 900); }
+  thunk() { this.tone(180, 70, 0.12, 0.25, 'triangle'); this.hiss(1800, 0.05, 0.12); }
+  lock() { this.tone(660, 990, 0.09, 0.06, 'triangle'); }
+  pick() { this.tone(784, 784, 0.14, 0.08, 'triangle', 0.4); this.tone(1175, 1175, 0.2, 0.08, 'triangle', 0.4, 0.08); }
+  unsheathe() { this.hiss(2600, 0.26, 0.09, 'bandpass', 6200, 0.3); this.tone(2100, 2900, 0.3, 0.018, 'sine', 0.5); }
+  sheathe() { this.hiss(4200, 0.2, 0.06, 'bandpass', 1500); this.tone(420, 260, 0.06, 0.06, 'triangle', 0, 0.18); }
+  swing(k) { this.hiss([900, 1100, 700][k], 0.2, 0.17, 'bandpass', [2600, 2900, 2000][k]); }
+  whack() { this.tone(150, 60, 0.12, 0.28, 'triangle'); this.hiss(1100, 0.12, 0.16, 'bandpass', 500); }
+  clink() { for (const [f, l] of [[2350, 0.35], [3520, 0.25], [5230, 0.14]]) this.tone(f, f * 0.99, l, 0.035, 'triangle', 0.6); this.hiss(5000, 0.04, 0.1); }
+  bell() { for (const [f, v] of [[1047, 0.09], [1568, 0.06], [2093, 0.04]]) this.tone(f, f, 0.7, v, 'sine', 0.8); }
   land(v) { this.tone(110, 45, 0.18, Math.min(0.3, v * 0.03)); this.hiss(500, 0.12, 0.08, 'lowpass'); }
   jump() { this.hiss(700, 0.13, 0.05); }
   sail(on) { this.hiss(on ? 500 : 1000, 0.3, 0.12, 'bandpass', on ? 1400 : 300); }

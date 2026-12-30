@@ -5,6 +5,7 @@ import { W, X0, X1, Z0, Z1, CELL, NX, NZ, land, ground, heightAt, onSpan } from 
 import { canvas, paint, texture, whole } from './ground.js';
 import { clamp, fbm2, lerp, noise2, smooth } from './util.js';
 import { mergeGeometries } from './merge.js';
+import { makeTunnels } from './tunnel.js';
 
 const TILE = 160; let N;                                      // the ground is cut into 160-metre squares, N steps along each side
 // Shared by the shaders that need to know the height of the ground or how tall the grass is.
@@ -23,8 +24,8 @@ export const GLOW = 'float glow=texture2D(uLamps,(vW.xz-uLampBox.xy)*uLampBox.zw
 
 export function makeMaps() {
   const h = new THREE.DataTexture(land, NX, NZ, THREE.RedFormat, THREE.FloatType); h.needsUpdate = true; L.uLand.value = h;
-  // Grass height, one spot per metre: long in rough ground, short on lawns, none on anything hard.
-  const tall = [150, 62, 96, 0, 0, 0, 0, 0, 0, 0], c = new Uint8Array(ground.length); for (let i = 0; i < c.length; i++) c[i] = tall[ground[i]];
+  // Grass height, one spot per metre: long in rough ground, mown short on lawns, none on anything hard.
+  const tall = [150, 34, 96, 0, 0, 0, 0, 0, 0, 0], c = new Uint8Array(ground.length); for (let i = 0; i < c.length; i++) c[i] = tall[ground[i]];
   const t = new THREE.DataTexture(c, X1 - X0, Z1 - Z0, THREE.RedFormat, THREE.UnsignedByteType); t.minFilter = t.magFilter = THREE.LinearFilter; t.unpackAlignment = 1; t.needsUpdate = true; L.uCover.value = t;
   const u = W.tunnels[0]; if (u) { L.uTA.value.set(...u.a, ...u.b); L.uTB.value.set(u.ya, u.yb, u.w, u.h); }
 }
@@ -152,15 +153,6 @@ export function makeSpans() {
     if (b.l > 34) for (let k = 1, n = Math.round(b.l / 26); k < n; k++) { const s = b.l * k / n, q = onSpan(b, b.a[0] + b.ux * s, b.a[1] + b.uz * s), deep = q.y - heightAt(b.a[0] + b.ux * s, b.a[1] + b.uz * s) + 1; if (deep > 2.5) for (const d of b.w > 6 ? [-w * 0.6, 0, w * 0.6] : [0]) box(b, s - 0.45, s + 0.45, d - 0.45, d + 0.45, -deep, -deck, '#9d978b'); }
   }
   const group = new THREE.Group(), solid = new THREE.Mesh(mergeGeometries(parts), toon({ vertexColors: true }, { fColor: 'diffuseColor.rgb*=.90+.16*vnoise(vW.xz*1.7+vW.y*2.);' })); solid.castShadow = solid.receiveShadow = true; group.add(solid);
-  parts.length = 0;
-  for (const t of W.tunnels) {
-    const w = t.w / 2, k = 0.35; box(t, -0.6, t.l + 0.6, -w, w, -0.3, 0, '#8f897d'); box(t, -0.6, t.l + 0.6, -w - k, -w, -0.6, t.h + k, '#b5a48c'); box(t, -0.6, t.l + 0.6, w, w + k, -0.6, t.h + k, '#b5a48c'); box(t, -0.6, t.l + 0.6, -w - k, w + k, t.h, t.h + k, '#a99d8b');
-    for (const [a, b] of [[-0.9, -0.5], [t.l + 0.5, t.l + 0.9]]) { box(t, a, b, -w - 1.1, -w, -0.6, t.h + 0.9, '#8d929a'); box(t, a, b, w, w + 1.1, -0.6, t.h + 0.9, '#8d929a'); box(t, a, b, -w - 1.1, w + 1.1, t.h, t.h + 1.0, '#7d828b'); }
-    box(t, 0.5, t.l - 0.5, -w, -w + 0.03, 0.9, 1.25, '#4a2480'); box(t, 0.5, t.l - 0.5, w - 0.03, w, 0.9, 1.25, '#4a2480'); for (let s = 4; s < t.l; s += 7) box(t, s - 1, s + 1, -0.12, 0.12, t.h - 0.08, t.h - 0.01, '#fff3cf');
-  }
-  if (parts.length) {
-    const tube = new THREE.Mesh(mergeGeometries(parts), toon({ vertexColors: true }, { uniforms: L, fPars: 'uniform vec4 uTA,uTB;', fLight: `{ vec2 ab=uTA.zw-uTA.xy; float l=length(ab), s=dot(vW.xz-uTA.xy,ab/l), y=mix(uTB.x,uTB.y,s/l), in1=smoothstep(-1.,9.,s)*smoothstep(-1.,9.,l-s)*step(vW.y,y+uTB.w+.05); float lamp=.55+.45*cos((s-4.)/7.*6.283); outgoingLight*=mix(1.,.30,in1); outgoingLight+=diffuseColor.rgb*vec3(1.,.82,.52)*in1*lamp*.55; if(diffuseColor.r>.95) outgoingLight=vec3(2.2,1.9,1.3); }` }));
-    tube.castShadow = tube.receiveShadow = true; group.add(tube);
-  }
+  group.add(makeTunnels(L));
   return group;
 }

@@ -2,7 +2,7 @@
 
 An open-world adventure across a life-size James Madison University campus, made with [Three.js](https://threejs.org/) r188. You play Bowers, the ranger from [Hunt the Wumpus 3D](https://github.com/chaoaj/hunt-the-wumpus-2d).
 
-**Version 0.0.3.** Every section of campus has its building exteriors and grounds at real scale. Doors stay closed for now.
+**Version 0.0.5.** Every section of campus has its building exteriors and grounds at real scale, and Bowers now has his bow and a sword. Doors stay closed for now.
 
 - **Play it:** <https://chaoaj.github.io/zelduke/> (once GitHub Pages is on for this repo)
 - **What comes next:** [PLAN.md](PLAN.md) builds campus out one section at a time
@@ -30,12 +30,20 @@ To try it on a phone, open `http://YOUR-COMPUTER-IP:8000/` while both are on the
 | Look | Mouse or arrow keys | Right stick | Drag anywhere else |
 | Run | Hold Shift | Hold B | Push past the ring |
 | Jump, then glide | Space, then hold it in the air | A | Jump, then hold it |
+| Swing the sword, up to three in a row | Left button, or G | RT | Sword |
+| Draw or put away the sword | Z | | |
+| Aim the bow | Hold the right button, or F on and off | Hold LT or LB | Bow |
+| Lock on, then next target | Q, then the wheel or Q | RB, or flick the right stick | Lock on, Next |
+| Draw and shoot | Hold the left button or E, let go | Hold RT, let go | Tap Shoot, or hold it and let go |
+| Put the bow or sword away | X | D-pad left | Put away |
 | Read a sign | E or Enter | X | Read |
 | Map and travel | M | Y | Tap the small map |
 | Say where I am | R | D-pad right | |
-| Turn the view the way Bowers faces | C | LB | |
+| Turn the view the way Bowers faces | C | Click the right stick | |
 | Time of day, sound | T, V | D-pad down | Options |
 | Pause | P or Esc | Start | Pause button |
+
+Bowers starts with 12 arrows. Walk up to a spent arrow to take it back, or fill the quiver at the rack in the practice yard, beside the starting spot on the Quad.
 
 Every window closes with its × button, Esc, or a click outside it.
 
@@ -45,7 +53,7 @@ The game aims for WCAG 2.1 AA and Section 508.
 
 - Text contrast is at least 4.5 to 1. Buttons are at least 44 pixels tall.
 - Everything works from the keyboard alone, and focus is always visible.
-- Section changes, arrivals and "where am I" are announced to screen readers. The list of places does everything the picture map does.
+- Section changes, arrivals, hits, locked targets and "where am I" are announced to screen readers. The list of places does everything the picture map does.
 - **Less motion** in Options calms the wind and the camera. It turns on by itself if your device asks for reduced motion.
 
 The 3D view is still mostly visual. Finding your way through it without sight is on the plan.
@@ -61,14 +69,20 @@ The 3D view is still mostly visual. Finding your way through it without sight is
 | `js/buildings.js` | Turns outlines into walls, windows, roofs, doors and signs |
 | `js/plants.js` | Trees and grass |
 | `js/marks.js` | Landmarks |
-| `js/statues.js` | Big Jimmy and Little Jimmy |
+| `js/statues.js` | Big Jimmy, Little Jimmy and Shmosby |
+| `js/shmosby.js` | The shape of Shmosby the dog |
+| `js/stadium.js`, `js/urec.js`, `js/tunnel.js` | Close-up details of the stadium, UREC's front and Duke Dog Alley |
+| `js/shrubs.js` | Bushes and flower beds |
+| `js/fight.js` | Ties the weapons together: arrow count, messages, aiming marks |
+| `js/aim.js`, `js/sword.js` | The bow and the sword |
+| `js/yard.js` | The practice yard, and the list of things that can be hit |
 | `js/props.js` | Lamps, benches, fences, goals, steps, flags and everything else standing on the grounds |
 | `js/player.js` | How Bowers moves, and the camera |
 | `js/map.js` | The small map, the big map and the list of places |
 | `js/sky.js`, `js/post.js` | Time of day, and the finishing touches on the picture |
 | `js/input.js`, `js/touch.js`, `js/pad.js` | Keyboard and mouse, touch, controllers |
 | `js/version.js` | The version number |
-| `ranger/` | Bowers, copied unchanged from Hunt the Wumpus 3D |
+| `ranger/` | Bowers, from Hunt the Wumpus 3D, with a sword added |
 | `data/` | The finished world, written by `tools/build_world.py` |
 
 ## Changing campus
@@ -90,7 +104,7 @@ To test in the browser's console, try `zelduke.go('Rose Library')` or `zelduke.h
 
 1. Change `VERSION` in `js/version.js`.
 2. Add what changed to the top of `release-notes.html`, and to the list below.
-3. Commit, then tag it: `git tag v0.0.4 && git push --tags`.
+3. Commit, then tag it: `git tag v0.0.6 && git push --tags`.
 
 | Number | When it goes up |
 | --- | --- |
@@ -107,6 +121,8 @@ To test in the browser's console, try `zelduke.go('Rose Library')` or `zelduke.h
 
 ## Release history
 
+- **0.0.5** (December 30, 2026): Shmosby, a 14-pound Jack Russell and Chihuahua mix, stands in bronze outside the stadium, at life size.
+- **0.0.4** (December 30, 2026): A bow with 12 arrows, a sword with three cuts, and a practice yard. Bridgeforth Stadium has gates, a concourse and an upper deck. Duke Dog Alley's entrances and UREC's front are rebuilt from photos. Grass is mown on the Quad and along paths.
 - **0.0.3** (December 30, 2026): Every screen now fits and fills the window. Big Jimmy and Little Jimmy stand in bronze. Wilson Hall has its steps, columns and clock. No more grass in the tunnel.
 - **0.0.2** (December 29, 2026): Exteriors and grounds for every section, at real scale: wings, towers and roofs, stadium seating, sports fields, lamps, benches and steps. The map now reaches University Park and Sentara Park.
 - **0.0.1** (December 29, 2026): The first version. A life-size campus to wander, with Bowers, 1,874 building shells, a map with travel, and day and night.

@@ -83,7 +83,7 @@ ADD = {
     'Memorial Hall': [([(-879, -1269), (-860, -1236), (-887, -1215), (-906, -1249)], 10, 18, WHITE, FLAT, LEVEL), (box(-874, -1181, 3), 14, 23, BUFF, FLAT, LEVEL)],
     'Memorial Hall Arts Complex': [([(-954, -1385), (-921, -1372), (-932.5, -1349), (-961, -1361)], 5, 11, BRICK, FLAT, LEVEL)],
     'Godwin Hall': [([(-277.4, -156.5), (-259, -161), (-246.5, -110), (-265, -102.5)], 12, 16, BRICK, FLAT, LEVEL)],
-    'University Recreation Center (UREC)': [([(57, 75), (121, 53), (134, 90), (70, 112)], 11, 14, TAN, GREY, HIP), ([(63, 119), (149, 90), (162, 127), (75, 153)], 11, 14, TAN, GREY, HIP), (box(97, 71, 34, 5, -0.33), 14, 21, GLASS, LIGHT, GABLE), (box(114, 109, 44, 5, -0.33), 14, 21.5, GLASS, LIGHT, GABLE), (box(87, 50, 9, 9, -0.33), 11, 14, GLASS, BLUE, HIP)],
+    'University Recreation Center (UREC)': [([(57, 75), (121, 53), (134, 90), (70, 112)], 5.8, 9.4, TAN, SLATE, HIP), ([(63, 119), (149, 90), (162, 127), (75, 153)], 5.8, 9.4, TAN, SLATE, HIP), (box(97, 71, 34, 5, -0.33), 9.4, 15.8, GLASS, LIGHT, GABLE), (box(114, 109, 44, 5, -0.33), 9.4, 16.3, GLASS, LIGHT, GABLE), (box(82, 62.5, 7, 7, -0.33), 1, 4, GLASS, LIGHT, HIP)],
     'East Campus Dining Hall (E-Hall)': [(ring(629, 324, 7.5), 0, 16, GLASS, FLAT, LEVEL)],
     'Atlantic Union Bank Center': [([(781, 342.5), (804.4, 343.4), (825.4, 365.7), (826.7, 384), (813.7, 415), (785.8, 435), (748.7, 434.3), (730.7, 413.5), (730, 382.6), (747, 378.6), (776.5, 352.6)], 14, 21, METAL, LIGHT, LEVEL)],
     'King Hall': [([(431, -10), (438, -10), (438, -3), (431, -3)], 0, 24, PALE, FLAT, LEVEL), (box(462, -26, 14, 12), 17, 21, PALE, FLAT, LEVEL), (box(462, 17, 12, 18), 17, 20, PALE, FLAT, LEVEL)],
@@ -139,11 +139,25 @@ STANDS = [([(-772, -1420), (-756.5, -1450.6), (-749, -1447), (-764, -1412)], (-7
           ([(-771, -1312), (-756, -1343), (-749.5, -1339), (-763.6, -1312)], (-725, -1312), 0.6, 4), ([(-771, -1311), (-763.6, -1311), (-763, -1302), (-770, -1298)], (-730, -1308), 0.6, 4.5), ([(-770, -1297), (-763, -1301), (-734, -1288.6), (-738, -1279)], (-735, -1325), 0.6, 4),
           ([(260, -255.9), (265.3, -267.6), (289.4, -281.2), (291.8, -271.3), (277, -261.4), (272.4, -239.8), (264.7, -238.9)], (320, -220), 0.6, 5), ([(1009.7, -8.5), (1022.9, -3.9), (1014.6, 37.8), (999.8, 30.1)], (1070, 25), 0.8, 7), ([(-86, 1534), (-77, 1530), (-51, 1596), (-61, 1600)], (-20, 1545), 0.8, 5)]
 
-# The south end of Bridgeforth Stadium is a building, not seats. Corners on the ground, then its roof parts as drawn.
-PLECKER = [(-412, -50), (-328, -72), (-306, -56), (-328, -24), (-400, -5), (-441, -10), (-441, -40)]
+# ---------- BRIDGEFORTH STADIUM ----------
+# The layout follows JMU's campus map and its stadium seating map: two decks of seats on the west side with a concourse between them, a bowl end to the north,
+# the Plecker building to the south, and Gate A in the open corner between Plecker and the west seats, facing Newman Lake.
+# Positions here are (metres south of midfield, metres west of midfield), measured along the field. STADIUM_AXIS is the direction of its sideline.
+STADIUM_MID = (-387.8, -110.25); STADIUM_AXIS = (0.24, 0.97)
+WEST_FRONT = [(52.5, 31.3), (25, 35.5), (-26.1, 36.5), (-60.5, 31.8), (-66.4, 37.1)]          # the front row of the west seats
+NORTH_FRONT = [(-64, -36), (-62.7, 27.4)]
+NORTH_WEST_SPLIT = [(-79.7, 38.1), (-70.1, 32.8)]                                             # where the two stands meet
+WEST_END = 49                                                                                 # the west seats stop here. South of this is the Gate A plaza
+CONCOURSE = 8.0; LOWER = 18; BACK = 28; UPPER = 21.5; SOFFIT = 12.3                             # heights and distances behind the front row
+UPPER_STAIRS = [((25, 35.5), (52.5, 31.3), 4, 1), ((-26.1, 36.5), (-60.5, 31.8), 6, 1)]        # along which bit of the front row, how far from its start, which way
+GATE_A = {'stairs': (55.3, 7), 'posts': [(78, 46.6), (78, 50), (78, 53.4), (78, 56.8), (78, 60.2)]}
+GATE_E = {'hall': (-66, -60), 'stairs': (93.2, 5.5), 'posts': [(-37.6, 98.6), (-41, 98.6), (-44.4, 98.6)]}  # the north stairs, up from the lake path
+TOWER = (60.2, 66.7, 60, 70, 23); LOBBY = (60.2, 84, 49, 73, 9)                                 # the stair tower and the glass lobby: west from, west to, south from, south to, height
+PRESS_BOX = (75.5, 83, -48, 30, 18, 30)
+# The Plecker building. MAIN is the tall brick part, on the ground. The rest of its outline is the low curved front. TOP is as drawn on JMU's map.
+PLECKER = [(-414.5, -52), (-402.5, -44.3), (-326.3, -61.4), (-300, -61), (-300, 0), (-414.5, 0)]
+PLECKER_MAIN = [(-417, -40.2), (-402.5, -44.3), (-326.3, -61.4), (-327.5, -41), (-414, -24.5)]
 PLECKER_TOP = [([(-377.6, -64), (-369, -65.5), (-361, -31), (-369, -28)], 0, 13, GLASS, FLAT, LEVEL)]
-# The suites and press box along the back of the west seats
-PRESS_BOX = [(-482, -165), (-476, -163), (-459, -82), (-464, -80)]
 
 # ---------- THE GROUNDS ----------
 # Baseball and softball: (home plate, a point down one foul line, a point down the other, metres between bases, dirt radius)
@@ -169,3 +183,8 @@ WOODS = [
 PORCH = {'Wilson Hall': {'front': [(-418.1, -440.6), (-429.6, -427.3)], 'back': [(-414.7, -437.7), (-425.9, -424.1)], 'rise': 1.05, 'risers': 11, 'tread': 0.38}}
 # The round flower bed that Big Jimmy and the flagpoles stand in: x, z, radius
 JIMMY_BED = (419.0, 17.6, 4.0)
+
+# ---------- THE RECREATION CENTER'S FRONT ----------
+# From photos on JMU's UREC pages. mid: the middle of the front bay. axis: along the front, heading east. Heights are above the terrace, by eye.
+# depth: how far back the low front goes. recess: half the width of the way in, and how far back the doors are. ribbon: where the long bands of windows run.
+UREC = {'mid': (75.25, 44.25), 'axis': (0.9367, -0.3502), 'risers': 7, 'ramp': 0.85, 'depth': -26, 'eave': 8.4, 'frieze': 4.4, 'bay': 10.2, 'rear': 5.8, 'recess': (5.6, -3.5), 'ribbon': [(-38.6, -7.1), (7.1, 39.4)]}

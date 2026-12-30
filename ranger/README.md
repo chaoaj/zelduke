@@ -47,10 +47,11 @@ Leave out anything you don't need.
 | `grounded`, `vy` | Whether he is on the ground, and how fast he is rising or falling | true, 0 |
 | `gliding`, `bank` | Hanging from the sail, and how far it tips | false, 0 |
 | `aiming`, `pitch`, `draw`, `hasArrow` | Bow up, how high he aims (radians), how far the string is back (0 to 1), arrow on the string | false, 0, 0, true |
+| `sword`, `swing`, `cut` | Sword in hand, how far through a cut he is (0 to 1, or -1 for not swinging), and which cut: 0 slash, 1 backhand, 2 overhead | false, -1, 0 |
 | `indoors` | True to stop his feet following `ground` | false |
 | `flail` | 0 to 1: falling out of control | 0 |
 
-Other handy parts: `ranger.show(false)` hides him, `ranger.setQuiver(3)` sets how many arrows he carries, and `ranger.stepSound = run => { ... }` runs each time a foot lands. `arrowMesh()` in `ranger.js` makes a loose arrow.
+Other handy parts: `ranger.show(false)` hides him, `ranger.setQuiver(3)` sets how many arrows he carries, and `ranger.stepSound = run => { ... }` runs each time a foot lands. `arrowMesh()` in `ranger.js` makes a loose arrow. `ranger.blade(1, vector)` gives the point of the sword in the world.
 
 ## Good to know
 

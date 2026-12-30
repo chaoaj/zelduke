@@ -2,7 +2,9 @@
 const KEYS = {
   KeyW: 'up', KeyS: 'down', KeyA: 'left', KeyD: 'right', ArrowUp: 'lookUp', ArrowDown: 'lookDown', ArrowLeft: 'lookLeft', ArrowRight: 'lookRight',
   ShiftLeft: 'sprint', ShiftRight: 'sprint', Space: 'jump', KeyE: 'read', Enter: 'read', KeyM: 'map', KeyR: 'where', KeyT: 'time', KeyH: 'help', KeyP: 'pause', Escape: 'pause', KeyV: 'mute', KeyX: 'cancel', KeyC: 'centre',
+  KeyF: 'aim', KeyQ: 'lock', KeyG: 'attack', KeyZ: 'sword',
 };
+const BUTTONS = ['attack', 'lock', 'aimHold'];               // left, middle and right
 export class Input {
   constructor(canvas) {
     this.canvas = canvas; this.held = new Set(); this.pressed = new Set(); this.released = new Set();
@@ -21,8 +23,9 @@ export class Input {
       if (!this.active) return;
       e.preventDefault(); canvas.focus({ preventScroll: true });
       if (!this.locked && e.button === 0 && !this.noLock) { this.grab(true); return; }       // the first click only captures the mouse
-      this.pressed.add(e.button === 0 ? 'read' : 'centre');
+      const k = BUTTONS[e.button]; if (k) { this.held.add(k); this.pressed.add(k); }
     });
+    addEventListener('mouseup', e => { const k = BUTTONS[e.button]; if (k && this.held.delete(k)) this.released.add(k); });
     addEventListener('mousemove', e => {
       if (Math.abs(e.movementX) + Math.abs(e.movementY) > 260) return;      // browsers sometimes report one huge false jump
       if (this.active && (this.locked || this.noLock)) { this.dx += e.movementX; this.dy += e.movementY; } });

@@ -14,9 +14,9 @@ export function spray(x, y, z, size) {
 }
 export function makeMarks() {
   const group = new THREE.Group(), parts = [];
-  const statues = W.marks.filter(m => m.k.endsWith('jimmy')); group.add(makeStatues(statues));
+  const statues = W.marks.filter(m => m.k.endsWith('jimmy') || m.k === 'dog'); group.add(makeStatues(statues));
   for (const m of W.marks) {
-    if (statues.includes(m)) continue;
+    if (statues.includes(m) || m.k === 'yard' || m.k === 'tunnel') continue;      // these are built in yard.js and tunnel.js
     const y = heightAt(m.x, m.z);
     if (m.k === 'rock' || m.k === 'spirit') {
       const big = m.k === 'spirit' ? 1.75 : 1.25, g = new THREE.IcosahedronGeometry(1, 5), p = g.attributes.position; g.deleteAttribute('uv'); g.deleteAttribute('normal');

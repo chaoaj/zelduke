@@ -1,6 +1,6 @@
 # Building out campus
 
-Version 0.0.3 has every section's land, streets, building exteriors and grounds at real scale. No building has an inside yet. From here, one section at a time gets finished. Each finished section raises the middle number: the Quad is 0.1.0, the Lake Area is 0.2.0, and so on.
+Version 0.0.5 has every section's land, streets, building exteriors and grounds at real scale, plus the bow and the sword. No building has an inside yet. From here, one section at a time gets finished. Each finished section raises the middle number: the Quad is 0.1.0, the Lake Area is 0.2.0, and so on.
 
 Section names follow [JMU's campus map](https://map.jmu.edu) where it has them.
 
@@ -19,11 +19,11 @@ Section names follow [JMU's campus map](https://map.jmu.edu) where it has them.
 | --- | --- | --- | --- | --- |
 | 0.1.0 | **The Quad** | 26 | Wilson Hall's tower and white window panels, the Quad Tunnel, Kissing Rock | The first quest: open the way into the tunnels under the Quad |
 | 0.2.0 | **The Lake Area** | 22 | Newman Lake's bank and paths, Greek Row, Hartman Hall's glass drum | Swimming, fishing, and geese that hold a grudge |
-| 0.3.0 | **Bridgeforth Stadium** | 6 | Gates and concourse, the Plecker center's entrance, Godwin Hall | An arena for the first big fight |
+| 0.3.0 | **Bridgeforth Stadium** | 6 | The locker rooms and press box, Godwin Hall. (Gates, concourse and upper deck are done) | An arena for the first big fight |
 | 0.4.0 | **Warner Commons** | 10 | D-Hall, the Union, the train tracks | A market hub: food that restores hearts, and side quests |
 | 0.5.0 | **The Village** | 11 | One Village hall inside and out, then reuse it for the matching ones | Hide and seek across the look-alike halls |
 | 0.6.0 | **Hillside** | 3 | The slope, stairs and rain garden | A glider course down the hill |
-| 0.7.0 | **Convocation and UREC** | 4 | Duke Dog Alley's murals, UREC, the turf fields | Climbing practice, and a second glider course |
+| 0.7.0 | **Convocation and UREC** | 4 | UREC's lobby and climbing wall, Duke Dog Alley's murals, the turf fields. (Both entrances are done) | Climbing practice, and a second glider course |
 | 0.8.0 | **East Campus** | 7 | King Hall, the EnGeo building, Rose Library | Puzzle rooms run on code, circuits and light |
 | 0.9.0 | **Skyline** | 6 | E-Hall, the Atlantic Union Bank Center, Spirit Rock | Paint Spirit Rock and keep your design |
 | 0.10.0 | **The Arboretum** | 1 | Real trail woods, the pond, wildflowers | Bow and arrow targets, plant and bird spotting |
@@ -36,10 +36,11 @@ Quests and ideas are suggestions. Swap them freely.
 
 ## Small steps before 0.1.0
 
-- **0.0.4: Movement.** Stamina for running, climbing and gliding. Climbing walls and trees. Swimming.
-- **0.0.5: The bow.** Bring over aiming, locking on and arrows from Hunt the Wumpus 3D.
-- **0.0.6: Finding your way without sight.** Follow a path automatically to any place, with sound cues for paths, walls and doors.
-- **0.0.7: Saving.** Keep Bowers's place, the time and what he has found.
+- **0.0.4: Bow and sword.** Done. Targets and straw dummies stand in for enemies. Anything added to the list in `js/yard.js` can be shot, cut and locked on to.
+- **0.0.5: Shmosby.** Done. A bronze statue outside the stadium.
+- **0.0.6: Movement.** Stamina for running, climbing and gliding. Climbing walls and trees. Swimming.
+- **0.0.7: Finding your way without sight.** Follow a path automatically to any place, with sound cues for paths, walls and doors.
+- **0.0.8: Saving.** Keep Bowers's place, the time and what he has found.
 
 ## Guesses to check
 
@@ -47,6 +48,7 @@ These came from my reading of the map, not from a survey. Someone who walks camp
 
 - [ ] **Heights and wings.** Floor counts for many residence halls come from JMU Residence Life. The rest, and where wings and towers sit, are read by eye from JMU's campus map. Expect a floor or a few metres of error.
 - [ ] **Hartman Hall** and Carrier Library's east side aren't in the open map data, so their outlines are traced by eye from JMU's map.
+- [ ] **Stadium, UREC and tunnel.** Their layout follows photos and maps, but the heights and small measurements are by eye.
 - [ ] **Wall and roof colors.** Bluestone, brick, buff and tile are matched by type, not from photos.
 - [ ] **Front doors.** The game puts each one on the wall nearest a path. Some will be on the wrong side.
 - [ ] **Trees.** Some woods are mapped or outlined by eye. The rest are scattered by rule. JMU has a [tree inventory](https://www.jmu.edu/facmgt/gis/maps-data.shtml) that could place them properly.
@@ -55,6 +57,6 @@ These came from my reading of the map, not from a survey. Someone who walks camp
 
 ## Things to know before building more
 
-- **Statues, logos and the Duke Dog.** Big Jimmy and Little Jimmy are our own bronze figures at the real sizes and spots, not copies of Lee Leuning's sculptures. The Duke Dog spots still have plain marker stones. Check JMU's rules for its name, logos and mascot before adding any likeness, above all if the game will be shared widely.
+- **Statues, logos and the Duke Dog.** Big Jimmy and Little Jimmy are our own bronze figures at the real sizes and spots, not copies of Lee Leuning's sculptures. Where the Duke Dog statue stands outside the stadium, the game has Shmosby, a life-size bronze of the author's own dog. The Warren Hall spot still has a plain marker stone. Check JMU's rules for its name, logos and mascot before adding any likeness, above all if the game will be shared widely.
 - **Speed.** A view draws up to 1.5 million triangles on a computer and 0.8 million on a phone. Insides should load only when a door opens.
 - **Fixing the map helps everyone.** Corrections made on [OpenStreetMap](https://www.openstreetmap.org/) reach the game the next time the source data is refreshed.

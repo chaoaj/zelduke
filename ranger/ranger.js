@@ -8,7 +8,7 @@ import { CLOTH, KNIT, LEATHER, METAL, QUILT, WOOD, bake, indoor, joint, limb, me
 import { makeFace } from './face.js';
 import { stride, step, reachLeg } from './gait.js';
 
-const V3 = THREE.Vector3, Q = THREE.Quaternion, DOWN = new V3(0, -1, 0);
+const V3 = THREE.Vector3, Q = THREE.Quaternion, DOWN = new V3(0, -1, 0), pose = [0, 0, 0, 0, 0];
 
 // ---------- ARROWS AND BOW ----------
 let arrow;
@@ -44,8 +44,29 @@ const STILL = {
   grounded: true, vy: 0,             // on the ground? If not, how fast he is rising (+) or falling (-)
   gliding: false, bank: 0,           // hanging from the sail, and how far it tips
   aiming: false, pitch: 0, draw: 0, hasArrow: true,      // bow up, how high he aims, how far the string is back (0 to 1)
+  sword: false, swing: -1, cut: 0,   // sword in hand? swing: 0 to 1 through a cut, or -1 when not swinging. cut: 0 slash, 1 backhand, 2 overhead
   indoors: false, flail: 0,          // flail: 0 to 1, falling out of control
 };
+// The sword. The grip is at the origin and the blade points along +y, with its edges along x.
+function makeSword(hiltOnly) {
+  const g = new THREE.Group(), brass = skin('#d2ab5c', {}, METAL), grip = skin('#5d3b25', {}, LEATHER);
+  if (!hiltOnly) {
+    const rows = [[0.085, 0.0245, 0.0050], [0.66, 0.0195, 0.0038], [0.79, 0.0150, 0.0030], [0.87, 0.0010, 0.0006]], P = []; const at = ([y, w, t]) => [[w, y, 0], [0, y, t], [-w, y, 0], [0, y, -t]];
+    for (let i = 0; i < rows.length - 1; i++) { const a = at(rows[i]), b = at(rows[i + 1]); for (let k = 0; k < 4; k++) { const n = (k + 1) % 4; P.push(...a[k], ...a[n], ...b[k], ...a[n], ...b[n], ...b[k]); } }
+    const q = new THREE.BufferGeometry(); q.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); q.computeVertexNormals(); mesh(q, skin('#c9d2da', { side: THREE.DoubleSide }, { shine: 1.9 }), g);
+  }
+  mesh(tube([v3(-0.105, 0.088, 0), v3(-0.06, 0.074, 0), v3(0, 0.070, 0), v3(0.06, 0.074, 0), v3(0.105, 0.088, 0)], [0.010, 0.0105, 0.0135, 0.0105, 0.010], 10), brass, g);
+  mesh(tube([v3(0, 0.066, 0), v3(0, 0, 0), v3(0, -0.075, 0)], [0.0150, 0.0165, 0.0140], 12), grip, g); for (const y of [-0.05, -0.02, 0.01, 0.04]) mesh(new THREE.TorusGeometry(0.0158, 0.0022, 6, 18).rotateX(Math.PI / 2 + 0.12), brass, g, 0, y, 0);
+  mesh(new THREE.SphereGeometry(0.024, 16, 12).scale(1, 0.85, 0.75), brass, g, 0, -0.095, 0); mesh(new THREE.SphereGeometry(0.0115, 10, 8), skin('#3ba296', {}, METAL), g, 0, -0.095, 0.0135); return g;
+}
+// Sword poses: which way the arm points (turn, height), which way the blade points (turn, height), and how far the body twists. All in radians; turn 0 is straight ahead and + is to his left.
+const READY = [-0.30, -0.55, 0.10, 0.90, -0.10], CUTS = [
+  [[-1.85, 0.35, -2.60, 0.80, -0.60], [0.95, -0.30, 1.75, -0.20, 0.60]],            // a slash from right to left
+  [[1.00, 0.10, 2.10, 0.50, 0.55], [-1.35, -0.05, -2.20, 0.10, -0.55]],             // and back again
+  [[-0.25, 1.75, -0.25, 2.55, -0.20], [0.02, -0.50, 0.02, -0.80, 0.18]],            // an overhead chop
+];
+const aimAt = (turn, up, out) => out.set(Math.sin(turn) * Math.cos(up), Math.sin(up), Math.cos(turn) * Math.cos(up)), bX = new V3(), bY = new V3(), bZ = new V3(), basis = new THREE.Matrix4();
+
 export class Ranger {
   // ground: the height of the land at (x, z), so his feet find the slope. Leave it out for a flat floor.
   constructor(scene, { ground = () => 0 } = {}) {
@@ -138,6 +159,12 @@ export class Ranger {
     bake(this.straps);
     this.backBow = makeBow(); this.backBow.position.set(-0.05, -0.015, -0.108); this.backBow.rotation.y = -Math.PI / 2; quiver.add(this.backBow);
     this.rig = joint(g, 0, 1.4, 0); this.bow = makeBow(); this.rig.add(this.bow); this.nocked = arrowMesh(); this.bow.add(this.nocked);
+
+    // The sword hangs in a scabbard on his left hip until he draws it.
+    this.sword = makeSword(); this.sword.visible = false; g.add(this.sword);
+    const sheath = joint(hips, 0.248, 0.035, 0.045); sheath.rotation.set(0.62, 0, 0.16); mesh(tube([v3(0, 0, 0), v3(0, -0.40, 0), v3(0, -0.74, 0), v3(0, -0.80, 0)], [0.0300, 0.0265, 0.0205, 0.0060], 14), black, sheath).scale.z = 0.5; mesh(tube([v3(0, 0.008, 0), v3(0, -0.045, 0)], [0.0325, 0.0320], 14), brass, sheath).scale.z = 0.56; mesh(tube([v3(0, -0.70, 0), v3(0, -0.76, 0), v3(0, -0.812, 0)], [0.0235, 0.0200, 0.0050], 12), brass, sheath).scale.z = 0.56;
+    mesh(tube([v3(-0.055, 0.035, 0.0), v3(-0.02, 0.01, 0.010), v3(0, -0.02, 0.018)], [0.007, 0.007, 0.007], 6), leather, sheath); bake(sheath);
+    this.hipSword = makeSword(true); this.hipSword.rotation.z = Math.PI; this.hipSword.position.y = 0.075; sheath.add(this.hipSword); this.swordK = 0;
 
     // The sail for gliding: a stretched leaf with wooden ribs.
     const sail = this.sail = joint(g, 0, 1.95, 0), P = [], I = [], W = 16, D = 6;
@@ -242,10 +269,23 @@ export class Ranger {
       this.group.updateMatrixWorld(); this.point(this.armL.up, dir.set(0.02, D.y, D.z), a); this.group.updateMatrixWorld(); this.point(this.armL.lo, dir.set(0, D.y, D.z), a);
       this.group.updateMatrixWorld(); this.point(this.armR.up, dir.set(-0.55, 0.1 - D.y * 0.7, lerp(0.75, -0.55, pull)), a); this.group.updateMatrixWorld(); this.point(this.armR.lo, dir.set(lerp(0.4, 0.62, pull), 0.12 + D.y * 0.6, lerp(1, 0.75, pull)), a);
     }
+    const w = this.swordK = damp(this.swordK, s.sword && !s.aiming && !s.gliding && !fl ? 1 : 0, s.swing >= 0 ? 30 : 13, dt); this.sword.visible = w > 0.35; this.hipSword.visible = !this.sword.visible; if (w > 0.02) this.fence(w * (1 - a), s, mv);
     this.group.updateMatrixWorld();
     if (fl) [this.armL, this.armR].forEach((m, i) => { const w = this.t * 7.1 + i * 2.3; m.up.rotation.set(lerp(m.up.rotation.x, -1.55 + Math.sin(w) * 0.75, fl), 0, lerp(m.up.rotation.z, (i ? -1 : 1) * (0.85 + Math.cos(w) * 0.35), fl)); m.lo.rotation.x = lerp(m.lo.rotation.x, -0.55 + Math.sin(w + 1) * 0.4, fl); });      // clutching at the air
     this.drape(); this.cloth(dt, s);
   }
+
+  // The sword arm: held ready, or partway through a cut.
+  fence(k, s, moving) {
+    const p = pose; if (s.swing >= 0) { const [from, to] = CUTS[s.cut] || CUTS[0], t = s.swing, back = smooth(0, 0.26, t), cut = smooth(0.26, 0.56, t), rest = smooth(0.70, 1, t); for (let i = 0; i < 5; i++) p[i] = lerp(lerp(lerp(READY[i], from[i], back), to[i], cut), READY[i], rest); }
+    else for (let i = 0; i < 5; i++) p[i] = READY[i] + (i === 1 ? Math.sin(this.t * 1.8) * 0.02 + moving * 0.10 * Math.sin(this.phase * 12.566) : 0);
+    this.torso.rotation.y += p[4] * k; this.head.rotation.y -= p[4] * k * 0.8; const arm = this.armR;
+    this.group.updateMatrixWorld(); this.point(arm.up, aimAt(p[0] * 0.85 - 0.12, p[1] * 0.8 - 0.42, dir), k); this.group.updateMatrixWorld(); this.point(arm.lo, aimAt(p[0], p[1] + 0.12, dir), k); this.group.updateMatrixWorld();
+    aimAt(p[2], p[3], bY); if (s.swing >= 0 && s.cut < 2) aimAt(p[2] + Math.PI / 2, 0, bX); else aimAt(p[2], p[3] - Math.PI / 2, bX); bZ.crossVectors(bX, bY); this.sword.quaternion.setFromRotationMatrix(basis.makeBasis(bX, bY, bZ));
+    this.sword.position.set(0.024, -0.318, 0.004).applyMatrix4(arm.lo.matrixWorld); this.group.worldToLocal(this.sword.position);
+  }
+  // Where the blade is in the world. t: 0 at the guard, 1 at the point.
+  blade(t, out) { return this.sword.localToWorld(out.set(0, lerp(0.10, 0.87, t), 0)); }
 
   // When an arm comes up, the mantle rides over it instead of letting it poke through.
   drape() {

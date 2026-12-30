@@ -1,10 +1,12 @@
-// The two bronze James Madisons: Little Jimmy by Varner House (5 feet 4 inches) and Big Jimmy by King Hall (about 10 feet).
-// The figures are our own design. They stand where the real statues do and are the same size, but don't copy their poses.
+// Bronze statues: Shmosby the dog outside the stadium, and the two James Madisons: Little Jimmy by Varner House (5 feet 4 inches) and Big Jimmy by King Hall (about 10 feet).
+// The figures are our own design. The Madisons stand where the real statues do and are the same size, but don't copy their poses.
 import * as THREE from 'three';
 import { toon } from './materials.js';
 import { heightAt } from './world.js';
 import { mergeGeometries } from './merge.js';
 import { shape, tube, v3 } from '../ranger/shapes.js';
+import { shmosby } from './shmosby.js';
+import { PHONE } from './touch.js';
 
 const TALL = 1.63;                                            // Madison's height, 5 feet 4 inches, in metres
 const COAT = '#4d3c2d', FACE = '#7b6046', DARK = '#33281f', STONE = '#a7a59e';
@@ -59,7 +61,15 @@ function madison(big) {
 
 export function makeStatues(marks) {
   const group = new THREE.Group(), stone = [], bronze = toon({ vertexColors: true, side: THREE.DoubleSide }, { shine: 0.75, relief: 'world', fColor: 'float pat=smoothstep(.42,.80,vnoise(vW.xz*7.+vW.y*5.)*.6+vnoise(vW.zx*19.-vW.y*13.)*.4); diffuseColor.rgb=mix(diffuseColor.rgb*1.15,vec3(.085,.20,.19),pat*.55);' });
-  for (const m of marks) {
+  for (const m of marks) if (m.k === 'dog') {
+    // Shmosby stands side-on to the plaza on a waist-high block, and looks round at whoever walks up. Life size, so the block does the lifting.
+    const y = heightAt(m.x, m.z), turn = 0.35, o = new THREE.Mesh(mergeGeometries(shmosby(PHONE ? 0.75 : 0.5).map(([g, c]) => paint(g, c))), toon({ vertexColors: true }, { shine: 0.85, fColor: 'float pat=smoothstep(.45,.85,vnoise(vW.xz*31.+vW.y*24.)*.6+vnoise(vW.zx*77.-vW.y*60.)*.4); diffuseColor.rgb=mix(diffuseColor.rgb*(1.05+.25*vnoise3(vW*vec3(160.,60.,160.))),vec3(.085,.20,.19),pat*.32*step(diffuseColor.r,.5)*step(.03,diffuseColor.r));' }));
+    o.position.set(m.x, y + 1.0, m.z); o.rotation.y = turn + Math.PI / 2; o.castShadow = o.receiveShadow = true; group.add(o);
+    const slab = (w, h, d, at, c) => stone.push(box(w, h, d, 0, 0, 0, c).rotateY(turn).translate(m.x, y + at, m.z)); slab(1.9, 0.34, 1.5, 0.05, '#8f959c'); slab(1.02, 0.72, 0.66, 0.56, '#9aa0a6'); slab(1.14, 0.1, 0.78, 0.95, '#c3bcab');
+    // His name on a bronze plate: cream on dark brown, a contrast of 12 to 1.
+    const c = document.createElement('canvas'); c.width = 768; c.height = 256; const k = c.getContext('2d'); k.fillStyle = '#2e2118'; k.fillRect(0, 0, 768, 256); k.strokeStyle = '#c9a45c'; k.lineWidth = 9; k.strokeRect(14, 14, 740, 228); k.fillStyle = '#f6ecd2'; k.textAlign = 'center'; k.textBaseline = 'middle'; k.font = '700 138px "Marcellus", serif'; k.fillText('Shmosby', 384, 136, 690);
+    const map = new THREE.CanvasTexture(c); map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = 8; for (const s of [1, -1]) { const p = new THREE.Mesh(new THREE.PlaneGeometry(0.78, 0.26), toon({ map }, { fLight: 'outgoingLight+=diffuseColor.rgb*(.08+.4*uNight);' })); p.position.set(m.x + Math.sin(turn) * 0.335 * s, y + 0.62, m.z + Math.cos(turn) * 0.335 * s); p.rotation.y = turn + (s < 0 ? Math.PI : 0); p.receiveShadow = true; group.add(p); }
+  } else {
     const big = m.k === 'bigjimmy', y = heightAt(m.x, m.z), k = big ? 3.05 / TALL : 1, turn = big ? -1.5 : -0.46, base = big ? 0.62 : 0.42;
     const o = new THREE.Mesh(madison(big), bronze); o.position.set(m.x, y + base, m.z); o.rotation.y = turn; o.scale.setScalar(k); o.castShadow = o.receiveShadow = true; group.add(o);
     const slab = (w, h, d, at, c, out = 0, tilt = 0) => stone.push(box(w, h, d, 0, 0, 0, c, [tilt, 0, 0]).rotateY(turn).translate(m.x + Math.sin(turn) * out, y + at, m.z + Math.cos(turn) * out));

@@ -2,10 +2,12 @@
 // Where they go is worked out by tools/build_world.py. Most of each kind is one shape, drawn many times.
 import * as THREE from 'three';
 import { toon } from './materials.js';
-import { W, X0, X1, Z0, Z1, heightAt } from './world.js';
+import { W, X0, X1, Z0, Z1, heightAt, porchAt } from './world.js';
 import { L } from './land.js';
 import { spray } from './marks.js';
 import { mergeGeometries } from './merge.js';
+import { stadiumParts, stadiumSigns } from './stadium.js';
+import { makeUrec } from './urec.js';
 
 const paint = (g, c) => { const n = g.attributes.position.count, a = new Float32Array(n * 3), k = new THREE.Color(c); for (let i = 0; i < n; i++) k.toArray(a, i * 3); g.setAttribute('color', new THREE.BufferAttribute(a, 3)); g.deleteAttribute('uv'); if (!g.index) g.setIndex([...Array(n).keys()]); return g; };
 const box = (w, h, d, x, y, z, c) => paint(new THREE.BoxGeometry(w, h, d).translate(x, y, z), c), cyl = (r0, r1, h, x, y, z, c, n = 6) => paint(new THREE.CylinderGeometry(r0, r1, h, n).translate(x, y, z), c);
@@ -41,7 +43,7 @@ export function makeProps() {
   // The same shape many times. Cut into groups by place, so the ones behind you are skipped.
   for (const [k, make] of Object.entries(SHAPES)) {
     const g = mergeGeometries(make()), cells = new Map(); for (const q of P[k]) { const c = `${Math.floor(q[0] / 420)},${Math.floor(q[1] / 420)}`; cells.has(c) ? cells.get(c).push(q) : cells.set(c, [q]); }
-    for (const list of cells.values()) { const m = new THREE.InstancedMesh(g, solid, list.length); list.forEach(([x, z, yaw = 0], i) => { o.position.set(x, heightAt(x, z) - 0.03, z); o.rotation.set(0, yaw, 0); o.updateMatrix(); m.setMatrixAt(i, o.matrix); }); m.castShadow = m.receiveShadow = true; m.computeBoundingSphere(); group.add(m); }
+    for (const list of cells.values()) { const m = new THREE.InstancedMesh(g, solid, list.length); list.forEach(([x, z, yaw = 0], i) => { o.position.set(x, Math.max(heightAt(x, z), porchAt(x, z)) - 0.03, z); o.rotation.set(0, yaw, 0); o.updateMatrix(); m.setMatrixAt(i, o.matrix); }); m.castShadow = m.receiveShadow = true; m.computeBoundingSphere(); group.add(m); }
   }
   // Fences and nets are see-through: a picture of wires, repeated.
   const mesh = (step, w, col) => { const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d'); x.strokeStyle = col; x.lineWidth = w; x.beginPath(); if (step) { x.moveTo(0, 0); x.lineTo(64, 64); x.moveTo(64, 0); x.lineTo(0, 64); } else x.rect(0, 0, 64, 64); x.stroke(); const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return toon({ map: t, transparent: true, side: THREE.DoubleSide, depthWrite: false }); };
@@ -64,6 +66,7 @@ export function makeProps() {
     for (let i = 1; i < r.p.length; i++) { const [ax, az] = r.p[i - 1], [bx, bz] = r.p[i], l = Math.hypot(bx - ax, bz - az), n = Math.max(1, Math.round(l / 0.42)), yaw = Math.atan2(bx - ax, bz - az), nx = -(bz - az) / l, nz = (bx - ax) / l; for (let k = 0; k < n; k++) { const t = (k + 0.5) / n, x = ax + (bx - ax) * t, z = az + (bz - az) * t; if (x < X0 + 5 || x > X1 - 5 || z < Z0 + 5 || z > Z1 - 5) continue; parts.push(paint(new THREE.BoxGeometry(r.w, 0.5, l / n).rotateY(yaw).translate(x, heightAt(x, z) - 0.19, z), k % 2 ? '#bab3a5' : '#b0a99b')); } for (const [s, q] of [[-1, side[0]], [1, side[1]]]) for (let k = 0; k <= Math.ceil(l / 1.8); k++) { const t = k / Math.ceil(l / 1.8); q.push([ax + (bx - ax) * t + nx * w * s, az + (bz - az) * t + nz * w * s]); } }
     for (const q of side) for (let i = 0; i < q.length; i++) { if (Math.abs(q[i][0]) > X1 - 6 || q[i][1] > Z1 - 6) continue; post(...q[i], 0.92, 0.025, BLACK); if (i) rail(...q[i - 1], ...q[i], 0.92, 0.03, BLACK); }
   }
+  parts.push(...stadiumParts({ paint, box, cyl, bar })); group.add(stadiumSigns(), makeUrec({ paint, box, cyl, bar }));
   // Sort the leftovers into big squares too.
   const squares = new Map(); for (const g of parts) { const p = g.attributes.position, k = `${Math.floor(p.getX(0) / 420)},${Math.floor(p.getZ(0) / 420)}`; squares.has(k) ? squares.get(k).push(g) : squares.set(k, [g]); } for (const list of squares.values()) { const g = mergeGeometries(list); g.computeBoundingSphere(); add(g); }
   // Purple and gold flags that ripple.
