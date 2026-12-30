@@ -7,6 +7,7 @@ import { Ground, makeMaps, makeBeyond, makeWater, makeSpans } from './land.js';
 import { makeBuildings } from './buildings.js';
 import { makeTrees, makeGrass, sortTrees } from './plants.js';
 import { makeMarks } from './marks.js';
+import { makeProps, makeGlow } from './props.js';
 import { makeSky } from './sky.js';
 import { makePost } from './post.js';
 import { makeTextures } from '../ranger/textures.js';
@@ -49,8 +50,8 @@ async function build() {
   for (const s of W.sections) { const h = W.halls.filter(b => b.s === s.n), q = h.length ? h.map(b => [b.x, b.z]) : s.g.map(g => [g[0], g[1]]); if (q.length) s.mid = [q.reduce((a, b) => a + b[0], 0) / q.length, q.reduce((a, b) => a + b[1], 0) / q.length]; }
   try { await document.fonts.load('700 40px "Atkinson Hyperlegible"'); await document.fonts.load('40px "Marcellus"'); } catch { /* fall back to system fonts */ }
   await step('Weathering the stone…', () => makeTextures(renderer, PHONE || options.quality === 'low' ? 512 : 1024));
-  await step('Raising the hills…', () => { makeMaps(); ground = new Ground(scene, PHONE ? { sharp: 512, keep: 8, detail: 0.6, aniso: 4 } : {}); scene.add(makeBeyond(), makeWater(), makeSpans()); });
-  await step('Laying the bluestone…', () => scene.add(makeBuildings(), makeMarks()));
+  await step('Raising the hills…', () => { makeMaps(); makeGlow(); ground = new Ground(scene, PHONE ? { sharp: 512, keep: 8, detail: 0.6, aniso: 4 } : {}); scene.add(makeBeyond(), makeWater(), makeSpans()); });
+  await step('Laying the bluestone…', () => scene.add(makeBuildings(), makeMarks(), makeProps()));
   await step('Planting the trees…', () => { scene.add(makeTrees(PHONE)); grass = makeGrass(); scene.add(grass); });
   await step('Waking Bowers…', () => {
     sky = makeSky(scene); post = makePost(renderer); hero = new Ranger(scene, { ground: (x, z) => floorAt(x, player.pos.y + 0.3, z) }); atlas = new Atlas(ground.sheet, player, { pick: () => openDialog('place') });
@@ -83,14 +84,14 @@ function card(t) { const c = $('card'); c.textContent = t; c.classList.remove('o
 const hallNear = far => { let best = null, bd = far; for (const b of W.halls) { const d = gap(b, player.pos.x, player.pos.z); if (d < bd) { bd = d; best = b; } } return best; };
 function whereAmI() {
   const p = player.pos, b = hallNear(150), s = streetAt(p.x, p.z), out = [`You are ${player.below ? `in the ${player.below.n} tunnel, under Interstate 81` : section ? (section === 'The Quad' ? 'on the Quad' : `in ${section.replace(/^The /, 'the ')}`) : 'in Harrisonburg, off campus'}${s && !player.below ? `, near ${s}` : ''}.`];
-  if (b) out.push(`${b.n} is ${feet(gap(b, p.x, p.z))} ${compass(clamp(p.x, b.x0, b.x1) - p.x || b.x - p.x, clamp(p.z, b.z0, b.z1) - p.z || b.z - p.z)}.`); if (atlas.goal) out.push(`${atlas.goal.n} is ${feet(Math.hypot(atlas.goal.x - p.x, atlas.goal.z - p.z))} ${compass(atlas.goal.x - p.x, atlas.goal.z - p.z)}.`);
+  if (b) out.push(`${b.n} is ${feet(gap(b, p.x, p.z))} ${compass(clamp(p.x, b.box.x0, b.box.x1) - p.x || b.x - p.x, clamp(p.z, b.box.z0, b.box.z1) - p.z || b.z - p.z)}.`); if (atlas.goal) out.push(`${atlas.goal.n} is ${feet(Math.hypot(atlas.goal.x - p.x, atlas.goal.z - p.z))} ${compass(atlas.goal.x - p.x, atlas.goal.z - p.z)}.`);
   out.push(`You are facing ${compass(Math.sin(player.yaw), Math.cos(player.yaw))}.`); return out.join(' ');
 }
 let hudT = 0;
 function hud(dt) {
   if (sayT > 0 && (sayT -= dt) <= 0) $('say').classList.remove('on'); atlas.drawMini(dt); if ((hudT -= dt) > 0) return; hudT = 0.2; const p = player.pos, s = sectionAt(p.x, p.z);
   if (s !== section || hudT === undefined) { const first = section === null; section = s; $('section').textContent = s || 'Harrisonburg'; if (s) { card(s); if (!first) $('live').textContent = `You have entered ${s.replace(/^The /, 'the ')}.`; } }
-  const b = hallNear(45), st = streetAt(p.x, p.z); $('near').textContent = player.below ? player.below.n : b ? b.n : st || '';
+  const b = hallNear(45), st = streetAt(p.x, p.z); $('near').textContent = player.below ? player.below.n : b && b.n !== s ? b.n : st || '';
   // Is there a sign to read?
   prompt = null; let bd = 4.5; for (const h of W.halls) if (h.sign) { const d = Math.min(Math.hypot(h.sign[0] - p.x, h.sign[1] - p.z), h.d ? Math.hypot(h.d[0] - p.x, h.d[1] - p.z) : 99); if (d < bd) { bd = d; prompt = { n: h.n, t: `${W.sections.find(q => q.n === h.s).t} The doors of ${h.n} don't open yet. Its inside will be built with the rest of ${h.s.replace(/^The /, 'the ')}.` }; } }
   for (const m of W.marks) { const d = Math.hypot(m.x - p.x, m.z - p.z) - (m.k === 'fountain' ? 4 : 1); if (d < bd) { bd = d; prompt = m; } }

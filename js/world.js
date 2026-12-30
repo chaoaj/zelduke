@@ -2,7 +2,7 @@
 // No drawing happens here. Everything is in metres: x runs east, z runs south, y is up.
 import { clamp } from './util.js';
 
-export const W = {};                                          // filled in by loadWorld(): roads, buildings, marks and so on
+export const W = { round: [] };                                          // filled in by loadWorld(): roads, buildings, marks and so on
 export let X0, X1, Z0, Z1, CELL, NX, NZ, land;                // land: ground heights on a grid, one every CELL metres
 export let ground;                                            // ground: what covers each square metre
 export const KIND = { rough: 0, lawn: 1, wood: 2, turf: 3, path: 4, tar: 5, house: 6, water: 7, court: 8, bed: 9 };
@@ -30,14 +30,22 @@ export async function loadWorld() {
     b.top = b.roof ? Math.max(b.e, ...b.roof.map(q => q[1])) : b.e; index(b);
   });
   for (const o of [...W.bridges, ...W.tunnels]) { o.l = Math.hypot(o.b[0] - o.a[0], o.b[1] - o.a[1]); o.ux = (o.b[0] - o.a[0]) / o.l; o.uz = (o.b[1] - o.a[1]) / o.l; }
+  // Wings and roof parts belong to a hall. The hall's box covers all of them.
+  const halls = new Map(W.buildings.filter(b => b.s).map(b => [b.n, b])); for (const b of halls.values()) b.box = { x0: b.x0, x1: b.x1, z0: b.z0, z1: b.z1 };
+  for (const b of W.buildings) { const h = b.o && halls.get(b.o); if (h) { h.box.x0 = Math.min(h.box.x0, b.x0); h.box.x1 = Math.max(h.box.x1, b.x1); h.box.z0 = Math.min(h.box.z0, b.z0); h.box.z1 = Math.max(h.box.z1, b.z1); } }
+  for (const [k, r, h] of [['lamp', 0.16, 4], ['bench', 0.5, 0.6], ['pole', 0.2, 9], ['flood', 0.4, 15], ['uprights', 0.22, 3], ['hoop', 0.16, 3], ['flag', 0.16, 9], ['rack', 0.7, 0.8]]) for (const q of W.props[k]) put(trunks, 8, q[0], q[1], { x: q[0], z: q[1], r, h });
+  for (const [x, z, r, h] of [...W.props.chimney, ...W.props.tank]) W.round.push({ x, z, r, h }); for (const [x, z] of W.props.mast) W.round.push({ x, z, r: 1.7, h: 30 });
+  for (const [k, h] of [['net', 0], ['fence', 0], ['solar', 1.7]]) for (const [ax, az, bx, bz, tall] of W.props[k]) wall(ax, az, bx, bz, h || tall);
   for (const t of W.trees) put(trunks, 8, t.x, t.z, t);
   for (const m of W.marks) if (m.k !== 'marker') put(trunks, 8, m.x, m.z, { x: m.x, z: m.z, r: m.k === 'fountain' ? 4.2 : m.k === 'spirit' ? 1.7 : 1.2 });
 }
 
 // ---------- LOOKING THINGS UP ----------
-const cells = new Map(), trunks = new Map(), BOX = 32, key = (a, b) => a * 4096 + b, none = [];
+const cells = new Map(), trunks = new Map(), fences = new Map(), BOX = 32, key = (a, b) => a * 4096 + b, none = [];
 const put = (map, size, x, z, o) => { const k = key(Math.floor(x / size) + 1000, Math.floor(z / size) + 1000); map.has(k) ? map.get(k).push(o) : map.set(k, [o]); };
 function index(b) { for (let i = Math.floor((b.x0 - 1) / BOX); i <= Math.floor((b.x1 + 1) / BOX); i++) for (let j = Math.floor((b.z0 - 1) / BOX); j <= Math.floor((b.z1 + 1) / BOX); j++) { const k = key(i + 1000, j + 1000); cells.has(k) ? cells.get(k).push(b) : cells.set(k, [b]); } }
+// Thin walls: fences, nets and the like. h is how tall they are, so a low one can be jumped.
+function wall(ax, az, bx, bz, h) { const o = { ax, az, bx, bz, h }; for (let i = Math.floor((Math.min(ax, bx) - 1) / BOX); i <= Math.floor((Math.max(ax, bx) + 1) / BOX); i++) for (let j = Math.floor((Math.min(az, bz) - 1) / BOX); j <= Math.floor((Math.max(az, bz) + 1) / BOX); j++) { const k = key(i + 1000, j + 1000); fences.has(k) ? fences.get(k).push(o) : fences.set(k, [o]); } }
 export const buildingsNear = (x, z) => cells.get(key(Math.floor(x / BOX) + 1000, Math.floor(z / BOX) + 1000)) || none;
 export function treesNear(x, z, visit) { const a = Math.floor(x / 8) + 1000, b = Math.floor(z / 8) + 1000; for (let i = a - 1; i <= a + 1; i++) for (let j = b - 1; j <= b + 1; j++) for (const t of trunks.get(key(i, j)) || none) visit(t); }
 export function kindAt(x, z) { const i = Math.floor(x - X0), j = Math.floor(z - Z0); return i < 0 || j < 0 || i >= X1 - X0 || j >= Z1 - Z0 ? 0 : ground[j * (X1 - X0) + i]; }
@@ -89,15 +97,17 @@ export function slide(x, y, z, r) {
   for (let pass = 0; pass < 3; pass++) {
     let moved = false;
     for (const b of buildingsNear(push.x, push.z)) {
-      if (push.x < b.x0 - r || push.x > b.x1 + r || push.z < b.z0 - r || push.z > b.z1 + r || y > b.top - 0.2) continue;
+      if (push.x < b.x0 - r || push.x > b.x1 + r || push.z < b.z0 - r || push.z > b.z1 + r || y > b.top - 0.2 || b.u && y + 1.9 < b.b) continue;
       const inn = within(b.p, push.x, push.z); if (inn && y > roofAt(b, push.x, push.z) - 0.75) continue;
-      if (b.t && !inn) { let k = 0, d = 1e9; b.p.forEach((q, i) => { const e = Math.hypot(q[0] - push.x, q[1] - push.z); if (e < d) { d = e; k = i; } }); if (y > b.t[k] - 1.2) continue; }      // low front rows: step up
+      if (b.w === 'stand' && !inn) { let k = 0, d = 1e9; b.p.forEach((q, i) => { const e = Math.hypot(q[0] - push.x, q[1] - push.z); if (e < d) { d = e; k = i; } }); if (y > b.t[k] - 1.2) continue; }      // low front rows: step up
       let bx = 0, bz = 0, bd = 1e9; const p = b.p;
       for (let i = 0, j = p.length - 1; i < p.length; j = i++) { const ax = p[j][0], az = p[j][1], ex = p[i][0] - ax, ez = p[i][1] - az, u = clamp(((push.x - ax) * ex + (push.z - az) * ez) / (ex * ex + ez * ez || 1)), qx = ax + ex * u, qz = az + ez * u, d = (push.x - qx) ** 2 + (push.z - qz) ** 2; if (d < bd) { bd = d; bx = qx; bz = qz; } }
       const d = Math.sqrt(bd); if (!inn && d >= r) continue;
       const nx = d > 1e-4 ? (push.x - bx) / d : 1, nz = d > 1e-4 ? (push.z - bz) / d : 0, s = inn ? -1 : 1; push.x = bx + nx * s * (r + 0.001); push.z = bz + nz * s * (r + 0.001); push.hit = b; moved = true;
     }
-    treesNear(push.x, push.z, t => { const m = r + (t.r || (t.k === 0 ? 0.36 : 0.26) * t.s), dx = push.x - t.x, dz = push.z - t.z, d = Math.hypot(dx, dz); if (d < m && y < heightAt(t.x, t.z) + (t.r ? 1.3 : 6)) { push.x = t.x + dx / (d || 1) * m; push.z = t.z + dz / (d || 1) * m; push.hit = t; moved = true; } });
+    treesNear(push.x, push.z, t => { const m = r + (t.r || (t.k === 0 ? 0.36 : 0.26) * t.s), dx = push.x - t.x, dz = push.z - t.z, d = Math.hypot(dx, dz); if (d < m && y < heightAt(t.x, t.z) + (t.h || (t.r ? 1.3 : 6)) - (t.h ? 0.15 : 0)) { push.x = t.x + dx / (d || 1) * m; push.z = t.z + dz / (d || 1) * m; push.hit = t; moved = true; } });
+    for (const o of W.round) { const m = r + o.r, dx = push.x - o.x, dz = push.z - o.z, d = Math.hypot(dx, dz); if (d < m && y < heightAt(o.x, o.z) + o.h) { push.x = o.x + dx / (d || 1) * m; push.z = o.z + dz / (d || 1) * m; push.hit = o; moved = true; } }
+    for (const o of fences.get(key(Math.floor(push.x / BOX) + 1000, Math.floor(push.z / BOX) + 1000)) || none) { const ex = o.bx - o.ax, ez = o.bz - o.az, u = clamp(((push.x - o.ax) * ex + (push.z - o.az) * ez) / (ex * ex + ez * ez || 1)), qx = o.ax + ex * u, qz = o.az + ez * u, dx = push.x - qx, dz = push.z - qz, d = Math.hypot(dx, dz), m = r * 0.8; if (d < m && y < heightAt(qx, qz) + o.h - 0.12) { push.x = qx + (d > 1e-4 ? dx / d : 1) * m; push.z = qz + (d > 1e-4 ? dz / d : 0) * m; push.hit = o; moved = true; } }
     if (!moved) break;
   }
   for (const b of W.bridges) { const s = onSpan(b, push.x, push.z), m = b.w / 2 - r; if (s.t > 1.5 && s.t < b.l - 1.5 && Math.abs(s.d) > m && Math.abs(s.d) < b.w / 2 + r && y > s.y - 0.9 && y < s.y + 0.95 && y - heightAt(push.x, push.z) > 0.8) { const k = Math.sign(s.d) * (Math.abs(s.d) < b.w / 2 ? m : b.w / 2 + r) - s.d; push.x += -b.uz * k; push.z += b.ux * k; } }
@@ -108,7 +118,7 @@ export function slide(x, y, z, r) {
 export function openAt(x, y, z, below = null) {
   if (below) { const s = onSpan(below, x, z); if (s.t > 0 && s.t < below.l) return Math.abs(s.d) < below.w / 2 - 0.12 && y > s.y + 0.15 && y < s.y + below.h - 0.12; }
   if (y < heightAt(x, z) + 0.25) return false;
-  for (const b of buildingsNear(x, z)) if (y < b.top + 0.15 && inBuilding(b, x, z) && y < roofAt(b, x, z) + 0.2) return false;
+  for (const b of buildingsNear(x, z)) if (y < b.top + 0.15 && !(b.u && y < b.b - 0.2) && inBuilding(b, x, z) && y < roofAt(b, x, z) + 0.2) return false;
   return true;
 }
 
@@ -120,7 +130,7 @@ export function sectionAt(x, z) {
   for (const b of W.halls) { const d = gap(b, x, z); if (d < bd) { bd = d; best = b.s; } }
   return best;
 }
-export const gap = (b, x, z) => Math.hypot(Math.max(b.x0 - x, 0, x - b.x1), Math.max(b.z0 - z, 0, z - b.z1));
+export const gap = (h, x, z) => { const b = h.box || h; return Math.hypot(Math.max(b.x0 - x, 0, x - b.x1), Math.max(b.z0 - z, 0, z - b.z1)); };
 export function streetAt(x, z) { let best = null, bd = 26; for (const r of W.named) for (let i = 1; i < r.p.length; i++) { const [ax, az] = r.p[i - 1], ex = r.p[i][0] - ax, ez = r.p[i][1] - az, u = clamp(((x - ax) * ex + (z - az) * ez) / (ex * ex + ez * ez || 1)), d = Math.hypot(x - ax - ex * u, z - az - ez * u); if (d < bd) { bd = d; best = r.n; } } return best; }
 const DIRS = ['north', 'north-east', 'east', 'south-east', 'south', 'south-west', 'west', 'north-west'];
 export const compass = (dx, dz) => DIRS[(Math.round(Math.atan2(dx, -dz) / (Math.PI / 4)) + 8) % 8];

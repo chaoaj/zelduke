@@ -1,0 +1,165 @@
+"""The shape of each JMU building above the ground: which parts are taller, and what sits on the roof.
+
+Outlines come from OpenStreetMap. The rest was read off JMU's campus map (map.jmu.edu) by eye, with a metre grid laid over it.
+Floors for residence halls come from JMU Residence Life. Everything is in metres.
+
+That map looks down at an angle: something h metres up is drawn 0.75 * h metres too far north. Points in ADD and EXTRA are the
+corners of a ROOF as drawn there, and build_world.py slides them back south. Points in CUT are on the ground, so they need no change.
+"""
+from places import STONE, BRICK, DARK, TAN, PALE, DECK, TILE, SLATE, BROWN, FLAT
+GLASS, METAL, BUFF, WHITE = 'glass', 'metal', 'buff', 'white'                    # more walls
+BLUE, TEAL, GREY, LIGHT = 'blue', 'teal', 'grey', 'light'                          # more roofs
+HIP, GABLE, LEVEL = 'hip', 'gable', 'level'                                        # roof shapes. LEVEL is flat, with a low wall around it
+
+# name: (floors, metres to the eaves, wall, roof colour, roof shape)
+BASE = {
+    # Warner Commons
+    'D-Hall': (3, 13, STONE, FLAT, LEVEL), 'Dukes Dining': (2, 9, GLASS, SLATE, LEVEL), 'Grafton-Stovall Theatre': (2, 10, BRICK, FLAT, LEVEL), 'Taylor Hall': (4, 15, BRICK, BLUE, HIP), 'Warren Hall': (5, 18, BRICK, BLUE, HIP),
+    'Mr. Chips': (1, 4.5, BRICK, BROWN, GABLE), 'Grace Street Parking Deck': (8, 25, DECK, FLAT, LEVEL), 'Cantrell Avenue Parking Deck': (3, 9, DECK, FLAT, LEVEL), 'Wine-Price Building': (4, 14, BRICK, FLAT, LEVEL),
+    # Grace Street
+    'Duke Hall': (3, 12, STONE, FLAT, LEVEL), 'Forbes Center for the Performing Arts': (2, 11, STONE, FLAT, LEVEL), 'Holland Yates Hall': (2, 8, BRICK, FLAT, LEVEL), 'Student Success Center': (5, 23, BRICK, FLAT, LEVEL), 'Health and Behavioral Studies': (6, 25, WHITE, FLAT, LEVEL),
+    'Hotel Madison': (8, 29, PALE, FLAT, LEVEL), 'Mason Street Parking Deck': (4, 13, DECK, FLAT, LEVEL), 'Anthony Seeger Hall': (2, 8, BRICK, FLAT, LEVEL), 'University Services Building': (2, 9, BRICK, FLAT, LEVEL), 'Apartments on Grace': (4, 13, BRICK, GREY, HIP),
+    'Warsaw Avenue Parking Deck': (6, 19, DECK, FLAT, LEVEL), 'Chesapeake Avenue Deck': (6, 19, DECK, FLAT, LEVEL),
+    # West Campus
+    'Memorial Hall': (2, 10, BUFF, FLAT, LEVEL), 'Memorial Hall Arts Complex': (1, 5.5, BRICK, FLAT, LEVEL), 'Massanutten Hall': (3, 11, BRICK, FLAT, LEVEL), 'Foundation Hall': (5, 18, BRICK, LIGHT, LEVEL), 'Harrisonburg Army National Guard': (1, 7, BRICK, FLAT, LEVEL),
+    # Stadium
+    'Champions Drive Parking Deck': (6, 19, DECK, FLAT, LEVEL), 'Godwin Hall': (3, 12, BRICK, FLAT, LEVEL), 'Bookstore': (2, 7, BRICK, SLATE, HIP), 'Power Plant': (2, 8, BRICK, TILE, HIP),
+    # Lake
+    'Shorts Hall': (5, 15.5, BRICK, FLAT, LEVEL), 'Eagle Hall': (8, 25, BRICK, FLAT, LEVEL), 'Showker Hall': (5, 20, BRICK, LIGHT, LEVEL), 'Lakeview Hall': (2, 8, BRICK, FLAT, LEVEL), 'Sonner Admissions Hall': (2, 9, STONE, BROWN, HIP),
+    # Village and Hillside
+    'Potomac Hall': (5, 16.5, BRICK, SLATE, HIP), 'The Hub': (2, 10, METAL, LIGHT, HIP), 'Cardinal House': (1, 4, BRICK, SLATE, HIP),
+    # Across I-81
+    'University Recreation Center (UREC)': (2, 11, TAN, FLAT, LEVEL), 'Convocation Center': (2, 9, BRICK, FLAT, LEVEL), 'Paul Jennings Hall': (5, 17, TAN, LIGHT, LEVEL), 'East Campus Power Plant': (2, 9, PALE, FLAT, LEVEL),
+    'Chandler Hall': (5, 16.5, PALE, FLAT, LEVEL), 'Chesapeake Hall': (5, 16.5, PALE, FLAT, LEVEL), 'Shenandoah Hall': (6, 19, PALE, FLAT, LEVEL), 'East Campus Dining Hall (E-Hall)': (2, 11, PALE, FLAT, LEVEL), 'Atlantic Union Bank Center': (3, 14, TAN, LIGHT, LEVEL),
+    'King Hall': (4, 17, PALE, FLAT, LEVEL), 'Engineering/Geosciences Building': (5, 21, PALE, FLAT, LEVEL), 'Physics/Chemistry Building': (5, 21, PALE, FLAT, LEVEL), 'Bioscience Building': (5, 20, PALE, FLAT, LEVEL), 'Rose Library': (2, 11, GLASS, GREY, LEVEL),
+    'Festival Conference and Student Center': (2, 9, PALE, FLAT, LEVEL), 'Leeolou Alumni Center': (2, 9, PALE, FLAT, LEVEL),
+    'Miller Hall': (3, 13, STONE, FLAT, LEVEL), 'Carrier Library': (4, 15, STONE, FLAT, LEVEL),
+}
+
+# Parts of an outline that differ from the rest. Points on the ground: (corners, floors, metres, wall, roof, shape)
+CUT = {
+    'Duke Hall': [([(-452.5, -674), (-416.7, -716), (-399.4, -702.6), (-435.2, -660)], 3, 12.5, STONE, TILE, HIP)],
+    'Miller Hall': [([(-434, -622), (-421, -643), (-372, -610), (-409, -600)], 2, 8, STONE, FLAT, LEVEL)],
+    'Carrier Library': [([(-361, -509), (-329, -542), (-301, -516), (-328, -485)], 3, 12.5, STONE, TILE, HIP)],
+    'Student Success Center': [([(-275, -700), (-197, -665), (-150, -700), (-180, -780), (-290, -760)], 4, 16, PALE, FLAT, LEVEL)],
+    'Hotel Madison': [([(-427, -852), (-389, -894), (-347, -855), (-388, -810), (-403, -834)], 2, 10, BRICK, FLAT, LEVEL)],
+    'Memorial Hall': [([(-974, -1212), (-945, -1230), (-911, -1192), (-945, -1166)], 2, 11, BUFF, FLAT, LEVEL), ([(-905, -1118), (-800, -1180), (-812, -1202), (-846, -1181), (-868, -1217), (-886, -1206), (-868, -1172), (-912, -1145)], 3, 14, BUFF, FLAT, LEVEL)],
+    'Showker Hall': [([(-374, 20), (-318, 20), (-318, 90), (-350, 90), (-374, 62)], 2, 11, BRICK, LIGHT, LEVEL)],
+    'Paul Jennings Hall': [([(179, 390), (198, 383), (199, 404), (180, 408)], 2, 8, TAN, LIGHT, LEVEL)],
+    'Chandler Hall': [([(681.5, 205), (723, 205), (723, 231), (681.5, 231)], 2, 7, PALE, FLAT, LEVEL)],
+    'Chesapeake Hall': [([(578.4, 239), (618, 217.6), (620, 228), (609, 246), (595, 249), (588, 236)], 2, 7, PALE, FLAT, LEVEL)],
+    'Shenandoah Hall': [([(518, 286.7), (524, 306), (517, 322), (499, 330), (492, 324), (500, 304), (502.5, 296.6), (513, 282.7)], 2, 7, PALE, FLAT, LEVEL)],
+    'East Campus Dining Hall (E-Hall)': [([(585, 358.5), (613.6, 338), (623, 374), (608, 388)], 1, 7, PALE, FLAT, LEVEL)],
+    'Atlantic Union Bank Center': [([(786, 459), (840, 426), (845, 471), (816, 494)], 2, 12, BRICK, LIGHT, LEVEL)],
+    'Engineering/Geosciences Building': [([(557, 39), (591, 22), (589, 61), (569, 67)], 2, 13, METAL, LIGHT, LEVEL)],
+    'Bioscience Building': [([(681, 89), (705, 80.5), (724, 81), (717, 109), (693, 108), (686, 97)], 1, 6, GLASS, SLATE, LEVEL)],
+    'Rose Library': [([(869, -2), (919.5, -2), (919.5, 31), (869, 31)], 5, 21, BRICK, FLAT, LEVEL)],
+}
+
+# Things standing on, or higher than, the main roof. Roof corners as drawn: (corners, bottom, top, wall, roof, shape)
+def ring(x, z, rx, rz=None, n=20, turn=0):
+    import math
+    rz = rz or rx; c, s = math.cos(turn), math.sin(turn); return [(round(x + rx * math.cos(a) * c - rz * math.sin(a) * s, 2), round(z + rx * math.cos(a) * s + rz * math.sin(a) * c, 2)) for a in (k / n * 2 * math.pi for k in range(n))]
+def box(x, z, w, d=None, turn=0.0): return ring_box(x, z, w / 2, (d or w) / 2, turn)
+def ring_box(x, z, a, b, turn):
+    import math
+    c, s = math.cos(turn), math.sin(turn); return [(round(x + p * c - q * s, 2), round(z + p * s + q * c, 2)) for p, q in ((-a, -b), (a, -b), (a, b), (-a, b))]
+QUAD = 0.88                                                                         # the angle Grace Street runs at, in radians
+
+ADD = {
+    'D-Hall': [([(-324, -385), (-284, -348), (-320, -310), (-360, -345)], 12, 14.5, GLASS, TILE, HIP)],
+    'Warren Hall': [([(-226, -381), (-220, -388), (-213, -378), (-220, -372)], 0, 21, BRICK, FLAT, LEVEL)],
+    'Dukes Dining': [([(-232, -472), (-213, -494), (-199, -481), (-217, -458)], 9, 12, GLASS, SLATE, LEVEL)],
+    'Grafton-Stovall Theatre': [([(-190, -450), (-181, -461), (-170, -451), (-180, -439)], 10, 13.5, BRICK, FLAT, LEVEL)],
+    'Student Success Center': [([(-225, -661), (-217, -666), (-210, -658), (-219, -652)], 0, 28, PALE, FLAT, LEVEL), (box(-259, -678, 11, 9, QUAD), 23, 28, BRICK, LIGHT, GABLE), (box(-249, -735, 17, 13, QUAD), 16, 20, PALE, FLAT, LEVEL)],
+    'Health and Behavioral Studies': [([(-196, -704), (-178, -720), (-160, -702), (-178, -686)], 25, 29, WHITE, FLAT, LEVEL)],
+    'Holland Yates Hall': [([(-350, -759), (-341, -767), (-308, -742), (-326, -726), (-349, -742)], 0, 23, GLASS, FLAT, LEVEL), ([(-335, -757), (-330, -762), (-317, -750), (-322, -745)], 23, 27, BRICK, FLAT, LEVEL),
+                           ([(-378, -715), (-371, -721), (-331, -686), (-337, -679)], 0, 5, WHITE, TILE, GABLE), (box(-375, -727, 6, 6, QUAD), 0, 12, WHITE, TILE, HIP), (box(-333, -683, 9, 9, QUAD), 0, 7, WHITE, TILE, HIP),
+                           ([(-314, -732), (-311.5, -735), (-267, -697), (-269.5, -694)], 5.4, 9.2, GLASS, FLAT, LEVEL)],
+    'Mason Street Parking Deck': [(box(-325, -841, 9, 9, QUAD), 0, 17, WHITE, TILE, HIP), (box(-364, -794, 9, 9, QUAD), 0, 17, WHITE, TILE, HIP), (box(-252, -778, 9, 9, QUAD), 0, 17, WHITE, TILE, HIP), (box(-291, -733, 9, 9, QUAD), 0, 17, WHITE, TILE, HIP)],
+    'Hotel Madison': [(box(-460, -829, 9, 9, QUAD), 0, 31, PALE, TILE, HIP), (box(-433.5, -811, 9, 9, QUAD), 0, 31, PALE, TILE, HIP), (box(-406, -847, 10, 10, QUAD), 0, 31, PALE, TILE, HIP)],
+    'Miller Hall': [([(-411, -653), (-406, -659), (-368, -629), (-374, -622)], 13, 15.5, STONE, FLAT, LEVEL)],
+    'Forbes Center for the Performing Arts': [([(-660, -727), (-636, -708), (-668, -667), (-690, -688)], 11, 16, GLASS, TILE, HIP), ([(-632, -701), (-619, -684), (-637, -664), (-651, -674)], 0, 13, STONE, TILE, HIP), ([(-724, -633), (-692, -608), (-705, -592), (-739, -618)], 0, 14, STONE, TILE, HIP), ([(-708, -668), (-682, -650), (-691, -639), (-715, -656)], 11, 25, WHITE, FLAT, LEVEL)],
+    'Memorial Hall': [([(-879, -1269), (-860, -1236), (-887, -1215), (-906, -1249)], 10, 18, WHITE, FLAT, LEVEL), (box(-874, -1181, 3), 14, 23, BUFF, FLAT, LEVEL)],
+    'Memorial Hall Arts Complex': [([(-954, -1385), (-921, -1372), (-932.5, -1349), (-961, -1361)], 5, 11, BRICK, FLAT, LEVEL)],
+    'Godwin Hall': [([(-277.4, -156.5), (-259, -161), (-246.5, -110), (-265, -102.5)], 12, 16, BRICK, FLAT, LEVEL)],
+    'University Recreation Center (UREC)': [([(57, 75), (121, 53), (134, 90), (70, 112)], 11, 14, TAN, GREY, HIP), ([(63, 119), (149, 90), (162, 127), (75, 153)], 11, 14, TAN, GREY, HIP), (box(97, 71, 34, 5, -0.33), 14, 21, GLASS, LIGHT, GABLE), (box(114, 109, 44, 5, -0.33), 14, 21.5, GLASS, LIGHT, GABLE), (box(87, 50, 9, 9, -0.33), 11, 14, GLASS, BLUE, HIP)],
+    'East Campus Dining Hall (E-Hall)': [(ring(629, 324, 7.5), 0, 16, GLASS, FLAT, LEVEL)],
+    'Atlantic Union Bank Center': [([(781, 342.5), (804.4, 343.4), (825.4, 365.7), (826.7, 384), (813.7, 415), (785.8, 435), (748.7, 434.3), (730.7, 413.5), (730, 382.6), (747, 378.6), (776.5, 352.6)], 14, 21, METAL, LIGHT, LEVEL)],
+    'King Hall': [([(431, -10), (438, -10), (438, -3), (431, -3)], 0, 24, PALE, FLAT, LEVEL), (box(462, -26, 14, 12), 17, 21, PALE, FLAT, LEVEL), (box(462, 17, 12, 18), 17, 20, PALE, FLAT, LEVEL)],
+    'Engineering/Geosciences Building': [(box(552, -3, 9, 9), 21, 24, PALE, FLAT, LEVEL), (box(513, 14, 28, 8, 0.07), 21, 24, PALE, FLAT, LEVEL)],
+    'Physics/Chemistry Building': [(box(617, -8, 8, 18), 21, 25, METAL, LIGHT, LEVEL), (box(615, 41, 11, 20), 21, 25, METAL, LIGHT, LEVEL)],
+    'Bioscience Building': [(box(698, 34, 15, 56, 0.09), 20, 23.5, PALE, FLAT, LEVEL)],
+    'Rose Library': [(box(890, -5, 28, 18), 21, 25, METAL, LIGHT, LEVEL)],
+    'Festival Conference and Student Center': [([(802, 133), (830, 137), (826, 174), (795, 172)], 9, 15, PALE, FLAT, LEVEL), (ring(757, 151, 14.5), 0, 11, PALE, FLAT, LEVEL)],
+    'The Hub': [(box(197, -358, 48, 5, -0.24), 0, 8, METAL, SLATE, LEVEL)],
+    'Burruss Hall': [(box(-325, -613, 11, 11, QUAD), 0, 14, STONE, FLAT, LEVEL)],
+    'Warsaw Avenue Parking Deck': [(box(-745, -701, 8, 8, QUAD), 0, 23, STONE, FLAT, LEVEL), (box(-838, -702, 7, 7, QUAD), 0, 23, STONE, FLAT, LEVEL)],
+}
+
+# A big roof set in from the walls: (how far in, bottom, top, wall, roof, shape)
+INSET = {'Convocation Center': (9, 9, 11, BRICK, GREY, HIP)}
+
+# Whole buildings the map data doesn't have yet. Roof corners as drawn: (name, section, corners, floors, bottom, top, wall, roof, shape)
+EXTRA = [
+    ('Hartman Hall', 'The Lake Area', [(-453.2, 92.6), (-437.8, 96.3), (-422.3, 93.8), (-408.5, 82.4), (-399.8, 67.9), (-389.3, 72.2), (-394.6, 87), (-394.3, 100.9), (-385.3, 114.8), (-374.5, 121), (-375.1, 138), (-386.9, 130.9), (-399.2, 130.2), (-411.5, 135.5), (-423.3, 150.9), (-437.8, 142.6), (-434.7, 130.2), (-438.4, 114.8), (-444.6, 104), (-454.1, 100.9)], 4, 0, 16, 'cobrick', LIGHT, LEVEL),
+    (None, 'Hartman Hall', ring(-415.6, 108.6, 21.6, 16, 28, -0.1), 1, 0, 20.5, GLASS, LIGHT, LEVEL),
+    (None, 'Hartman Hall', ring(-415.6, 106.5, 5.6, 4.2, 18), 1, 20.5, 22, GLASS, LIGHT, LEVEL),
+    # The new east side of Carrier Library
+    (None, 'Carrier Library', [(-302, -534), (-286, -552), (-252, -524), (-258, -497), (-268, -490), (-292, -524)], 3, 0, 14, GLASS, FLAT, LEVEL),
+    (None, 'Carrier Library', [(-286, -552), (-275, -562), (-242, -535), (-252, -524)], 3, 0, 13, STONE, TILE, HIP),
+    # The white dome beside Convo lot D, and the big white hall at University Park
+    (None, 'Convocation and UREC', [(-187, 107), (-124, 107), (-124, 144), (-187, 144)], 1, 0, 5, METAL, 'white', HIP),
+    (None, 'University Park', [(220, 1404), (269.5, 1380), (294, 1417), (245, 1441.5)], 1, 0, 10, METAL, 'white', GABLE),
+    (None, 'University Park', ring(36.5, 1398, 7, 7, 8), 1, 0, 3.6, STONE, TEAL, HIP),
+    # Press boxes at Veterans Memorial Park
+    (None, 'West Campus', [(-791, -1421), (-784, -1424), (-776.5, -1391), (-783, -1390)], 2, 0, 8, BRICK, FLAT, LEVEL),
+    (None, 'West Campus', [(-779, -1326), (-772, -1324), (-770, -1297), (-776.5, -1297)], 2, 0, 7, BRICK, FLAT, LEVEL),
+    # Sentara Park, the track and field stadium
+    (None, 'University Park', [(-97.8, 1534), (-86.4, 1529), (-62.6, 1595), (-72.5, 1599)], 1, 0, 6, STONE, TEAL, GABLE),
+    (None, 'University Park', [(-108, 1508), (-98, 1503), (-90.4, 1525), (-100.3, 1529.5)], 1, 0, 5, STONE, TEAL, GABLE),
+    (None, 'University Park', [(-64, 1607), (-52.4, 1602), (-43, 1622), (-54, 1627)], 1, 0, 5, STONE, TEAL, GABLE),
+]
+
+# Halls made of gabled blocks. Each block: (x0, x1, z0, z1, floors) in the hall's own directions, about its middle. The ridge runs along z.
+GABLES = {
+    'Hillside Hall': (86.1, (-41.0, -463.6), TAN, BROWN, [(-7.5, 4.1, -57.5, -28.7, 3), (-12.9, 0.1, -28.7, 12.5, 4), (-7.4, 4.7, 12.5, 56.9, 3), (0.1, 20.6, -6.2, 18.9, 2)]),
+    'Bell Hall': (86.0, (72.5, -508.0), TAN, BROWN, [(-13.3, -0.8, -34.2, -0.7, 3), (-6.3, 5.3, -0.7, 38.7, 4), (4.6, 20.4, -11.6, 5.7, 2)]),
+    'McGraw-Long Hall': (87.8, (150.1, -487.6), TAN, BROWN, [(-5.7, 5.9, -50.4, -22.9, 3), (-12.9, -0.1, -22.9, 11.1, 4), (-6.2, 6.6, 11.1, 50.7, 3), (4.0, 21.9, -6.5, 17.6, 2)]),
+}
+# The Village: every hall is a pinwheel of three tall blocks and one low one, so the blocks are worked out from each outline.
+PINWHEELS = ['Frederikson Hall', 'Hanson Hall', 'Chappelear Hall', 'Weaver Hall', 'White Hall', 'Huffman Hall', 'Dingledine Hall', 'Garber Hall']
+
+# University Park and other small buildings with no name in the map data: (x, z, floors, metres, wall, roof, shape, name)
+SMALL = [(146, 1238, 1, 4.2, STONE, TEAL, HIP, None), (134, 1286, 1, 4, STONE, TEAL, HIP, None), (300, 1353, 1, 4.2, STONE, TEAL, HIP, None), (-200, 1353, 1, 4, STONE, TEAL, HIP, None), (-175, 1340, 1, 4, STONE, TEAL, HIP, None), (-190, 1320, 1, 3.5, STONE, SLATE, HIP, None),
+         (-790, -1373, 1, 4, BRICK, FLAT, LEVEL, None), (-772, -1355, 1, 4, BRICK, FLAT, LEVEL, None), (-778, -1336, 1, 4, BRICK, FLAT, LEVEL, None)]
+
+# Bleachers: (corners on the ground, a point on the field they face, height of the front row, height of the back row)
+STANDS = [([(-772, -1420), (-756.5, -1450.6), (-749, -1447), (-764, -1412)], (-720, -1420), 0.6, 4.5), ([(-784, -1417), (-772, -1421), (-764, -1412), (-770, -1400), (-776, -1395)], (-735, -1412), 0.8, 6.5), ([(-776, -1395), (-770, -1402), (-732, -1382), (-737, -1373)], (-730, -1425), 0.6, 4.5),
+          ([(-771, -1312), (-756, -1343), (-749.5, -1339), (-763.6, -1312)], (-725, -1312), 0.6, 4), ([(-771, -1311), (-763.6, -1311), (-763, -1302), (-770, -1298)], (-730, -1308), 0.6, 4.5), ([(-770, -1297), (-763, -1301), (-734, -1288.6), (-738, -1279)], (-735, -1325), 0.6, 4),
+          ([(260, -255.9), (265.3, -267.6), (289.4, -281.2), (291.8, -271.3), (277, -261.4), (272.4, -239.8), (264.7, -238.9)], (320, -220), 0.6, 5), ([(1009.7, -8.5), (1022.9, -3.9), (1014.6, 37.8), (999.8, 30.1)], (1070, 25), 0.8, 7), ([(-86, 1534), (-77, 1530), (-51, 1596), (-61, 1600)], (-20, 1545), 0.8, 5)]
+
+# The south end of Bridgeforth Stadium is a building, not seats. Corners on the ground, then its roof parts as drawn.
+PLECKER = [(-412, -50), (-328, -72), (-306, -56), (-328, -24), (-400, -5), (-441, -10), (-441, -40)]
+PLECKER_TOP = [([(-377.6, -64), (-369, -65.5), (-361, -31), (-369, -28)], 0, 13, GLASS, FLAT, LEVEL)]
+# The suites and press box along the back of the west seats
+PRESS_BOX = [(-482, -165), (-476, -163), (-459, -82), (-464, -80)]
+
+# ---------- THE GROUNDS ----------
+# Baseball and softball: (home plate, a point down one foul line, a point down the other, metres between bases, dirt radius)
+DIAMONDS = [((-757, -1409.9), (-674.7, -1361.7), (-713, -1494), 27.4, 29), ((-756, -1308), (-705.6, -1279), (-731.8, -1358), 18.3, 18.3), ((281.5, -250.6), (380, -282), (309, -167), 27.4, 0)]
+CHIMNEYS = [(-143.8, -509.6, 1.3, 30), (-446.6, -262.7, 1.6, 36)]                    # x, z, radius, height
+MASTS = [(971.3, -33.2, 42), (-649.7, 219.6, 55)]                                   # lattice towers
+TANKS = [(299, 757, 6.3, 13)]                                                       # the water tank in the Arboretum
+FLOODS = [(138.1, 227.3, 2.8), (174.3, 332.4, -0.35), (92, 306, 1.2), (226, 262, -1.9)]    # field lights: x, z, which way they face
+JETS = [(-566, 216.5)]                                                              # the fountain in Newman Lake
+FLAGS = [(-880.8, -1282.2), (-799.5, -1220.4), (432, 18)]
+SCOREBOARDS = [((-380.5, -57.5), (-354.4, -62.5), 7, 9), ((-662, -1398), (-656, -1412), 3, 6), ((-691, -1290), (-689, -1300), 3, 5)]      # two ends, bottom, top
+
+# Woods that the map data leaves out or draws as open garden: the Arboretum, the slope by the power plant, and University Park
+WOODS = [
+    [(89, 554), (243, 530), (398, 510), (453, 548), (484, 604), (558, 604), (626, 595), (639, 530), (608, 462), (682, 474), (731, 524), (707, 567), (756, 629), (824, 715), (837, 819), (472, 819), (466, 771), (435, 746), (250, 819), (231, 783), (89, 703)],
+    [(258, 298), (264, 270), (282, 239), (301, 224), (329, 233), (335, 270), (357, 304), (357, 326), (295, 329), (267, 319)],
+    [(281, 1156), (309, 1138), (346, 1138), (377, 1205), (383, 1261), (340, 1264), (294, 1242)],
+    [(255, 282), (354, 282), (360, 320), (311, 329), (262, 313)],
+]

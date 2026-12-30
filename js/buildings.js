@@ -7,8 +7,8 @@ import { rng } from './util.js';
 
 const BLOCK = 320;                                            // buildings are drawn in 320-metre squares, so squares behind you can be skipped
 // Wall kinds, in the order the shader knows them, with a few colours each.
-const WALLS = { stone: [0, ['#a9aba8', '#a2a5a6', '#b0b0ab']], brick: [1, ['#9a5d48', '#a2654c', '#8f5644', '#a56f57']], dark: [2, ['#7c5344']], tan: [3, ['#c2ae8b', '#b9a27e', '#cbb999']], pale: [4, ['#cdc6b6', '#c4c1b8', '#d4ccba']], deck: [5, ['#b9b3a7']], stand: [6, ['#a9a7a6']], siding: [7, ['#e2dccd', '#c9d0cc', '#d8c9a8', '#a9b7bd', '#c7b7a4', '#eee9df', '#b5bda5']] };
-const ROOFS = { tile: ['#b86244', '#ae5a3e'], slate: ['#5b6067', '#666a6e', '#4f545c', '#70685f'], brown: ['#54453b', '#5e4d40'], flat: ['#8f8c86', '#a19d95', '#7f7e7b'] };
+const WALLS = { stone: [0, ['#a9aba8', '#a2a5a6', '#b0b0ab']], brick: [1, ['#9a5d48', '#a2654c', '#8f5644', '#a56f57']], dark: [2, ['#93604c', '#8c5a48']], tan: [3, ['#c2ae8b', '#b9a27e', '#cbb999']], pale: [4, ['#cdc6b6', '#c4c1b8', '#d4ccba']], deck: [5, ['#b9b3a7']], stand: [6, ['#a9a7a6']], glass: [8, ['#c3ccd0']], metal: [9, ['#d9dcdc', '#cfd3d6']], buff: [1, ['#b98f5e', '#b48a5a']], white: [3, ['#d9d6cc', '#d2d0c8']], cobrick: [1, ['#9c5d47']], siding: [7, ['#e2dccd', '#c9d0cc', '#d8c9a8', '#a9b7bd', '#c7b7a4', '#eee9df', '#b5bda5']] };
+const ROOFS = { tile: ['#b86244', '#ae5a3e'], slate: ['#6d727a', '#787c80', '#62676f', '#7f776d'], brown: ['#75614f', '#7d6855'], flat: ['#a29f98', '#aeaaa2', '#969490'], light: ['#bdb6a8', '#c4beb2'], blue: ['#4a6076'], teal: ['#4c8f8c', '#478683'], grey: ['#76747b'], white: ['#dfe1e0'] };
 export const LOOK = { purple: '#450084', gold: '#cbb677' };
 
 function geometry(o) {
@@ -26,33 +26,38 @@ const wallMaterial = () => toon({ vertexColors: true, side: THREE.DoubleSide }, 
     vec3 base=diffuseColor.rgb; float close1=smoothstep(.16,.03,max(fu,fv));
     vec3 sd=normalize(vec3(-vN2.z,0.,vN2.x)+1e-5);
     if(kind<.5){           // bluestone: rough blocks of different sizes, blue-grey with a little tan
-      float row=floor(v/.34), h=h21(vec2(row,3.)), cu=u/(.55+.5*h)+h*7., id=floor(cu); vec2 q=vec2(fract(cu),fract(v/.34)); float r=h21(vec2(id,row)+vB.z);
+      float row=floor(v/.34), h=h21(vec2(row,3.)), cu=u/(.55+.5*h)+h*7., id=floor(cu); vec2 q=vec2(fract(cu),fract(v/.34)); float r=h21(vec2(id,row)+floor(vB.z+.5));
       vec3 st=base*mix(.78,1.20,r); st=mix(st,base*vec3(1.18,1.04,.84),step(.80,h21(vec2(row,id)))*.7); float gap=smoothstep(0.,.07,min(min(q.x,1.-q.x)*(.55+.5*h)/.34,min(q.y,1.-q.y))); base=mix(base,st*mix(.72,1.,gap),mix(.35,1.,close1));
       relief+=(vec3(0.,1.,0.)*(smoothstep(.12,.0,q.y)-smoothstep(.88,1.,q.y))*-.5+sd*(vnoise(vec2(u,v)*6.)-.5)*.6)*close1;
     } else if(kind<2.5){   // brick
-      float row=floor(v/.075), cu=u/.23+mod(row,2.)*.5; vec2 q=vec2(fract(cu),fract(v/.075)); float r=h21(vec2(floor(cu),row)), m=smoothstep(0.,.09,q.x)*smoothstep(0.,.18,q.y), c2=smoothstep(.030,.008,max(fu,fv)); base*=mix(1.,mix(.80,1.16,r),max(c2,.0)); base=mix(base,vec3(.55,.50,.44),(1.-m)*c2*.65); base*=.93+.14*vnoise(vec2(u*.35,v*.5)+vB.z);
+      float row=floor(v/.075), cu=u/.23+mod(row,2.)*.5; vec2 q=vec2(fract(cu),fract(v/.075)); float r=h21(vec2(floor(cu),row)), m=smoothstep(0.,.09,q.x)*smoothstep(0.,.18,q.y), c2=smoothstep(.030,.008,max(fu,fv)); base*=mix(1.,mix(.80,1.16,r),max(c2,.0)); base=mix(base,vec3(.55,.50,.44),(1.-m)*c2*.65); base*=.93+.14*vnoise(vec2(u*.35,v*.5)+floor(vB.z+.5));
     } else if(kind<4.5){   // block and panels
       vec2 s=kind<3.5?vec2(.8,.4):vec2(3.6,vB.y*.5), q=fract(vec2(u,v)/s), w=vec2(fu,fv)/s; vec2 e=smoothstep(vec2(0.),vec2(.02)/s+w,min(q,1.-q)); base*=mix(.80,1.,mix(1.,e.x*e.y,smoothstep(.4,.1,max(w.x,w.y))))*(.95+.10*h21(floor(vec2(u,v)/s)));
+    } else if(kind>8.5){ float q=abs(fract(u/.6)-.5), c=smoothstep(.35,.1,fu); base*=mix(1.,mix(.80,1.04,smoothstep(.02,.14,q)),c); relief+=sd*(smoothstep(.0,.08,q-.02)-smoothstep(.10,.18,q))*.35*c;      // ribbed metal
+    } else if(kind>7.5){                         // glass walls: tall panes in a pale frame, with a darker band at each floor
+      vec2 s=vec2(1.55,vB.y*.5), q=abs(fract(vec2(u,v)/s)-.5)*s, id=floor(vec2(u,v)/s); float frame=max(1.-smoothstep(s.x*.5-.05-fu,s.x*.5-.05,s.x*.5-q.x+s.x*.5-.10),0.); vec2 e=s*.5-q; frame=max(1.-smoothstep(.045,.045+fu,e.x),1.-smoothstep(.045,.045+fv,e.y)); float band=1.-smoothstep(.16,.16+fv,abs(fract(v/vB.y+.5)-.5)*vB.y);
+      vec3 dir=normalize(vW-cameraPosition), r=reflect(dir,normalize(vN2*sign(dot(vN2,-dir)+1e-4))); r.y=abs(r.y)*.8+.12; float one=h21(id+floor(vB.z+.5)*3.); vec3 pane=mix(vec3(.045,.10,.15),skyColor(normalize(r))*.60,.35+.5*pow(1.-abs(dot(dir,vN2)),2.))*(.86+.24*one);
+      float far1=smoothstep(.25,.7,max(fu,fv)); base=mix(pane,base*.85,mix(max(frame,band*.8),.22,far1)); glass=(1.-max(frame,band))*(1.-far1*.4); lamp=glass*step(.45,one)*.55;
     } else if(kind>6.5){ float q=fract(v/.18); base*=mix(1.,mix(.72,1.02,smoothstep(0.,.25,q)),close1); }      // lap siding
     float top=vA.w, storeys=max(1.,floor(top/vB.y+.35)), lv=floor(v/vB.y), f=fract(v/vB.y);
     if(kind>4.5&&kind<5.5){                     // parking deck: open strips between the floors
       float open=smoothstep(.36,.36+fv*.6,f)*smoothstep(.93,.93-fv*.6,f)*step(0.,v)*step(lv,storeys-1.5+.6), col=smoothstep(.35,.35+fu,abs(fract(u/8.)-.5)*8.); col=1.-smoothstep(3.65,3.65+fu,abs(fract(u/8.)-.5)*8.);
       base=mix(base,vec3(.045,.045,.05)+vec3(.05)*smoothstep(.93,.5,f),open*col); lamp=open*col*.25;
     } else if(kind>5.5&&kind<6.5){ base*=mix(.86,1.,step(.12,fract(v/1.7))); base=mix(base,vec3(.085,.02,.21),smoothstep(top-1.3,top-1.25,v)); }
-    else if(vA.z>2.4&&v>0.&&lv<storeys&&vB.w<.5){
+    else if(kind<7.5&&vA.z>2.4&&v>0.&&lv<storeys&&vB.w<.5){
       // Windows: an even number of bays along each wall.
       float bay=kind<2.5?3.1:kind<3.5?3.4:kind<4.5?3.6:3.0, wide=kind<2.5?.40:kind<3.5?.46:kind<4.5?.78:.34, lo=kind<.5?.26:.28, hi=kind<4.5&&kind>3.5?.80:.80, n=max(1.,floor((vA.z-.6)/bay)), s=(vA.z-.6)/n, cu=(u-.3)/s, id=floor(cu), q=abs(fract(cu)-.5)*s, half1=wide*bay*.5;
       if(cu>0.&&cu<n){
         float ax=1.-smoothstep(half1-fu*.6,half1+fu*.6,q), ay=smoothstep(lo-fv*.5/vB.y,lo+fv*.5/vB.y,f)*(1.-smoothstep(hi-fv*.5/vB.y,hi+fv*.5/vB.y,f)), tx1=1.-smoothstep(half1+.13,half1+.13+fu,q), ty=smoothstep(lo-.055-fv/vB.y,lo-.055,f)*(1.-smoothstep(hi+.045,hi+.045+fv/vB.y,f));
         float in1=ax*ay, trim=max(0.,tx1*ty-in1); base=mix(base,kind<4.5&&kind>2.5?base*.72:vec3(.70,.67,.59),trim*.9);
         float bars=max(1.-smoothstep(.022,.022+fu,q),1.-smoothstep(.022,.022+fv,abs(f-(lo+hi)*.5)*vB.y)); if(kind>3.5&&kind<4.5) bars=max(bars,1.-smoothstep(.03,.03+fu,abs(q-half1*.5)));
-        vec3 dir=normalize(vW-cameraPosition), r=reflect(dir,normalize(vN2*sign(dot(vN2,-dir)+1e-4))); r.y=abs(r.y)*.8+.12; vec3 sky=skyColor(normalize(r)); float one=h21(vec2(id,lv)+vB.z*3.);
+        vec3 dir=normalize(vW-cameraPosition), r=reflect(dir,normalize(vN2*sign(dot(vN2,-dir)+1e-4))); r.y=abs(r.y)*.8+.12; vec3 sky=skyColor(normalize(r)); float one=h21(vec2(id,lv)+floor(vB.z+.5)*3.);
         vec3 pane=mix(vec3(.035,.045,.06),sky*.55,.30+.5*pow(1.-abs(dot(dir,vN2)),2.))*(.8+.35*one); pane=mix(pane,vec3(.62,.60,.54),bars*.85); base=mix(base,pane,in1); glass=in1*(1.-bars); lamp=in1*(1.-bars)*step(.52,one)*(.5+.6*fract(one*17.));
       }
     }
-    base*=mix(.70,1.,smoothstep(-.2,.9,v)); base=mix(base,mix(vec3(.62,.59,.52),base,step(6.5,kind)*.4),smoothstep(top-.42,top-.40,v)*step(kind,4.6)*(1.-vB.w));      // damp at the foot, a pale band under the roof
+    base*=mix(.70,1.,smoothstep(-.2,.9,v)); base=mix(base,mix(vec3(.62,.59,.52),base,step(6.5,kind)*.4),smoothstep(top-.42,top-.40,v)*step(kind,4.6)*step(vB.w,.5));      // damp at the foot, a pale band under the roof
     diffuseColor.rgb=base;`,
-  fLight: 'outgoingLight=mix(outgoingLight,diffuseColor.rgb*(uSunCol*.25+uHorizon*.55),glass*.55); outgoingLight+=diffuseColor.rgb*uHorizon*vec3(.20,.17,.14)*(1.-glass); outgoingLight+=vec3(1.5,.92,.42)*lamp*smoothstep(.25,.9,uNight)*1.1;',
+  fLight: 'outgoingLight=mix(outgoingLight,diffuseColor.rgb*(uSunCol*.25+uHorizon*.55),glass*.55); outgoingLight+=diffuseColor.rgb*uHorizon*vec3(.30,.26,.21)*(1.-glass); outgoingLight+=vec3(1.5,.92,.42)*lamp*smoothstep(.25,.9,uNight)*1.1;',
 });
 const roofMaterial = () => toon({ vertexColors: true, side: THREE.DoubleSide }, {
   relief: 'world', vPars: 'varying vec3 vN2; attribute vec4 aKind; varying float vK;', vPos: 'vN2=normal; vK=aKind.x;', fPars: 'varying vec3 vN2; varying float vK;',
@@ -60,20 +65,21 @@ const roofMaterial = () => toon({ vertexColors: true, side: THREE.DoubleSide }, 
     vec3 n=normalize(vN2); n*=sign(n.y+1e-4); float steep=length(n.xz); vec2 dn=steep>.05?n.xz/steep:vec2(1.,0.); float across=dot(vW.xz,vec2(-dn.y,dn.x)), down=vW.y/max(.2,steep), w=fwidth(across), wd=fwidth(down);
     if(vK<.5){ float q=fract(across/.30), c=smoothstep(.14,.03,w); relief+=vec3(-dn.y,0.,dn.x)*cos(q*6.283)*.75*c; float row=fract(down/.42); diffuseColor.rgb*=mix(1.,mix(.60,1.12,sin(q*3.1416))*mix(.74,1.04,smoothstep(0.,.22,row)),c)*(.84+.32*h21(floor(vec2(across/.30,down/.42)))*c+.16*(1.-c)); }
     else if(vK<1.5){ float row=floor(down/.18), c=smoothstep(.12,.03,max(w,wd)); diffuseColor.rgb*=mix(1.,mix(.76,1.05,smoothstep(0.,.25,fract(down/.18)))*(.86+.26*h21(vec2(floor(across/.32+mod(row,2.)*.5),row))),c); }
-    else if(vK>2.5){ float q=vW.y/.42, w3=fwidth(q); diffuseColor.rgb*=mix(1.,mix(.55,1.05,smoothstep(.0,.35,fract(q))),smoothstep(.6,.2,w3)); }      // rows of seats
+    else if(vK>3.5){ float q=fract(across/.45), c=smoothstep(.2,.05,w); diffuseColor.rgb*=mix(1.,mix(1.22,.94,smoothstep(.0,.12,min(q,1.-q))),c)*(.95+.08*vnoise(vW.xz*.3)); }      // standing-seam metal
+    else if(vK>2.5){ float q=vW.y/.42, w3=fwidth(q); diffuseColor.rgb*=mix(1.,mix(.74,1.14,smoothstep(.0,.35,fract(q))),smoothstep(.6,.2,w3)); }      // rows of seats
     else diffuseColor.rgb*=.88+.20*vnoise(vW.xz*.45)+.05*vnoise(vW.xz*3.);`,
-  fLight: 'outgoingLight+=diffuseColor.rgb*uHorizon*vec3(.16,.13,.11);',
+  fLight: 'outgoingLight+=diffuseColor.rgb*uHorizon*vec3(.26,.22,.18);',
 });
 
 function build(b, wall, roof, r) {
-  const [kind, cols] = WALLS[b.w], c = new THREE.Color(cols[Math.floor(r() * cols.length)]), rc = new THREE.Color(ROOFS[b.r][Math.floor(r() * ROOFS[b.r].length)]), seed = Math.floor(r() * 97), flat = !b.roof, rim = flat ? 0.75 : 0.05, P = b.p, n = P.length;
-  const quad = (o, a, d, ya, yb, u0, u1, tops, nx, nz, inner) => { const k = o.p.length / 3, l = u1 - u0; o.p.push(a[0], ya[0], a[1], d[0], ya[1], d[1], d[0], yb[1], d[1], a[0], yb[0], a[1]); for (let i = 0; i < 4; i++) { o.n.push(nx, 0, nz); o.c.push(c.r, c.g, c.b); o.k.push(kind, b.lh, seed, inner ? 1 : 0); } o.w.push(u0, ya[0] - b.g, l, tops, u1, ya[1] - b.g, l, tops, u1, yb[1] - b.g, l, tops, u0, yb[0] - b.g, l, tops); o.i.push(k, k + 1, k + 2, k, k + 2, k + 3); };
+  const [kind, cols] = WALLS[b.w], c = new THREE.Color(cols[Math.floor(r() * cols.length)]), rc = new THREE.Color(ROOFS[b.r][Math.floor(r() * ROOFS[b.r].length)]), seed = Math.floor(r() * 97), flat = !b.roof, stand = b.w === 'stand', blank = b.o && b.g - heightAt(b.x, b.z) > 4 ? 2 : 0, rim = flat ? 0.75 : 0.05, P = b.p, n = P.length;
+  const quad = (o, a, d, ya, yb, u0, u1, tops, nx, nz, inner) => { const k = o.p.length / 3, l = u1 - u0; o.p.push(a[0], ya[0], a[1], d[0], ya[1], d[1], d[0], yb[1], d[1], a[0], yb[0], a[1]); for (let i = 0; i < 4; i++) { o.n.push(nx, 0, nz); o.c.push(c.r, c.g, c.b); o.k.push(kind, b.lh, seed, inner ? 1 : blank); } o.w.push(u0, ya[0] - b.g, l, tops, u1, ya[1] - b.g, l, tops, u1, yb[1] - b.g, l, tops, u0, yb[0] - b.g, l, tops); o.i.push(k, k + 1, k + 2, k, k + 2, k + 3); };
   for (let i = 0; i < n; i++) {
     const a = P[i], d = P[(i + 1) % n], l = Math.hypot(d[0] - a[0], d[1] - a[1]); if (l < 0.02) continue; const nx = (d[1] - a[1]) / l, nz = -(d[0] - a[0]) / l, ta = b.t ? b.t[i] : b.e + rim, td = b.t ? b.t[(i + 1) % n] : b.e + rim;
-    quad(wall, a, d, [b.b, b.b], [ta, td], 0, l, (b.t ? Math.max(ta, td) : b.e + rim) - b.g, nx, nz, false);
+    quad(wall, a, d, [b.b, b.b], [ta, td], 0, l, (stand ? Math.max(ta, td) : b.e + rim) - b.g, nx, nz, false);
     if (flat) quad(wall, [a[0] - nx * 0.3, a[1] - nz * 0.3], [d[0] - nx * 0.3, d[1] - nz * 0.3], [b.e - 0.05, b.e - 0.05], [ta, td], 0, l, b.e + 9 - b.g, -nx, -nz, true);
   }
-  const V = b.roof || P.map(q => [q[0], b.e, q[1]]), k0 = roof.p.length / 3, rk = b.w === 'stand' ? 3 : b.r === 'tile' ? 0 : flat ? 2 : 1; if (b.w === 'stand') rc.set('#b4b1b4');
+  const V = b.roof || P.map(q => [q[0], b.e, q[1]]), k0 = roof.p.length / 3, rk = stand ? 3 : b.r === 'tile' ? 0 : flat ? 2 : ['blue', 'teal', 'light', 'white'].includes(b.r) ? 4 : 1; if (stand) rc.set('#c9c7ca');
   // Give every triangle its own corners, so each face of the roof stays crisp.
   for (let i = 0; i < b.ri.length; i++) { const q = V[b.ri[i]]; roof.p.push(...q); roof.c.push(rc.r, rc.g, rc.b); roof.k.push(rk, 0, 0, 0); roof.i.push(k0 + i); }
 }

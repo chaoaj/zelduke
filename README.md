@@ -2,7 +2,7 @@
 
 An open-world adventure across a life-size James Madison University campus, made with [Three.js](https://threejs.org/) r188. You play Bowers, the ranger from [Hunt the Wumpus 3D](https://github.com/chaoaj/hunt-the-wumpus-2d).
 
-**Version 0.0.1.** This version is for wandering: real land, real streets, and an empty shell for every building.
+**Version 0.0.2.** Every section of campus now has its building exteriors and grounds at real scale. Doors stay closed for now.
 
 - **Play it:** <https://chaoaj.github.io/zelduke/> (once GitHub Pages is on for this repo)
 - **What comes next:** [PLAN.md](PLAN.md) builds campus out one section at a time
@@ -61,6 +61,7 @@ The 3D view is still mostly visual. Finding your way through it without sight is
 | `js/buildings.js` | Turns outlines into walls, windows, roofs, doors and signs |
 | `js/plants.js` | Trees and grass |
 | `js/marks.js` | Landmarks |
+| `js/props.js` | Lamps, benches, fences, goals, steps, flags and everything else standing on the grounds |
 | `js/player.js` | How Bowers moves, and the camera |
 | `js/map.js` | The small map, the big map and the list of places |
 | `js/sky.js`, `js/post.js` | Time of day, and the finishing touches on the picture |
@@ -71,14 +72,14 @@ The 3D view is still mostly visual. Finding your way through it without sight is
 
 ## Changing campus
 
-`tools/places.py` lists every JMU building with its number of floors, wall style and roof style, plus the landmarks. To change one, edit it there and run:
+`tools/places.py` lists every JMU building with its number of floors, wall style and roof style, plus the landmarks. `tools/massing.py` holds the shapes: wings, towers, gables, stadium seats, ballfields and light poles. A building in both files uses `massing.py`. After a change, run:
 
 ```sh
 pip install numpy scipy shapely mapbox_earcut pillow
 python3 tools/build_world.py
 ```
 
-It takes about ten seconds and rewrites `data/`. The heights, walls and roofs are first guesses, so corrections are welcome.
+It takes about ten seconds and rewrites `data/`. Outlines come from the map data. Many heights, and where one wing meets another, are read by eye from JMU's map, so corrections are welcome.
 
 One unit is one metre. x runs east, z runs south, y is up. (0, 0) is beside Interstate 81 at 38.43425 N, 78.8685 W, and y = 0 is 380 metres above sea level.
 
@@ -88,7 +89,7 @@ To test in the browser's console, try `zelduke.go('Rose Library')` or `zelduke.h
 
 1. Change `VERSION` in `js/version.js`.
 2. Add what changed to the top of `release-notes.html`, and to the list below.
-3. Commit, then tag it: `git tag v0.0.2 && git push --tags`.
+3. Commit, then tag it: `git tag v0.0.3 && git push --tags`.
 
 | Number | When it goes up |
 | --- | --- |
@@ -105,4 +106,5 @@ To test in the browser's console, try `zelduke.go('Rose Library')` or `zelduke.h
 
 ## Release history
 
+- **0.0.2** (December 29, 2026): Exteriors and grounds for every section, at real scale: wings, towers and roofs, stadium seating, sports fields, lamps, benches and steps. The map now reaches University Park and Sentara Park.
 - **0.0.1** (December 29, 2026): The first version. A life-size campus to wander, with Bowers, 1,874 building shells, a map with travel, and day and night.

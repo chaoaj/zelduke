@@ -8,7 +8,7 @@ import { mergeGeometries } from './merge.js';
 
 const TILE = 160; let N;                                      // the ground is cut into 160-metre squares, N steps along each side
 // Shared by the shaders that need to know the height of the ground or how tall the grass is.
-export const L = { uLand: { value: null }, uCover: { value: null }, uTA: { value: new THREE.Vector4(1e6, 0, 1e6, 1) }, uTB: { value: new THREE.Vector4(0, 0, 0, 0) } };
+export const L = { uLand: { value: null }, uCover: { value: null }, uLamps: { value: null }, uTA: { value: new THREE.Vector4(1e6, 0, 1e6, 1) }, uTB: { value: new THREE.Vector4(0, 0, 0, 0) }, uLampBox: { value: new THREE.Vector4() } };
 const LAND = /* glsl */`
 uniform highp sampler2D uLand; uniform sampler2D uCover;
 float landAt(vec2 p){ vec2 q=(p-vec2(X0,Z0))/CELL; vec2 i=clamp(floor(q),vec2(0.),vec2(NX-2.,NZ-2.)), f=clamp(q-i,0.,1.); ivec2 k=ivec2(i);
@@ -17,6 +17,9 @@ float coverAt(vec2 p){ return texture2D(uCover,(p-vec2(X0,Z0))/vec2(SX,SZ)).r; }
 export const landCode = () => { const f = n => n.toFixed(2); return LAND.replaceAll('NX', f(NX)).replaceAll('NZ', f(NZ)).replaceAll('X0', f(X0)).replaceAll('Z0', f(Z0)).replaceAll('CELL', f(CELL)).replaceAll('SX', f(X1 - X0)).replaceAll('SZ', f(Z1 - Z0)); };
 // The colour of grass at a place. The blades and the ground use the same one, so they blend.
 export const GRASS = /* glsl */`vec3 lawnCol(vec2 p,float tall){ float n=vnoise(p*.017),m=vnoise(p*.11+9.); vec3 c=mix(vec3(.118,.196,.052),vec3(.215,.275,.082),smoothstep(.2,.8,n)); c=mix(c,vec3(.29,.29,.09),smoothstep(.55,.95,m)*.35*tall); return c*mix(1.16,1.,tall); }`;
+
+// Warm pools of light under the lamps at night. uLamps is a picture of them, painted by props.js.
+export const GLOW = 'float glow=texture2D(uLamps,(vW.xz-uLampBox.xy)*uLampBox.zw).r; outgoingLight+=diffuseColor.rgb*vec3(1.5,.98,.50)*glow*smoothstep(.2,.9,uNight);';
 
 export function makeMaps() {
   const h = new THREE.DataTexture(land, NX, NZ, THREE.RedFormat, THREE.FloatType); h.needsUpdate = true; L.uLand.value = h;
@@ -40,7 +43,7 @@ export class Ground {
   }
   material() {
     return toon({ map: null }, { relief: 'world', uniforms: L,
-      fPars: `${GRASS} uniform vec4 uTA,uTB; varying vec2 vG;`, vPars: 'attribute vec2 aG; varying vec2 vG;', vPos: 'vG=aG;',
+      fPars: `${GRASS} uniform vec4 uTA,uTB,uLampBox; uniform sampler2D uLamps; varying vec2 vG;`, vPars: 'attribute vec2 aG; varying vec2 vG;', vPos: 'vG=aG;',
       fColor: /* glsl */`
         // Cut the ground open where a tunnel runs through it.
         { vec2 ab=uTA.zw-uTA.xy; float l=length(ab); vec2 u=ab/l, q=vW.xz-uTA.xy; float t=dot(q,u), s=abs(dot(q,vec2(-u.y,u.x))), y=mix(uTB.x,uTB.y,clamp(t/l,0.,1.)); if(t>-.05&&t<l+.05&&s<uTB.z*.5+.02&&vW.y<y+uTB.w+.1&&vW.y>y-.6) discard; }
@@ -53,6 +56,7 @@ export class Ground {
         vec4 e=flatTx(vW.xz,.9,1.); vec3 hard=on.rgb*mix(1.,mix(.84,1.14,e.w),near*.8)*(.93+.14*vnoise(vW.xz*.23));
         relief=vec3(a.x,0.,a.y)*mix(.9,.0,on.a)*near+vec3(e.x,0.,e.y)*.22*on.a*near;
         diffuseColor=vec4(g*(1.-on.a)+hard,1.);`,
+      fLight: GLOW,
     });
   }
   weave(step) {                                               // which corners make which triangles, with a skirt to hide gaps between squares
@@ -86,12 +90,12 @@ export class Ground {
 // The real ground ends at the edge of the map. Past it, gentle made-up hills run out to the ridges you can see from Harrisonburg:
 // Massanutten to the east, and the long line of Shenandoah Mountain in the west.
 export function makeBeyond() {
-  const A = 180, rings = [1, 1.02, 1.10, 1.22, 1.4, 1.65, 2, 2.5, 3.1, 3.7, 4.3], P = [], I = [], C = [], c = new THREE.Color(), HX = (X1 - X0) / 2, HZ = (Z1 - Z0) / 2;
+  const A = 180, rings = [1, 1.02, 1.10, 1.22, 1.4, 1.65, 2, 2.5, 3.1, 3.7, 4.3], P = [], I = [], C = [], c = new THREE.Color(), HX = (X1 - X0) / 2, HZ = (Z1 - Z0) / 2, OZ = (Z0 + Z1) / 2;
   const ridge = (px, pz) => {
     let h = 0; const wall = (x0, z0, x1, z1, top, wide, rough) => { const ex = x1 - x0, ez = z1 - z0, u = clamp(((px - x0) * ex + (pz - z0) * ez) / (ex * ex + ez * ez)), d = Math.hypot(px - x0 - ex * u, pz - z0 - ez * u); h = Math.max(h, top * (1 - u * 0.15) * Math.exp(-((d / wide) ** 2)) * (1 + rough * noise2(u * 9 + top, 3))); };
     wall(4300, 2650, 6200, -3600, 255, 560, 0.16); wall(-5200, 4200, -4300, -5200, 175, 620, 0.25); return h; };
   for (const s of rings) for (let i = 0; i < A; i++) {
-    const a = i / A * Math.PI * 2, dx = Math.cos(a), dz = Math.sin(a), m = 1 / Math.max(Math.abs(dx) / HX, Math.abs(dz) / HZ), ex = dx * m, ez = dz * m, x = ex * s, z = ez * s, e = heightAt(ex * 0.999, ez * 0.999), t = smooth(1, 1.6, s);
+    const a = i / A * Math.PI * 2, dx = Math.cos(a), dz = Math.sin(a), m = 1 / Math.max(Math.abs(dx) / HX, Math.abs(dz) / HZ), ex = dx * m, ez = dz * m, x = ex * s, z = ez * s + OZ, e = heightAt(ex * 0.999, ez * 0.999 + OZ), t = smooth(1, 1.6, s);
     const y = (s === 1 ? e - 0.6 : lerp(e, 28 + fbm2(x * 0.0011, z * 0.0011) * 70, t)) + ridge(x, z) * smooth(1.2, 2.2, s); P.push(x, y, z);
     const wood = smooth(-0.1, 0.25, noise2(x * 0.006, z * 0.006)) * smooth(1.0, 1.3, s), high = smooth(70, 130, y); c.setRGB(lerp(0.15, 0.055, Math.max(wood, high)), lerp(0.235, 0.115, Math.max(wood, high)), lerp(0.06, 0.05, Math.max(wood, high))); C.push(c.r, c.g, c.b);
   }

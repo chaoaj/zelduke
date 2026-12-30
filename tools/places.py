@@ -43,7 +43,7 @@ SECTIONS = {
     'Bridgeforth Stadium': ('The football bowl, Godwin Hall and the bookstore.', {
         'Bridgeforth Stadium': (4, STAND, FLAT), 'Student Stands': (3, STAND, FLAT), 'Champions Drive Parking Deck': (6, DECK, FLAT), 'Godwin Hall': (3, BRICK, FLAT), 'Bookstore': (2, BRICK, FLAT), 'Power Plant': (2, BRICK, FLAT)}),
     'The Lake Area': ('Newman Lake, with Greek Row and the Tree Houses along its bank.', {
-        'Shorts Hall': (3, BRICK, FLAT), 'Eagle Hall': (8, BRICK, FLAT), 'Showker Hall': (4, BRICK, FLAT), 'Hartman Hall': (4, BRICK, FLAT), 'Lakeview Hall': (2, TAN, SLATE), 'Sonner Admissions Hall': (2, BRICK, SLATE),
+        'Shorts Hall': (3, BRICK, FLAT), 'Eagle Hall': (8, BRICK, FLAT), 'Showker Hall': (4, BRICK, FLAT), 'Lakeview Hall': (2, TAN, SLATE), 'Sonner Admissions Hall': (2, BRICK, SLATE),
         'Cedar House': (3, BRICK, SLATE), 'Dogwood House': (3, BRICK, SLATE), 'Magnolia House': (3, BRICK, SLATE), 'Oak House': (3, BRICK, SLATE),
         'Alpha Sigma Tau': (3, BRICK, SLATE), 'Sigma Kappa': (3, BRICK, SLATE), 'Tri-Delta': (3, BRICK, SLATE), 'Delta Gamma': (3, BRICK, SLATE), 'Kappa Alpha Theta': (3, BRICK, SLATE), 'Alpha Sigma Alpha': (3, BRICK, SLATE),
         'Zeta Tau Alpha': (3, BRICK, SLATE), 'Tri-Sigma': (3, BRICK, SLATE), 'Alpha Phi': (3, BRICK, SLATE), 'Phi Mu': (3, BRICK, SLATE), 'Phi Sigma Sigma': (3, BRICK, SLATE), 'Alpha Delta Pi': (3, BRICK, SLATE)}),
@@ -61,7 +61,7 @@ SECTIONS = {
     'University Park': ('Sports fields and trails off Port Republic Road.', {}),
 }
 # Open places, so the game can say where you are when no hall is near: section -> [(x, z, radius)].
-GROUNDS = {'The Quad': [(-520, -525, 150)], 'The Lake Area': [(-560, 90, 140), (-565, 220, 110)], 'The Arboretum': [(560, 590, 210), (700, 700, 170), (300, 560, 150)], 'University Park': [(120, 1190, 260), (420, 960, 200)],
+GROUNDS = {'The Quad': [(-520, -525, 150)], 'The Lake Area': [(-560, 90, 140), (-565, 220, 110)], 'The Arboretum': [(560, 590, 210), (700, 700, 170), (300, 560, 150)], 'University Park': [(120, 1290, 260), (420, 960, 200), (0, 1560, 200)],
            'Bridgeforth Stadium': [(-388, -110, 90)], 'The Village': [(280, -200, 110), (420, -230, 120)], 'West Campus': [(-770, -1340, 190)], 'East Campus': [(520, 140, 130), (1070, 60, 100)], 'Hillside': [(30, -380, 110)], 'Convocation and UREC': [(150, 270, 100)], 'Skyline': [(1010, 350, 110)]}
 
 # Landmarks from JMU's map: name, latitude, longitude, how to draw it, what the sign says.
@@ -81,5 +81,14 @@ LANDMARKS = [
     ('Sibert Creek Rain Garden', 38.43809, -78.86724, 'marker', 'A garden that soaks up storm water below Hillside.'),
     ('Arboretum trails', 38.42927, -78.86214, 'marker', 'Paths through the oak and hickory woods start here.'),
     ('University Park', 38.42341, -78.86716, 'marker', 'Fields, courts and trails.'),
+    ('Sentara Park', 38.42133, -78.86703, 'marker', 'The track and field and soccer stadium.'),
+    ('Field Hockey Complex', 38.43378, -78.85660, 'marker', 'Field hockey inside a running track.'),
+    ('Hillside Tennis Courts', 38.4376, -78.86822, 'marker', 'Six courts beside the train tracks.'),
+    ('Mauck Stadium', 38.43662, -78.86600, 'marker', 'Long Field, with its bleachers behind home plate.'),
+    ('UREC Turf', 38.43177, -78.86740, 'marker', 'Two lit turf fields beside Paul Jennings Hall.'),
+    ('John Carr Field', 38.431, -78.85700, 'marker', 'Recreation fields behind the arena.'),
+    ('Eagle Field', 38.44650, -78.87722, 'marker', 'Baseball at Veterans Memorial Park.'),
+    ('Plecker Athletic Performance Center', 38.43440, -78.87271, 'marker', 'The curved building at the south end of the stadium.'),
+    ('Arboretum Pond', 38.42895, -78.86160, 'marker', 'A quiet pond at the bottom of the woods.'),
     ('Veterans Memorial Park', 38.44608, -78.87765, 'marker', 'The baseball and softball stadiums.'),
 ]

@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { NOISE, toon } from './materials.js';
 import { W, heightAt } from './world.js';
-import { GRASS, L, landCode } from './land.js';
+import { GLOW, GRASS, L, landCode } from './land.js';
 import { mergeGeometries } from './merge.js';
 import { clamp, rng } from './util.js';
 
@@ -110,8 +110,8 @@ export function makeGrass() {
       vec2 away=wp-uPlayer.xz; float pd=length(away), push=smoothstep(.9,.15,pd)*step(abs(ground1-uPlayer.y),1.2); lean+=away/max(pd,.05)*push*1.2;
       transformed=vec3(wp.x,ground1-.03,wp.y); transformed.xz+=side*position.x*${width.toFixed(3)}*(.7+.6*aRnd.w)*step(.01,k)*(1.+dc*.014)+lean*t*t*tall; transformed.y+=t*tall*(1.-.28*min(dot(lean,lean),1.6)*t)*(1.-push*.45);
       vec3 base=lawnCol(wp,.45+.55*rough); vC=mix(base*.66,mix(base*1.16,vec3(.44,.50,.14),.14+.28*gust*aRnd.w*rough),pow(t,.8))*(.88+.24*aRnd.z); vC=mix(vC,base,smoothstep(${(span * 0.3).toFixed(1)},${(span * 0.7).toFixed(1)},dc)*.8); vT=t; vX=position.x;`,
-    fPars: 'varying vec3 vC; varying float vT, vX;', fColor: 'float up=clamp(vT,0.,1.), fold=smoothstep(-.10,.06,vX/max(.15,1.-pow(up,1.6))); diffuseColor.rgb=vC*mix(.76,1.12,fold)*(1.-.28*exp(-up*7.));',
-    fLight: 'float back=pow(max(dot(normalize(vW-cameraPosition),uSun),0.),6.), tipK=clamp(vT,0.,1.); outgoingLight+=diffuseColor.rgb*uSunCol*back*tipK*tipK*.45;',
+    fPars: 'varying vec3 vC; varying float vT, vX; uniform sampler2D uLamps; uniform vec4 uLampBox;', fColor: 'float up=clamp(vT,0.,1.), fold=smoothstep(-.10,.06,vX/max(.15,1.-pow(up,1.6))); diffuseColor.rgb=vC*mix(.76,1.12,fold)*(1.-.28*exp(-up*7.));',
+    fLight: 'float back=pow(max(dot(normalize(vW-cameraPosition),uSun),0.),6.), tipK=clamp(vT,0.,1.); outgoingLight+=diffuseColor.rgb*uSunCol*back*tipK*tipK*.45; ' + GLOW,
   });
   const field = (count, span, shape, seed, m, tiles, to) => {
     const group = new THREE.Group(), r = rng(seed), size = span / tiles, each = Math.round(count / tiles / tiles), list = [];

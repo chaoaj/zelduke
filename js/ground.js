@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { W, X0, X1, Z0, Z1 } from './world.js';
 
 const C = { tar: '#54565a', lot: '#5d5f62', lane: '#606264', walk: '#b9b2a4', joint: 'rgba(80,72,60,.35)', curb: '#a9a498', trail: '#8a7355', bed: '#7b746b', line: 'rgba(246,243,232,.88)', yellow: '#d9a92e', wet: '#3f6a6b' };
-const FILL = { lawn: 'rgba(150,190,84,.16)', wood: 'rgba(74,58,30,.50)', parking: C.lot, court: '#4c7a6a', sand: '#d5c294', football: '#3d8a3f', pitch: 'rgba(120,190,80,.30)', diamond: 'rgba(120,190,80,.26)', track: '#a5533c', infield: '#4b8f45', pool: '#58b4d0', plaza: C.walk };
+const FILL = { lawn: 'rgba(150,190,84,.16)', wood: 'rgba(74,58,30,.50)', parking: C.lot, court: '#4c7a6a', sand: '#d5c294', football: '#5a7a52', turf: '#5f7d56', pitch: 'rgba(120,190,80,.30)', diamond: 'rgba(120,190,80,.26)', practice: 'rgba(120,190,80,.30)', track: '#a5533c', infield: '#63825a', pool: '#58b4d0', plaza: C.walk };
 let boxes;
 
 function path(x, p, close) { x.beginPath(); x.moveTo(p[0][0], p[0][1]); for (let i = 1; i < p.length; i++) x.lineTo(p[i][0], p[i][1]); if (close) x.closePath(); }
@@ -16,7 +16,7 @@ function line(x, p, w, c, dash, cap = 'butt') { path(x, p); x.lineWidth = w; x.s
 // Everything that touches a square, found once and remembered.
 function gather() {
   const box = (p, m) => { let a = 1e9, b = -1e9, c = 1e9, d = -1e9; for (const [x, z] of p) { a = Math.min(a, x); b = Math.max(b, x); c = Math.min(c, z); d = Math.max(d, z); } return [a - m, b + m, c - m, d + m]; };
-  boxes = { areas: W.areas.map(o => [box(o.p, 1), o]), roads: W.roads.map(o => [box(o.p, o.w), o]), houses: W.buildings.map(o => [[o.x0 - 3, o.x1 + 3, o.z0 - 3, o.z1 + 3], o]), cross: W.crossings.map(o => [box(o, 3), o]) };
+  boxes = { areas: W.areas.map(o => [box(o.p, 1), o]), roads: W.roads.map(o => [box(o.p, o.w), o]), houses: W.buildings.map(o => [[o.x0 - 3, o.x1 + 3, o.z0 - 3, o.z1 + 3], o]), cross: W.crossings.map(o => [box(o, 3), o]), fields: W.fields.map(f => { const a = f.a, m = f.k === 'diamond' ? 130 : Math.hypot(a[4], a[5]) / 2 + 4; return [[a[0] - m, a[0] + m, a[1] - m, a[1] + m], f]; }) };
 }
 
 /** Paint the square from (x0, z0), size metres wide and deep metres long, onto a canvas. fine: draw small things like parking lines. */
@@ -25,7 +25,8 @@ export function paint(cv, x0, z0, size, deep, fine) {
   const x = cv.getContext('2d'), k = cv.width / size, hit = ([[a, b, c, d]]) => a < x0 + size && b > x0 && c < z0 + deep && d > z0, get = n => boxes[n].filter(hit).map(b => b[1]);
   x.setTransform(1, 0, 0, 1, 0, 0); x.clearRect(0, 0, cv.width, cv.height); x.setTransform(k, 0, 0, cv.height / deep, -x0 * k, -z0 * cv.height / deep);
   const roads = get('roads'), of = (...n) => roads.filter(r => n.includes(r.k)), areas = get('areas');
-  for (const a of areas) { path(x, a.p, true); x.fillStyle = FILL[a.k]; x.fill(); if (fine) marks(x, a); }
+  for (const a of areas) { path(x, a.p, true); x.fillStyle = FILL[a.k]; x.fill(); if (a.k === 'track') lanes(x, a.p); }
+  for (const f of boxes.fields.filter(hit).map(b => b[1])) field(x, f);
   for (const r of of('stream')) { line(x, r.p, r.w + 1.6, 'rgba(96,84,58,.7)', null, 'round'); line(x, r.p, r.w, C.wet, null, 'round'); }
   for (const r of of('rail')) { line(x, r.p, 4.4, C.bed, null, 'round'); if (fine) { line(x, r.p, 2.5, '#4d3f33', [0.24, 0.34]); for (const d of [-0.72, 0.72]) line(x, side(r.p, d), 0.13, '#c9c4bd'); } else line(x, r.p, 1.6, '#574c42'); }
   for (const r of of('trail')) line(x, r.p, r.w, C.trail, null, 'round');
@@ -49,18 +50,27 @@ export function paint(cv, x0, z0, size, deep, fine) {
   x.setLineDash([]); for (const b of get('houses')) { path(x, b.p, true); for (const [w, a] of fine ? [[2.6, 0.10], [1.4, 0.14], [0.6, 0.2]] : [[1.6, 0.2]]) { x.lineWidth = w; x.strokeStyle = `rgba(38,34,26,${a})`; x.stroke(); } x.fillStyle = '#6b675f'; x.fill(); }
 }
 
-function marks(x, a) {
-  const p = a.p, len = i => Math.hypot(p[i + 1][0] - p[i][0], p[i + 1][1] - p[i][1]);
-  if (a.k === 'football' && p.length === 5) {                 // a line every five yards, and purple end zones
-    let o = p[0], u, v, L, B; const e0 = [p[1][0] - p[0][0], p[1][1] - p[0][1]], e1 = [p[2][0] - p[1][0], p[2][1] - p[1][1]], l0 = len(0), l1 = len(1);
-    if (l0 > l1) { u = e0.map(q => q / l0); v = e1.map(q => q / l1); L = l0; B = l1; } else { o = p[1]; u = e1.map(q => q / l1); v = e0.map(q => -q / l0); L = l1; B = l0; }
-    const at = (s, t) => [o[0] + u[0] * s + v[0] * t, o[1] + u[1] * s + v[1] * t], Y = 0.9144, s0 = (L - 120 * Y) / 2; x.setLineDash([]);
-    for (const s of [s0, s0 + 110 * Y]) { path(x, [at(s, 0.6), at(s + 10 * Y, 0.6), at(s + 10 * Y, B - 0.6), at(s, B - 0.6)], true); x.fillStyle = '#4a2480'; x.fill(); }
-    for (let i = 0; i < 10; i++) if (i % 2) { path(x, [at(s0 + (10 + i * 10) * Y, 0.6), at(s0 + (20 + i * 10) * Y, 0.6), at(s0 + (20 + i * 10) * Y, B - 0.6), at(s0 + (10 + i * 10) * Y, B - 0.6)], true); x.fillStyle = 'rgba(255,255,255,.05)'; x.fill(); }
-    for (let i = 0; i <= 20; i++) line(x, [at(s0 + (10 + i * 5) * Y, 0.6), at(s0 + (10 + i * 5) * Y, B - 0.6)], 0.16, C.line);
-    line(x, [at(s0, 0.6), at(s0 + 120 * Y, 0.6), at(s0 + 120 * Y, B - 0.6), at(s0, B - 0.6), at(s0, 0.6)], 0.3, C.line);
-  } else if (a.k === 'track') for (let i = 1; i < 6; i++) line(x, side([...p, p[1]], -i * 1.15), 0.07, C.line);
-  else if ((a.k === 'court' || a.k === 'pitch') && p.length === 5) { const m = p.slice(0, 4).reduce((s, q) => [s[0] + q[0] / 4, s[1] + q[1] / 4], [0, 0]), q = p.map(c => [m[0] + (c[0] - m[0]) * 0.93, m[1] + (c[1] - m[1]) * 0.93]), h = (i, j) => [(q[i][0] + q[j][0]) / 2, (q[i][1] + q[j][1]) / 2]; line(x, q, 0.12, C.line); len(0) > len(1) ? line(x, [h(0, 1), h(2, 3)], 0.12, C.line) : line(x, [h(1, 2), h(3, 0)], 0.12, C.line); }
+function lanes(x, p) { for (let i = 1; i < 7; i++) line(x, side([p[p.length - 2], ...p, p[1]], -i * 1.1).slice(1, -1), 0.07, C.line); }
+// The lines on a sports field. at(s, t): s metres along the field and t metres across it, from the middle.
+function field(x, { k, a }) {
+  if (k === 'diamond') return diamond(x, a);
+  const [cx, cz, ux, uz, L, B] = a, at = (s, t) => [cx + ux * s - uz * t, cz + uz * s + ux * t], rect = (s0, s1, t0, t1) => [at(s0, t0), at(s1, t0), at(s1, t1), at(s0, t1), at(s0, t0)], l = (...q) => line(x, q.map(c => at(...c)), 0.12, C.line), box = (...q) => line(x, rect(...q), 0.12, C.line), fill = (c, ...q) => { path(x, rect(...q), true); x.fillStyle = c; x.fill(); };
+  const arc = (s, t, r, from = 0, to = Math.PI * 2) => { const turn = Math.atan2(uz, ux), c = at(s, t); x.beginPath(); x.arc(c[0], c[1], r, turn + from, turn + to); x.lineWidth = 0.12; x.strokeStyle = C.line; x.setLineDash([]); x.stroke(); }, h = L / 2, w = B / 2;
+  if (k === 'stadium' || k === 'american_football') {        // a line every five yards. The stadium has purple end zones
+    const Y = 0.9144, s0 = -60 * Y, W2 = Math.min(w - 0.4, 24.4); if (k === 'stadium') { fill('#4a2480', s0, s0 + 10 * Y, -W2, W2); fill('#4a2480', -s0 - 10 * Y, -s0, -W2, W2); for (let i = 1; i < 10; i += 2) fill('rgba(255,255,255,.06)', s0 + (10 + i * 10) * Y, s0 + (20 + i * 10) * Y, -W2, W2); }
+    for (let i = 0; i <= 20; i++) l([s0 + (10 + i * 5) * Y, -W2], [s0 + (10 + i * 5) * Y, W2]); for (let i = 1; i < 100; i++) for (const t of [-W2 + 0.6, -3, 3, W2 - 0.6]) l([s0 + (10 + i) * Y, t - 0.3], [s0 + (10 + i) * Y, t + 0.3]); line(x, rect(s0, -s0, -W2, W2), 0.3, C.line);
+  } else if (k === 'soccer') { box(-h, h, -w, w); l([0, -w], [0, w]); arc(0, 0, Math.min(9.15, w * 0.3)); for (const e of [-1, 1]) { const b = Math.min(16.5, L * 0.16), g = Math.min(5.5, L * 0.055), bw = Math.min(20.15, w * 0.62), gw = Math.min(9.16, w * 0.3); box(...(e < 0 ? [-h, -h + b] : [h - b, h]), -bw, bw); box(...(e < 0 ? [-h, -h + g] : [h - g, h]), -gw, gw); } }
+  else if (k === 'field_hockey') { box(-h, h, -w, w); for (const s of [-h * 0.5, 0, h * 0.5]) l([s, -w], [s, w]); arc(-h, 0, 14.6, -Math.PI / 2, Math.PI / 2); arc(h, 0, 14.6, Math.PI / 2, Math.PI * 1.5); }
+  else if (k === 'tennis' || k === 'pickleball') { const c = k === 'tennis' ? [11.89, 5.49, 4.11, 6.4] : [6.7, 3.05, 3.05, 2.13], z = Math.min(1, h * 0.92 / c[0], w * 0.92 / c[1]), [a1, b1, b2, s1] = c.map(q => q * z); fill('#7d8152', -h - 1.5, h + 1.5, -w, w); fill('#574a78', -a1, a1, -b1, b1); box(-a1, a1, -b1, b1); box(-a1, a1, -b2, b2); box(-s1, s1, -b2, b2); l([-s1, 0], [s1, 0]); }
+  else if (k === 'basketball') { fill('#6d7f78', -h, h, -w, w); box(-h, h, -w, w); l([0, -w], [0, w]); arc(0, 0, 1.8); for (const e of [-1, 1]) { box(...(e < 0 ? [-h, -h + 5.8] : [h - 5.8, h]), -2.4, 2.4); arc(e * (h - 5.8), 0, 1.8); arc(e * (h - 1.2), 0, Math.min(6.7, w - 0.4), e < 0 ? -Math.PI / 2 : Math.PI / 2, e < 0 ? Math.PI / 2 : Math.PI * 1.5); } }
+  else box(-h * 0.9, h * 0.9, -w * 0.85, w * 0.85);
+}
+// Baseball and softball: a dirt infield, bases, a mound and two foul lines.
+function diamond(x, [hx, hz, ax, az, bx, bz, base, dirt, la, lb]) {
+  const at = (p, q) => [hx + ax * p + bx * q, hz + az * p + bz * q], disc = (c, r, f) => { x.beginPath(); x.arc(c[0], c[1], r, 0, 7); x.fillStyle = f; x.fill(); }, soil = '#b98f60', m = base * 0.471, a0 = Math.atan2(az, ax), a1 = Math.atan2(bz, bx); x.setLineDash([]);
+  if (dirt) { let d = a1 - a0; d = Math.atan2(Math.sin(d), Math.cos(d)); const c = at(m * 0.95, m * 0.95); x.save(); x.beginPath(); x.moveTo(hx, hz); x.arc(hx, hz, base * 2.4, a0 - Math.sign(d) * 0.05, a1 + Math.sign(d) * 0.05, d < 0); x.closePath(); x.clip(); disc(c, dirt, soil); x.restore(); if (base > 20) { path(x, [at(2.5, 2.5), at(base - 2, 2.5), at(base - 2, base - 2), at(2.5, base - 2)], true); x.fillStyle = '#4f7f3a'; x.fill(); } } else for (const c of [at(base, 0), at(base, base), at(0, base)]) disc(c, 4, soil);
+  disc([hx, hz], 4, soil); disc(at(m, m), base > 20 ? 2.7 : 2.4, soil); for (const [d, e, l] of [[1, 0, la], [0, 1, lb]]) line(x, [at(0, 0), at(d * l, e * l)], 0.13, C.line);
+  for (const c of [at(base, 0), at(base, base), at(0, base), at(0, 0)]) { path(x, [[c[0] - 0.24, c[1]], [c[0], c[1] - 0.24], [c[0] + 0.24, c[1]], [c[0], c[1] + 0.24]], true); x.fillStyle = '#fff'; x.fill(); }
 }
 
 export function canvas(w, h = w) { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; }

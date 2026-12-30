@@ -6,6 +6,11 @@ import { mergeGeometries } from './merge.js';
 import { noise3 } from './util.js';
 
 const paint = (g, c) => { const n = g.attributes.position.count, a = new Float32Array(n * 3), k = new THREE.Color(c); for (let i = 0; i < n; i++) k.toArray(a, i * 3); g.setAttribute('color', new THREE.BufferAttribute(a, 3)); g.deleteAttribute('uv'); if (!g.index) g.setIndex([...Array(n).keys()]); return g; };
+// A fountain: drops that rise and fall along simple arcs. size 1 is about two metres tall.
+export function spray(x, y, z, size) {
+  const n = Math.round(260 * Math.min(4, size)), a = new Float32Array(n * 3); for (let i = 0; i < n * 3; i++) a[i] = Math.random(); const d = new THREE.BufferGeometry(); d.setAttribute('position', new THREE.BufferAttribute(a, 3)); d.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 9);
+  const p = new THREE.Points(d, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { uTime: W.time, col: { value: new THREE.Color('#dff1f6') }, big: { value: size } }, vertexShader: 'uniform float uTime, big; varying float vA, vN; void main(){ float t=fract(uTime*.8/sqrt(big)+position.x), a=position.y*6.283, s=.6+position.z*.9; vec3 p=vec3(cos(a)*s*t*1.9,1.5/big+3.6*t-5.2*t*t,sin(a)*s*t*1.9)*big; p.y+=max(0.,big-1.)*t*1.6; vA=1.-t; vec4 v=modelViewMatrix*vec4(p,1.); vN=-v.z; gl_Position=projectionMatrix*v; gl_PointSize=min(34.*sqrt(big)/max(1.,-v.z),9.); }', fragmentShader: 'uniform vec3 col; varying float vA, vN; void main(){ float fade=.42*smoothstep(1.5,9.,vN); float d=length(gl_PointCoord-.5)*2.; if(d>1.) discard; gl_FragColor=vec4(col,(1.-d)*vA*fade); }' })); p.position.set(x, y, z); return p;
+}
 export function makeMarks() {
   const group = new THREE.Group(), parts = [];
   for (const m of W.marks) {
@@ -18,9 +23,7 @@ export function makeMarks() {
     } else if (m.k === 'fountain') {
       const ring = (r0, r1, h, at, c) => paint(new THREE.LatheGeometry([[r0, 0], [r1, 0], [r1, h], [r0, h], [r0, 0]].map(q => new THREE.Vector2(...q)), 48), c).translate(m.x, y + at, m.z); parts.push(ring(3.5, 4.1, 0.6, -0.1, '#b9b2a4'), ring(0.01, 3.6, 0.12, -0.1, '#7d8a8c'), ring(0.01, 0.35, 1.5, 0, '#a49c8d'), ring(0.2, 1.3, 0.16, 1.4, '#b9b2a4'));
       const water = new THREE.Mesh(new THREE.CircleGeometry(3.5, 40).rotateX(-Math.PI / 2), toon({ color: '#2f7285', transparent: true, opacity: 0.85 }, { shine: 0.9, relief: 'world', fColor: 'float rr=distance(vW.xz,vec2(' + m.x.toFixed(1) + ',' + m.z.toFixed(1) + ')); relief=vec3(cos(rr*9.-uTime*5.),0.,sin(rr*9.-uTime*5.))*.12;' })); water.position.set(m.x, y + 0.36, m.z); group.add(water);
-      // Drops rise and fall along simple arcs.
-      const n = 260, a = new Float32Array(n * 3); for (let i = 0; i < n * 3; i++) a[i] = Math.random(); const d = new THREE.BufferGeometry(); d.setAttribute('position', new THREE.BufferAttribute(a, 3)); d.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 9);
-      const spray = new THREE.Points(d, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { uTime: W.time, col: { value: new THREE.Color('#dff1f6') } }, vertexShader: 'uniform float uTime; varying float vA; void main(){ float t=fract(uTime*.8+position.x), a=position.y*6.283, s=.6+position.z*.9; vec3 p=vec3(cos(a)*s*t*1.9,1.5+3.6*t-5.2*t*t,sin(a)*s*t*1.9); vA=1.-t; vec4 v=modelViewMatrix*vec4(p,1.); gl_Position=projectionMatrix*v; gl_PointSize=min(34./max(1.,-v.z),9.); }', fragmentShader: 'uniform vec3 col; varying float vA; void main(){ float d=length(gl_PointCoord-.5)*2.; if(d>1.) discard; gl_FragColor=vec4(col,(1.-d)*vA*.8); }' })); spray.position.set(m.x, y, m.z); group.add(spray);
+      group.add(spray(m.x, y, m.z, 1));
     } else {
       parts.push(paint(new THREE.CylinderGeometry(0.42, 0.52, 0.18, 6), '#a7a196').translate(m.x, y + 0.05, m.z), paint(new THREE.CylinderGeometry(0.24, 0.34, 1.15, 6), '#8d9398').translate(m.x, y + 0.7, m.z), paint(new THREE.CylinderGeometry(0.30, 0.26, 0.14, 6), '#cbb677').translate(m.x, y + 1.33, m.z), paint(new THREE.OctahedronGeometry(0.2), '#6b35b0').translate(m.x, y + 1.62, m.z));
     }
