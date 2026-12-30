@@ -1,0 +1,58 @@
+# Building out campus
+
+Version 0.0.1 has the whole campus as land, streets and empty shells. From here, one section at a time gets finished. Each finished section raises the middle number: the Quad is 0.1.0, the Lake Area is 0.2.0, and so on.
+
+Section names follow [JMU's campus map](https://map.jmu.edu) where it has them.
+
+## What finishing a section means
+
+1. **Outsides.** Check each building's floors, walls and roof against photos, and fix them in `tools/places.py`. Then add what makes it recognizable: porches, columns, towers, entrances.
+2. **Grounds.** Lamps, benches, steps, walls, bike racks, flower beds, and trees where they really stand.
+3. **Insides.** Doors open on the main buildings, starting with the entrance floor.
+4. **Life.** People, animals and sounds that suit the place.
+5. **Something to do.** One main quest and a few small finds.
+6. **Checks.** Playable by keyboard, touch and controller. Every find has a text description. Runs smoothly on a phone.
+
+## Sections, in order
+
+| Version | Section | Buildings | Build first | Idea for something to do |
+| --- | --- | --- | --- | --- |
+| 0.1.0 | **The Quad** | 26 | Wilson Hall's columns and tower, the Quad Tunnel, Kissing Rock | The first quest: open the way into the tunnels under the Quad |
+| 0.2.0 | **The Lake Area** | 22 | Newman Lake's bank and paths, Greek Row, Hartman Hall's real shape | Swimming, fishing, and geese that hold a grudge |
+| 0.3.0 | **Bridgeforth Stadium** | 6 | Seats, press box, scoreboard, Godwin Hall | An arena for the first big fight |
+| 0.4.0 | **Warner Commons** | 10 | D-Hall, the Union, the train tracks | A market hub: food that restores hearts, and side quests |
+| 0.5.0 | **The Village** | 11 | One Village hall inside and out, then reuse it for the matching ones | Hide and seek across the look-alike halls |
+| 0.6.0 | **Hillside** | 3 | The slope, stairs and rain garden | A glider course down the hill |
+| 0.7.0 | **Convocation and UREC** | 4 | Duke Dog Alley's murals, UREC, the turf fields | Climbing practice, and a second glider course |
+| 0.8.0 | **East Campus** | 7 | King Hall, the EnGeo building, Rose Library | Puzzle rooms run on code, circuits and light |
+| 0.9.0 | **Skyline** | 6 | E-Hall, the Atlantic Union Bank Center, Spirit Rock | Paint Spirit Rock and keep your design |
+| 0.10.0 | **The Arboretum** | 1 | Real trail woods, the pond, wildflowers | Bow and arrow targets, plant and bird spotting |
+| 0.11.0 | **Grace Street** | 15 | Forbes Center, Hotel Madison, the Student Success Center | A theater quest at Forbes |
+| 0.12.0 | **West Campus** | 10 | Memorial Hall, Veterans Memorial Park | Home run contest |
+| 0.13.0 | **University Park** | 0 | Fields, courts, trails, the disc golf course | Disc golf with a bow |
+| 1.0.0 | **The full game** | | A story that ties the sections together | |
+
+Quests and ideas are suggestions. Swap them freely.
+
+## Small steps before 0.1.0
+
+- **0.0.2: Movement.** Stamina for running, climbing and gliding. Climbing walls and trees. Swimming.
+- **0.0.3: The bow.** Bring over aiming, locking on and arrows from Hunt the Wumpus 3D.
+- **0.0.4: Finding your way without sight.** Follow a path automatically to any place, with sound cues for paths, walls and doors.
+- **0.0.5: Saving.** Keep Bowers's place, the time and what he has found.
+
+## Guesses to check
+
+These came from my reading of the map, not from a survey. Someone who walks campus every day will spot what's wrong.
+
+- [ ] **Number of floors and materials** for every JMU building. OpenStreetMap lists floors for only a few.
+- [ ] **Hartman Hall.** Its outline is drawn by eye and may overlap other parts of the College of Business Learning Complex, which is also missing from the map data.
+- [ ] **Front doors.** The game puts each one on the wall nearest a path. Some will be on the wrong side.
+- [ ] **Trees.** Only woods are mapped. The rest are scattered by rule. JMU has a [tree inventory](https://www.jmu.edu/facmgt/gis/maps-data.shtml) that could place them properly.
+- [ ] **Forbes Center** is one block here. It is really several buildings with different heights.
+
+## Things to know before building more
+
+- **Statues, logos and the Duke Dog.** The game has plain marker stones at those spots. Check JMU's rules for its name, logos and mascot before adding any likeness, above all if the game will be shared widely.
+- **Speed.** A view draws up to 1.5 million triangles on a computer and 0.8 million on a phone. Insides should load only when a door opens.
+- **Fixing the map helps everyone.** Corrections made on [OpenStreetMap](https://www.openstreetmap.org/) reach the game the next time the source data is refreshed.

@@ -1,6 +1,108 @@
-# Project Readme file
-List your team members here and summarize your project.
+# Zelduke
 
-[Dev url](https://chaoaj.github.io/team0x-chao-fa26/index-dev.html)
+An open-world adventure across a life-size James Madison University campus, made with [Three.js](https://threejs.org/) r188. You play Bowers, the ranger from [Hunt the Wumpus 3D](https://github.com/chaoaj/hunt-the-wumpus-2d).
 
-[Production url](https://chaoaj.github.io/team0x-chao-fa26/)
+**Version 0.0.1.** This version is for wandering: real land, real streets, and an empty shell for every building.
+
+- **Play it:** <https://chaoaj.github.io/zelduke/> (once GitHub Pages is on for this repo)
+- **What comes next:** [PLAN.md](PLAN.md) builds campus out one section at a time
+- **What changed:** [release notes](release-notes.html), or the list at the bottom of this page
+
+This is a fan project, not an official JMU game.
+
+## Running it
+
+Browsers block JavaScript modules on pages opened straight from disk, so serve the folder:
+
+```sh
+python3 -m http.server 8000
+```
+
+Then open <http://localhost:8000/>. There is nothing to build or install, and nothing loads from another site.
+
+To try it on a phone, open `http://YOUR-COMPUTER-IP:8000/` while both are on the same Wi-Fi.
+
+## Controls
+
+| Action | Keyboard and mouse | Controller | Touch |
+| --- | --- | --- | --- |
+| Walk | W, A, S, D | Left stick | Drag on the left side |
+| Look | Mouse or arrow keys | Right stick | Drag anywhere else |
+| Run | Hold Shift | Hold B | Push past the ring |
+| Jump, then glide | Space, then hold it in the air | A | Jump, then hold it |
+| Read a sign | E or Enter | X | Read |
+| Map and travel | M | Y | Tap the small map |
+| Say where I am | R | D-pad right | |
+| Turn the view the way Bowers faces | C | LB | |
+| Time of day, sound | T, V | D-pad down | Options |
+| Pause | P or Esc | Start | Pause button |
+
+Every window closes with its × button, Esc, or a click outside it.
+
+## Accessibility
+
+The game aims for WCAG 2.1 AA and Section 508.
+
+- Text contrast is at least 4.5 to 1. Buttons are at least 44 pixels tall.
+- Everything works from the keyboard alone, and focus is always visible.
+- Section changes, arrivals and "where am I" are announced to screen readers. The list of places does everything the picture map does.
+- **Less motion** in Options calms the wind and the camera. It turns on by itself if your device asks for reduced motion.
+
+The 3D view is still mostly visual. Finding your way through it without sight is on the plan.
+
+## How it fits together
+
+| File | What it does |
+| --- | --- |
+| `js/main.js` | Starts everything, runs each frame, and handles the menus |
+| `js/world.js` | Ground heights, walls, roofs, bridges, tunnels, and "where am I" |
+| `js/land.js` | Draws the ground, water, far hills, bridges and tunnels |
+| `js/ground.js` | Paints streets, paths, parking and fields onto the ground |
+| `js/buildings.js` | Turns outlines into walls, windows, roofs, doors and signs |
+| `js/plants.js` | Trees and grass |
+| `js/marks.js` | Landmarks |
+| `js/player.js` | How Bowers moves, and the camera |
+| `js/map.js` | The small map, the big map and the list of places |
+| `js/sky.js`, `js/post.js` | Time of day, and the finishing touches on the picture |
+| `js/input.js`, `js/touch.js`, `js/pad.js` | Keyboard and mouse, touch, controllers |
+| `js/version.js` | The version number |
+| `ranger/` | Bowers, copied unchanged from Hunt the Wumpus 3D |
+| `data/` | The finished world, written by `tools/build_world.py` |
+
+## Changing campus
+
+`tools/places.py` lists every JMU building with its number of floors, wall style and roof style, plus the landmarks. To change one, edit it there and run:
+
+```sh
+pip install numpy scipy shapely mapbox_earcut pillow
+python3 tools/build_world.py
+```
+
+It takes about ten seconds and rewrites `data/`. The heights, walls and roofs are first guesses, so corrections are welcome.
+
+One unit is one metre. x runs east, z runs south, y is up. (0, 0) is beside Interstate 81 at 38.43425 N, 78.8685 W, and y = 0 is 380 metres above sea level.
+
+To test in the browser's console, try `zelduke.go('Rose Library')` or `zelduke.hour(22)`.
+
+## Versions
+
+1. Change `VERSION` in `js/version.js`.
+2. Add what changed to the top of `release-notes.html`, and to the list below.
+3. Commit, then tag it: `git tag v0.0.2 && git push --tags`.
+
+| Number | When it goes up |
+| --- | --- |
+| 0.0.**x** | Fixes, or details added to a section |
+| 0.**x**.0 | A section of campus is finished |
+| **1**.0.0 | The first full game |
+
+## Credits
+
+- **Streets, paths, building outlines and water:** © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), under the [Open Database License](https://opendatacommons.org/licenses/odbl/). The files in `data/` and `tools/source/osm.json.gz` stay under that license.
+- **Ground heights:** U.S. Geological Survey 3D Elevation Program, through [Terrain Tiles](https://registry.opendata.aws/terrain-tiles/).
+- **Building names, landmarks and section names:** [JMU's campus map](https://map.jmu.edu). None of its artwork is used.
+- **Three.js:** MIT license, in `lib/`. **Fonts:** Atkinson Hyperlegible and Marcellus, under the SIL Open Font License, in `fonts/`.
+
+## Release history
+
+- **0.0.1** (December 29, 2026): The first version. A life-size campus to wander, with Bowers, 1,874 building shells, a map with travel, and day and night.

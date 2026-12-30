@@ -1,7 +1,67 @@
-html, body {
-  margin: 0;
-  padding: 0;
-}
-canvas {
-  display: block;
-}
+/* JMU purple and gold. Every text pair here meets WCAG AA contrast (4.5:1 or better); borders of controls meet 3:1. */
+@font-face { font-family: "Atkinson Hyperlegible"; src: url(fonts/atkinson-hyperlegible-latin-400-normal.woff2) format("woff2"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "Atkinson Hyperlegible"; src: url(fonts/atkinson-hyperlegible-latin-700-normal.woff2) format("woff2"); font-weight: 700; font-display: swap; }
+@font-face { font-family: "Marcellus"; src: url(fonts/marcellus-latin-400-normal.woff2) format("woff2"); font-display: swap; }
+:root { --bg: #1a0a2e; --panel: #241040; --field: #321a56; --ink: #f7f2e8; --soft: #d9cce8; --rim: #a68cc9; --gold: #f0d48a; --glass: rgb(26 10 46 / .84); }
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html, body { height: 100%; margin: 0; background: var(--bg); color: var(--ink); font: 400 17px/1.5 "Atkinson Hyperlegible", system-ui, sans-serif; overflow: hidden; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+#view { position: fixed; inset: 0; width: 100%; height: 100%; display: block; outline: none; }
+#view:focus-visible { box-shadow: inset 0 0 0 3px var(--gold); }
+h1, h2, h3, p, ul { margin: 0; }
+kbd { display: inline-block; min-width: 1.6em; padding: 0 .4em; border: 1px solid var(--rim); border-bottom-width: 3px; border-radius: 5px; background: var(--field); color: var(--ink); font: inherit; font-size: .88em; text-align: center; }
+
+/* ---------- in play ---------- */
+#hud { position: fixed; inset: 0; pointer-events: none; }
+.here { position: absolute; left: 24px; bottom: 24px; max-width: min(340px, 34vw); padding: 10px 18px 12px; background: var(--glass); border-radius: 8px; border-left: 4px solid var(--gold); }
+.here h2 { font: 400 27px/1.15 "Marcellus", serif; color: var(--gold); } .here p { line-height: 1.35; margin-top: 2px; } .here p:empty { display: none; }
+.goal { position: absolute; left: 50%; top: 20px; transform: translateX(-50%); display: flex; align-items: center; gap: 10px; padding: 6px 18px 6px 12px; background: var(--glass); border: 2px solid var(--gold); border-radius: 8px; font-weight: 700; } .goal svg { flex: none; width: 28px; height: 28px; fill: var(--gold); }
+.mini { position: absolute; right: 24px; bottom: 24px; display: grid; justify-items: center; gap: 4px; }
+.mini canvas { width: 200px; height: 200px; border-radius: 50%; border: 3px solid var(--gold); background: var(--glass); }
+.keys { padding: 1px 8px; background: var(--glass); border-radius: 6px; font-size: 15px; }
+#say { position: absolute; left: 50%; bottom: 92px; transform: translateX(-50%); width: max-content; max-width: min(600px, 100vw - 2 * min(340px, 34vw) - 70px); padding: 10px 20px; background: var(--glass); border-radius: 8px; font-size: 20px; line-height: 1.4; text-align: center; opacity: 0; transition: opacity .3s; text-wrap: balance; }
+#say.on { opacity: 1; }
+.hint { position: absolute; left: 50%; bottom: 28px; transform: translateX(-50%); padding: 5px 14px; background: var(--glass); border-radius: 6px; font-size: 17px; white-space: nowrap; } .hint:empty { display: none; }
+#card { position: fixed; left: 0; right: 0; top: 16%; text-align: center; font: 400 clamp(38px, 6vw, 68px)/1.1 "Marcellus", serif; color: #fff; text-shadow: 0 2px 3px #000d, 0 0 26px #000c, 0 0 5px #000a; opacity: 0; pointer-events: none; padding: 0 16px; }
+#card.on { animation: card 3.4s ease-in-out; } @keyframes card { 0%, 100% { opacity: 0; } 18%, 72% { opacity: 1; } }
+
+/* ---------- menus ---------- */
+.screen { position: fixed; inset: 0; display: grid; align-items: end; padding: 24px 24px 6vh 6vw; background: linear-gradient(80deg, rgb(26 10 46 / .95), rgb(26 10 46 / .86) 50%, transparent 78%); overflow: auto; }
+.titlebox { max-width: 620px; } h1 { font: 400 clamp(64px, 11vw, 136px)/.95 "Marcellus", serif; letter-spacing: -.01em; margin: 0 0 16px -.04em; color: var(--gold); }
+.lead { font-size: 21px; max-width: 30em; } .small, .credit, .version { font-size: 16px; color: var(--soft); } .small { margin-top: 20px; } .credit { margin-top: 6px; max-width: 36em; } .version { font-weight: 700; margin-top: 4px; } .version a { display: inline-block; padding: 4px 0; margin-left: 14px; } #loading { min-height: 1.5em; margin: 14px 0 6px; color: var(--gold); }
+a { color: var(--gold); } .row { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; } .col { display: grid; gap: 10px; }
+button { font: inherit; font-weight: 700; min-height: 46px; padding: 8px 20px; color: var(--ink); background: var(--field); border: 2px solid var(--rim); border-radius: 8px; cursor: pointer; } button:hover { background: #47297a; }
+button.big { background: var(--gold); color: #1a0a2e; border-color: var(--gold); } button.big:hover { background: #ffe7ab; } button:disabled { background: #46375c; border-color: #8f7cab; color: #e4daef; cursor: default; }
+:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
+dialog { width: min(460px, 94vw); max-height: 92vh; max-height: 92dvh; overflow: auto; padding: 26px 30px 30px; color: var(--ink); background: var(--panel); border: 2px solid var(--rim); border-radius: 12px; } dialog::backdrop { background: rgb(10 4 20 / .62); }
+dialog h2 { font: 400 36px/1.15 "Marcellus", serif; color: var(--gold); margin: 0 52px 14px 0; } dialog h2:focus { outline: none; } dialog h3 { font-size: 19px; margin: 18px 0 6px; } dialog p { margin: 0 0 12px; max-width: 66ch; } dialog.wide { width: min(1160px, 96vw); } dialog > button.big { margin-top: 18px; }
+#help { width: min(760px, 94vw); }
+.x { position: sticky; float: right; top: 0; z-index: 2; width: 46px; padding: 0; margin: -8px -12px 0 8px; } .x::before { content: "×"; font-size: 30px; line-height: 1; }
+table { border-collapse: collapse; width: 100%; } th, td { text-align: left; padding: 6px 10px 6px 0; border-bottom: 1px solid #573a80; font-weight: 400; vertical-align: top; } thead th { color: var(--soft); }
+.opts { display: grid; grid-template-columns: 1fr auto; gap: 14px 24px; align-items: center; } select, input[type=range] { font: inherit; min-height: 44px; width: 170px; } select, input[type=search] { font: inherit; padding: 4px 10px; min-height: 44px; color: var(--ink); background: var(--field); border: 2px solid var(--rim); border-radius: 6px; } input { accent-color: var(--gold); } input[type=checkbox] { width: 28px; height: 28px; justify-self: end; margin: 8px 0; }
+.mapwrap { display: grid; grid-template-columns: minmax(0, 1.7fr) minmax(270px, 1fr); gap: 24px; } .mapbox { position: relative; } #bigmap { display: block; width: 100%; height: min(70vh, 700px); border-radius: 10px; border: 2px solid var(--rim); touch-action: none; cursor: grab; }
+.zoom { position: absolute; left: 12px; bottom: 12px; display: flex; gap: 8px; } .zoom button { min-width: 46px; padding: 4px 14px; font-size: 19px; }
+.side { max-height: min(70vh, 700px); overflow: auto; padding: 4px; } .side h3 { margin-top: 0; } #find { width: 100%; margin: 4px 0 6px; } #found { min-height: 1.5em; margin: 0; color: var(--soft); }
+details { border-bottom: 1px solid #573a80; } summary { min-height: 44px; padding: 9px 4px; font-weight: 700; cursor: pointer; } .about { color: var(--soft); padding: 0 4px; } #places ul { list-style: none; padding: 0 0 12px; display: grid; gap: 6px; } #places li button { width: 100%; text-align: left; min-height: 44px; font-weight: 400; padding: 6px 14px; }
+@media (max-width: 900px) { .mapwrap { grid-template-columns: 1fr; gap: 14px; } #bigmap { height: 46vh; } .side { max-height: none; overflow: visible; } dialog { padding: 20px 18px 24px; } .mini canvas { width: 150px; height: 150px; } }
+@media (max-width: 900px) { .screen { background: linear-gradient(to top, rgb(26 10 46 / .95), rgb(26 10 46 / .88) 68%, rgb(26 10 46 / .25)); } }
+@media (max-width: 900px) and (orientation: landscape) { .screen { background: linear-gradient(90deg, rgb(26 10 46 / .95), rgb(26 10 46 / .88) 76%, rgb(26 10 46 / .3)); } }
+@media (prefers-reduced-motion: reduce) { #say { transition: none; } #card.on { animation-timing-function: step-end; } }
+@media (forced-colors: active) { .here, #say, .hint, .keys, .goal { border: 1px solid CanvasText; background: Canvas; } }
+
+/* ---------- touch ---------- */
+.ontouch, #touch, #stick { display: none; } .touch .ontouch { display: block; } .touch .keys { display: none; } .touch #touch { display: block; position: absolute; inset: 0; pointer-events: auto; touch-action: none; }
+.touch #hud, .touch #view { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; } .touch #hud button { pointer-events: auto; touch-action: none; }
+#hud { --l: max(12px, env(safe-area-inset-left)); --r: max(12px, env(safe-area-inset-right)); --t: max(10px, env(safe-area-inset-top)); --b: max(14px, env(safe-area-inset-bottom)); }
+.touch #stick { display: block; position: absolute; left: 0; top: 0; width: 0; height: 0; transform: translate(calc(var(--l) + 76px), calc(100dvh - var(--b) - 80px)); opacity: .7; }
+#stick::before { content: ""; position: absolute; width: 112px; height: 112px; margin: -56px; border-radius: 50%; border: 3px solid var(--ink); background: rgb(26 10 46 / .45); box-shadow: 0 0 0 2px #000a; } #nub { position: absolute; width: 50px; height: 50px; margin: -25px; border-radius: 50%; background: var(--ink); border: 3px solid var(--bg); } #stick.on { opacity: 1; } #stick.run::before { border-style: dashed; border-color: var(--gold); } #stick.run #nub { background: var(--gold); }
+.round { padding: 0; border-radius: 50%; background: rgb(26 10 46 / .78); border: 2px solid var(--ink); } .round svg { display: block; margin: 0 auto; width: 28px; height: 28px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; } .round span { display: block; font-size: 14px; line-height: 1.1; } .round.down { background: var(--gold); color: #1a0a2e; border-color: var(--gold); }
+.touch .pad { position: absolute; right: var(--r); bottom: var(--b); width: 180px; height: 170px; } .pad .round { position: absolute; } #jumpbtn { width: 94px; height: 94px; right: 0; bottom: 0; border: 3px solid var(--gold); } #readbtn { width: 74px; height: 74px; right: 98px; bottom: 60px; }
+.touch #pausebtn { position: absolute; right: var(--r); top: var(--t); width: 48px; height: 48px; }
+.touch .mini { right: calc(var(--r) + 58px); top: var(--t); bottom: auto; } .touch .mini canvas { width: 104px; height: 104px; border-width: 2px; } .touch #mapbtn { position: absolute; inset: 0; min-height: 0; padding: 0; border: 0; border-radius: 50%; background: none; }
+.touch .here { left: var(--l); top: var(--t); bottom: auto; max-width: calc(100vw - var(--l) - var(--r) - 178px); padding: 6px 12px 8px; font-size: 15px; } .touch .here h2 { font-size: 21px; } .touch .goal { top: calc(var(--t) + 116px); width: max-content; max-width: 92vw; font-size: 15px; } .touch .hint { display: none; } .touch #say { bottom: calc(var(--b) + 186px); max-width: 90vw; font-size: 17px; } #card { padding-top: 40px; }
+@media (max-height: 520px) and (orientation: landscape) { .touch .goal { top: var(--t); left: 42%; } .touch #say { bottom: 14px; max-width: 44vw; } .screen { padding-top: 14px; padding-bottom: 14px; } h1 { font-size: 54px; margin-bottom: 4px; } .lead { font-size: 17px; } .small { margin-top: 8px; } #bigmap { height: 60vh; } }
+
+/* ---------- release notes ---------- */
+.page, .page body { height: auto; overflow: visible; } .notes { max-width: 46rem; margin: 0 auto; padding: 28px 20px 56px; font-size: 18px; } .notes h1 { font-size: clamp(44px, 9vw, 72px); margin: 20px 0 10px; } .notes h2 { font: 700 26px/1.25 "Atkinson Hyperlegible", system-ui, sans-serif; margin: 36px 0 4px; padding-top: 20px; border-top: 2px solid #573a80; } .notes h3 { margin: 22px 0 4px; } .notes time { color: var(--soft); } .notes ul { margin: 8px 0 0; padding-left: 1.3em; } .notes li { margin: 6px 0; } .notes a { display: inline-block; padding: 4px 0; }

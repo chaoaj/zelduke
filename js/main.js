@@ -1,0 +1,155 @@
+// Zelduke. This file starts everything and runs the frame loop.
+import * as THREE from 'three';
+import { G } from './materials.js';
+import { VERSION } from './version.js';
+import { W, loadWorld, heightAt, floorAt, kindAt, KIND, sectionAt, streetAt, gap, compass, feet } from './world.js';
+import { Ground, makeMaps, makeBeyond, makeWater, makeSpans } from './land.js';
+import { makeBuildings } from './buildings.js';
+import { makeTrees, makeGrass, sortTrees } from './plants.js';
+import { makeMarks } from './marks.js';
+import { makeSky } from './sky.js';
+import { makePost } from './post.js';
+import { makeTextures } from '../ranger/textures.js';
+import { Ranger } from '../ranger/ranger.js';
+import { Input } from './input.js';
+import { Player, widen } from './player.js';
+import { Touch, PHONE } from './touch.js';
+import { Pad } from './pad.js';
+import { Atlas } from './map.js';
+import { Sound } from './audio.js';
+import { clamp, lerp } from './util.js';
+
+const $ = id => document.getElementById(id), canvas = $('view');
+$('version').textContent = `Version ${VERSION}`;
+
+// ---------- OPTIONS ----------
+const SAVE = 'zelduke', options = { quality: 'auto', sens: 1, vol: 0.7, music: true, invert: false, calm: matchMedia('(prefers-reduced-motion: reduce)').matches, clock: true, hour: 16.6 };
+try { Object.assign(options, JSON.parse(localStorage.getItem(SAVE) || '{}')); } catch { /* private browsing */ }
+const TIERS = {
+  low: { grass: 0.2, msaa: 0, ratio: 0.7, shadow: 1024, contact: false }, medium: { grass: 0.45, msaa: 2, ratio: 1, shadow: 2048, every: 2 },
+  phone: { grass: 0.3, msaa: 2, ratio: 1.4, shadow: 1024, contact: false, every: 2 }, high: { grass: 0.8, msaa: 4, ratio: 1.25, shadow: 2048, every: 2 },
+};
+const tier = () => TIERS[options.quality] || (PHONE ? TIERS.phone : TIERS.high);
+
+// ---------- SET THE STAGE ----------
+let renderer;
+try { renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance', stencil: false }); }
+catch (e) { $('loading').textContent = 'This browser could not start WebGL 2. Try updating it, or turn on hardware acceleration.'; throw e; }
+renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap; renderer.shadowMap.autoUpdate = false; renderer.info.autoReset = false;
+const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(58, 1, 0.2, 7500), breathe = () => new Promise(r => setTimeout(r, 0));
+const input = new Input(canvas), player = new Player(camera), sound = new Sound(), touch = new Touch(input), pad = new Pad(input, touch, { lost: () => { if (state === 'play') { openDialog('pause'); $('live').textContent = 'The controller was unplugged. The game is paused.'; } } });
+let ground, grass, sky, post, hero, atlas, state = 'title', hour = +options.hour, hourTo = null, section = null, prompt = null, sayT = 0, bumpT = 0, titleT = 0, paused = false, frameNo = 0;
+W.time = G.uTime;
+
+async function build() {
+  const step = async (t, f) => { $('loading').textContent = t; await breathe(); await f(); };
+  await step('Unrolling the map…', loadWorld);
+  W.halls = W.buildings.filter(b => b.s); W.named = W.roads.filter(r => r.n && ['street', 'freeway'].includes(r.k));
+  for (const m of W.marks) m.s = sectionAt(m.x, m.z) || 'The Quad';
+  for (const s of W.sections) { const h = W.halls.filter(b => b.s === s.n), q = h.length ? h.map(b => [b.x, b.z]) : s.g.map(g => [g[0], g[1]]); if (q.length) s.mid = [q.reduce((a, b) => a + b[0], 0) / q.length, q.reduce((a, b) => a + b[1], 0) / q.length]; }
+  try { await document.fonts.load('700 40px "Atkinson Hyperlegible"'); await document.fonts.load('40px "Marcellus"'); } catch { /* fall back to system fonts */ }
+  await step('Weathering the stone…', () => makeTextures(renderer, PHONE || options.quality === 'low' ? 512 : 1024));
+  await step('Raising the hills…', () => { makeMaps(); ground = new Ground(scene, PHONE ? { sharp: 512, keep: 8, detail: 0.6, aniso: 4 } : {}); scene.add(makeBeyond(), makeWater(), makeSpans()); });
+  await step('Laying the bluestone…', () => scene.add(makeBuildings(), makeMarks()));
+  await step('Planting the trees…', () => { scene.add(makeTrees(PHONE)); grass = makeGrass(); scene.add(grass); });
+  await step('Waking Bowers…', () => {
+    sky = makeSky(scene); post = makePost(renderer); hero = new Ranger(scene, { ground: (x, z) => floorAt(x, player.pos.y + 0.3, z) }); atlas = new Atlas(ground.sheet, player, { pick: () => openDialog('place') });
+    hero.stepSound = run => sound.step(run, player.below ? 'tunnel' : player.wet > 0.05 ? 'water' : [KIND.rough, KIND.lawn, KIND.wood, KIND.turf].includes(kindAt(player.pos.x, player.pos.z)) && player.pos.y - heightAt(player.pos.x, player.pos.z) < 0.2 ? 'grass' : 'stone');
+    player.onJump = () => sound.jump(); player.onGlide = on => sound.sail(on); player.onLand = v => { sound.land(v); if (v > 12) player.shake = clamp(v / 40); };
+    home(); applyOptions();
+  });
+}
+// Stand on the Quad, looking at Wilson Hall.
+function home() { const w = W.halls.find(b => b.n === 'Wilson Hall'), x = -500, z = -505; put(x, z, Math.atan2(w.x - x, w.z - z)); }
+function put(x, z, yaw) { player.reset(x, z, yaw, heightAt(x, z)); hero.fresh = true; section = null; for (let i = 0; i < 5; i++) ground.update(x, z, true); player.follow(1); sortTrees(camera, true); }
+
+// ---------- GRAPHICS ----------
+let scaleNow = 1, grassNow = 1, frameMs = 16, tuned = 0;
+function applyQuality() {
+  const t = tier(), ratio = Math.min(devicePixelRatio || 1, t.ratio) * scaleNow, w = Math.max(320, Math.round(innerWidth * ratio)), h = Math.max(200, Math.round(innerHeight * ratio));
+  renderer.setSize(w, h, false); post.setSize(w, h, t.msaa, t.contact !== false && scaleNow > 0.7); camera.aspect = innerWidth / innerHeight; camera.fov = widen(player.fov, camera.aspect); camera.updateProjectionMatrix(); grass.userData.set(t.grass * grassNow);
+  if (sky.sun.shadow.mapSize.x !== t.shadow) { sky.sun.shadow.mapSize.set(t.shadow, t.shadow); sky.sun.shadow.map?.dispose(); sky.sun.shadow.map = null; }
+}
+// Automatic graphics: if frames are slow, draw fewer pixels, then less grass. Climb back when there is room.
+function tune(ms, dt) {
+  frameMs = lerp(frameMs, Math.min(ms, 100), 0.05); tuned += dt; if (options.quality !== 'auto' || tuned < 1.6 || document.hidden) return;
+  if (frameMs > 21 && (scaleNow > 0.5 || grassNow > 0.3)) { if (scaleNow > 0.72) scaleNow -= 0.1; else if (grassNow > 0.3) grassNow -= 0.3; else scaleNow -= 0.08; } else if (frameMs < 17.2 && scaleNow < 1 && tuned > 12) scaleNow = Math.min(1, scaleNow + 0.06); else return; tuned = 0; applyQuality();
+}
+function applyOptions() { player.sensitivity = +options.sens; player.invert = options.invert; player.calm = pad.quiet = options.calm; sound.music = options.music; sound.setVolume(+options.vol); G.uWind.value = options.calm ? 0.3 : 1; try { localStorage.setItem(SAVE, JSON.stringify(options)); } catch { /* private browsing */ } if (post) { scaleNow = grassNow = 1; applyQuality(); } }
+
+// ---------- WORDS ----------
+function say(text, seconds = 5) { $('say').textContent = text; $('say').classList.add('on'); sayT = seconds; $('live').textContent = ''; setTimeout(() => { $('live').textContent = text; }, 40); }
+function card(t) { const c = $('card'); c.textContent = t; c.classList.remove('on'); void c.offsetWidth; c.classList.add('on'); }
+const hallNear = far => { let best = null, bd = far; for (const b of W.halls) { const d = gap(b, player.pos.x, player.pos.z); if (d < bd) { bd = d; best = b; } } return best; };
+function whereAmI() {
+  const p = player.pos, b = hallNear(150), s = streetAt(p.x, p.z), out = [`You are ${player.below ? `in the ${player.below.n} tunnel, under Interstate 81` : section ? (section === 'The Quad' ? 'on the Quad' : `in ${section.replace(/^The /, 'the ')}`) : 'in Harrisonburg, off campus'}${s && !player.below ? `, near ${s}` : ''}.`];
+  if (b) out.push(`${b.n} is ${feet(gap(b, p.x, p.z))} ${compass(clamp(p.x, b.x0, b.x1) - p.x || b.x - p.x, clamp(p.z, b.z0, b.z1) - p.z || b.z - p.z)}.`); if (atlas.goal) out.push(`${atlas.goal.n} is ${feet(Math.hypot(atlas.goal.x - p.x, atlas.goal.z - p.z))} ${compass(atlas.goal.x - p.x, atlas.goal.z - p.z)}.`);
+  out.push(`You are facing ${compass(Math.sin(player.yaw), Math.cos(player.yaw))}.`); return out.join(' ');
+}
+let hudT = 0;
+function hud(dt) {
+  if (sayT > 0 && (sayT -= dt) <= 0) $('say').classList.remove('on'); atlas.drawMini(dt); if ((hudT -= dt) > 0) return; hudT = 0.2; const p = player.pos, s = sectionAt(p.x, p.z);
+  if (s !== section || hudT === undefined) { const first = section === null; section = s; $('section').textContent = s || 'Harrisonburg'; if (s) { card(s); if (!first) $('live').textContent = `You have entered ${s.replace(/^The /, 'the ')}.`; } }
+  const b = hallNear(45), st = streetAt(p.x, p.z); $('near').textContent = player.below ? player.below.n : b ? b.n : st || '';
+  // Is there a sign to read?
+  prompt = null; let bd = 4.5; for (const h of W.halls) if (h.sign) { const d = Math.min(Math.hypot(h.sign[0] - p.x, h.sign[1] - p.z), h.d ? Math.hypot(h.d[0] - p.x, h.d[1] - p.z) : 99); if (d < bd) { bd = d; prompt = { n: h.n, t: `${W.sections.find(q => q.n === h.s).t} The doors of ${h.n} don't open yet. Its inside will be built with the rest of ${h.s.replace(/^The /, 'the ')}.` }; } }
+  for (const m of W.marks) { const d = Math.hypot(m.x - p.x, m.z - p.z) - (m.k === 'fountain' ? 4 : 1); if (d < bd) { bd = d; prompt = m; } }
+  const text = prompt ? `${input.pad ? 'X' : 'E'}: read about ${prompt.n}` : !input.locked && !input.noLock && !input.touch && !input.pad ? 'Click to look around with the mouse' : ''; if ($('hint').textContent !== text) $('hint').textContent = text; $('readbtn').hidden = !prompt; $('jumpword').textContent = player.grounded ? 'Jump' : 'Glide';
+  const g = atlas.goal; $('goal').hidden = !g; if (g) { const dx = g.x - p.x, dz = g.z - p.z, d = Math.hypot(dx, dz); $('goaltext').textContent = `${g.n}, ${feet(d)}`; $('goaldir').setAttribute('transform', `rotate(${((player.camYaw - Math.atan2(dx, dz)) * 180 / Math.PI).toFixed(0)} 12 12)`); if (d < 14) { say(`You have reached ${g.n}.`); sound.arrive(); atlas.goal = null; } }
+}
+
+// ---------- MENUS ----------
+const dialogs = [...document.querySelectorAll('dialog')];
+function openDialog(id) { const d = $(id); if (d.open) return; if (state === 'play') { state = 'paused'; input.active = false; input.clear(); input.release(); touch.reset(); } sound.open(); d.showModal(); d.scrollTop = 0; if (id === 'map') atlas.open(); if (id === 'options') fillOptions(); }
+function closed() { if (dialogs.some(d => d.open)) return; if (state === 'paused') { state = 'play'; input.active = true; canvas.focus({ preventScroll: true }); input.grab(); last = performance.now(); } }
+for (const d of dialogs) {
+  d.addEventListener('close', closed);
+  // Click or tap outside a window to close it. Both the press and the release must be outside, so a drag never closes it by accident.
+  let out = false; const outside = e => { const r = d.getBoundingClientRect(); return e.target === d && (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom); }; d.addEventListener('pointerdown', e => { out = outside(e); }); d.addEventListener('click', e => { if (out && outside(e)) d.close(); out = false; });
+}
+document.addEventListener('click', e => { const o = e.target.closest('[data-open]'), c = e.target.closest('[data-close]'); if (o) openDialog(o.dataset.open); if (c) c.closest('dialog').close(); if (e.target.closest('[data-full]')) document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.().catch(() => {}); });
+if (document.fullscreenEnabled) document.querySelectorAll('[data-full]').forEach(b => { b.hidden = false; });
+const shut = () => dialogs.forEach(d => d.open && d.close());
+$('travel').onclick = () => { const p = atlas.picked; shut(); go(p); }; $('guide').onclick = () => { const p = atlas.picked, on = atlas.goal !== p; atlas.goal = on ? p : null; shut(); if (state === 'title') begin(); say(on ? `Follow the gold arrow to ${p.n}.` : 'Stopped pointing the way.'); };
+$('home').onclick = () => { shut(); fade(home); };
+function go(p) { if (state === 'title') begin(); fade(() => { put(...atlas.arrive(p)); if (atlas.goal === p) atlas.goal = null; sound.arrive(); say(`You arrive at ${p.n}.`); }); }
+let fading = null; function fade(then) { fading = { t: 0, then }; }
+function fillOptions() { for (const [k, v] of Object.entries({ quality: options.quality, sens: options.sens, vol: options.vol })) $(`o-${k}`).value = v; for (const k of ['invert', 'calm', 'clock', 'music']) $(`o-${k}`).checked = options[k]; const h = $('o-hour'); h.value = [...h.options].map(o => +o.value).reduce((a, b) => Math.abs(b - hour) < Math.abs(a - hour) ? b : a); }
+for (const k of ['quality', 'sens', 'vol', 'invert', 'calm', 'clock', 'music']) $(`o-${k}`).addEventListener('input', e => { options[k] = e.target.type === 'checkbox' ? e.target.checked : e.target.type === 'range' ? +e.target.value : e.target.value; applyOptions(); });
+$('o-hour').addEventListener('input', e => { hourTo = null; hour = options.hour = +e.target.value; applyOptions(); });
+input.onUnlock = () => { if (state === 'play') openDialog('pause'); };
+document.addEventListener('visibilitychange', () => { if (document.hidden && state === 'play') openDialog('pause'); });
+function begin() { state = 'play'; canvas.tabIndex = 0; $('title').hidden = true; $('hud').hidden = false; input.active = true; sound.start(); canvas.focus({ preventScroll: true }); input.grab(); home(); player.follow(1); if (!shown) { shown = true; say(input.touch ? 'Drag on the left to walk. Tap the small map to go anywhere on campus.' : 'Walk with W, A, S and D. Press M to go anywhere on campus.', 8); } }
+let shown = false; $('start').onclick = begin;
+
+// ---------- EVERY FRAME ----------
+let last = performance.now();
+function frame(now) {
+  requestAnimationFrame(frame); const ms = now - last; if (ms < 7) return; last = now; const dt = Math.min(ms / 1000, 0.05); pad.poll(dt); tick(dt, ms);
+}
+export function tick(dt, ms = 16) {
+  const playing = state === 'play', still = state === 'paused'; if (still && frameNo % 6) { frameNo++; return; }      // rest while a menu is open
+  G.uTime.value += still ? 0 : dt; if (options.clock && !still) hour += dt / 75; if (hourTo !== null) { hour = lerp(hour, hourTo, 1 - Math.exp(-3 * dt)); if (Math.abs(hour - hourTo) < 0.03) { hour = hourTo; hourTo = null; } } if (hour >= 24 && hourTo === null) hour -= 24;
+  if (playing) {
+    if (input.hit('pause')) openDialog('pause'); else if (input.hit('map')) openDialog('map'); else if (input.hit('help')) openDialog('help'); else if (input.hit('read') && prompt) { $('signh').textContent = prompt.n; $('signtext').textContent = prompt.t; openDialog('sign'); }
+    if (input.hit('where')) say(whereAmI(), 9); if (input.hit('mute')) { options.vol = options.vol > 0 ? 0 : 0.7; applyOptions(); say(options.vol ? 'Sound on.' : 'Sound off.', 2); } if (input.hit('cancel') && atlas.goal) { atlas.goal = null; say('Stopped pointing the way.', 2); }
+    if (input.hit('time')) { const s = [[8, 'Morning'], [13, 'Midday'], [16.6, 'Afternoon'], [18.7, 'Sunset'], [22, 'Night']], n = s.find(q => q[0] > hour + 0.4) || s[0]; hourTo = n[0] < hour ? n[0] + 24 : n[0]; say(`${n[1]}.`, 2); }
+    if (state === 'play') { player.look(dt, input); player.move(dt, input); if ((bumpT -= dt) < 0 && (player.bump === 'edge' || player.bump === 'deep')) { bumpT = 7; say(player.bump === 'edge' ? 'The map ends here for now.' : 'Too deep to wade any further.'); } }
+    input.endFrame();
+  }
+  if (state === 'title' && atlas) { titleT += options.calm ? 0 : dt; const w = W.halls.find(b => b.n === 'Wilson Hall'), a = 2.45 + Math.sin(titleT * 0.05) * 0.5, x = w.x - 95 * Math.sin(a) * -1 - 60, z = w.z - 85; camera.position.set(-455 - Math.sin(titleT * 0.04) * 26, heightAt(-455, -470) + 9, -478 - Math.cos(titleT * 0.04) * 14); camera.lookAt(w.x + 6, heightAt(w.x, w.z) + 11, w.z + 2); camera.updateMatrixWorld(); player.dist = 5.4; } else player.follow(dt);
+  G.uPlayer.value.copy(player.pos); if (!still) hero.update(dt, { pos: player.pos, yaw: player.yaw, speed: player.speed, grounded: player.grounded, vy: player.vel.y, gliding: player.gliding, bank: player.bank });
+  hero.show(player.dist > 1.0 || state === 'title'); sky.setTime(hour); sky.follow(state === 'title' ? camera.position : player.pos);
+  ground.update(camera.position.x, camera.position.z); sortTrees(camera); grass.userData.cull(camera); if (playing) hud(dt);
+  if (fading) { fading.t += dt * 3.2; if (fading.then && fading.t >= 1) { fading.then(); fading.then = null; } post.u.fade.value = fading.t < 1 ? fading.t : Math.max(0, 2.4 - fading.t) / 1.4; if (fading.t > 2.4) { fading = null; post.u.fade.value = 0; } }
+  sound.update(dt, playing ? player.speed : 0, player.gliding, G.uNight.value, !!player.below);
+  if (frameNo++ % (tier().every || 1) === 0 || frameNo < 4) renderer.shadowMap.needsUpdate = true;
+  renderer.info.reset(); post.render(scene, camera); if (playing) tune(ms, dt);
+}
+addEventListener('resize', () => { if (post) { applyQuality(); if ($('map').open) { atlas.size(); atlas.draw(); } } });
+canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); $('live').textContent = 'The graphics stopped. Reload the page to carry on.'; });
+
+build().then(() => { $('loading').textContent = 'Campus is ready.'; $('start').disabled = false; if (!location.hash.includes('hold')) requestAnimationFrame(frame); })
+  .catch(e => { console.error(e); $('loading').textContent = location.protocol === 'file:' ? 'Open this page through a local web server. The README shows how.' : `Campus could not load. ${e.message}`; });
+// For testing from the browser's console: zelduke.go('Rose Library')
+window.zelduke = { player, input, W, tick, options, renderer, scene, camera, put, get ready() { return !$('start').disabled; }, get atlas() { return atlas; }, get state() { return state; }, begin, hour: h => { hour = h; hourTo = null; }, go: n => go(atlas.places.find(p => p.n === n)) };

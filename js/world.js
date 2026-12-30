@@ -1,0 +1,127 @@
+// The shape of the world: how high the ground is, what is solid, and where everything is.
+// No drawing happens here. Everything is in metres: x runs east, z runs south, y is up.
+import { clamp } from './util.js';
+
+export const W = {};                                          // filled in by loadWorld(): roads, buildings, marks and so on
+export let X0, X1, Z0, Z1, CELL, NX, NZ, land;                // land: ground heights on a grid, one every CELL metres
+export let ground;                                            // ground: what covers each square metre
+export const KIND = { rough: 0, lawn: 1, wood: 2, turf: 3, path: 4, tar: 5, house: 6, water: 7, court: 8, bed: 9 };
+const EDGE = 26;                                              // how close to the end of the map you may walk
+export const DEEP = 1.05;                                     // the deepest water Bowers will wade into
+
+async function unzip(name) {
+  const r = await fetch(`data/${name}`); if (!r.ok) throw new Error(`${name}: ${r.status}`);
+  return new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
+}
+// Points are stored in tenths of a metre, each as the step from the one before.
+export function points(a) { const out = []; let x = 0, z = 0; for (let i = 0; i < a.length; i += 2) { x += a[i]; z += a[i + 1]; out.push([x / 10, z / 10]); } return out; }
+
+export async function loadWorld() {
+  const [w, hs, gr, tr] = await Promise.all([fetch('data/world.json').then(r => { if (!r.ok) throw new Error(`world.json: ${r.status}`); return r.json(); }), unzip('terrain.dat'), unzip('ground.dat'), unzip('trees.dat')]);
+  Object.assign(W, w); [X0, X1, Z0, Z1, CELL] = w.size; NX = (X1 - X0) / CELL + 1; NZ = (Z1 - Z0) / CELL + 1;
+  const d = new Int16Array(hs); land = new Float32Array(NX * NZ); ground = new Uint8Array(gr);
+  for (let j = 0, first = 0; j < NZ; j++) { let v = first = first + d[j * NX]; land[j * NX] = v / 50; for (let i = 1; i < NX; i++) { v += d[j * NX + i]; land[j * NX + i] = v / 50; } }
+  const t = new DataView(tr); W.trees = []; for (let o = 0; o < tr.byteLength; o += 6) W.trees.push({ x: t.getInt16(o, true) / 10, z: t.getInt16(o + 2, true) / 10, k: t.getUint8(o + 4), s: t.getUint8(o + 5) / 100 });
+  for (const k of ['roads', 'areas', 'lakes']) for (const o of W[k]) o.p = points(o.p);
+  W.crossings = W.crossings.map(points); W.campus = W.campus.map(points);
+  W.buildings.forEach((b, i) => {
+    b.i = i; b.p = points(b.p); const xs = b.p.map(q => q[0]), zs = b.p.map(q => q[1]); b.x0 = Math.min(...xs); b.x1 = Math.max(...xs); b.z0 = Math.min(...zs); b.z1 = Math.max(...zs); b.x = (b.x0 + b.x1) / 2; b.z = (b.z0 + b.z1) / 2;
+    if (b.rv) { const v = b.rv; b.roof = []; for (let k = 0; k < v.length; k += 3) b.roof.push([v[k] / 10, b.e + v[k + 1] / 100, v[k + 2] / 10]); delete b.rv; }
+    b.top = b.roof ? Math.max(b.e, ...b.roof.map(q => q[1])) : b.e; index(b);
+  });
+  for (const o of [...W.bridges, ...W.tunnels]) { o.l = Math.hypot(o.b[0] - o.a[0], o.b[1] - o.a[1]); o.ux = (o.b[0] - o.a[0]) / o.l; o.uz = (o.b[1] - o.a[1]) / o.l; }
+  for (const t of W.trees) put(trunks, 8, t.x, t.z, t);
+  for (const m of W.marks) if (m.k !== 'marker') put(trunks, 8, m.x, m.z, { x: m.x, z: m.z, r: m.k === 'fountain' ? 4.2 : m.k === 'spirit' ? 1.7 : 1.2 });
+}
+
+// ---------- LOOKING THINGS UP ----------
+const cells = new Map(), trunks = new Map(), BOX = 32, key = (a, b) => a * 4096 + b, none = [];
+const put = (map, size, x, z, o) => { const k = key(Math.floor(x / size) + 1000, Math.floor(z / size) + 1000); map.has(k) ? map.get(k).push(o) : map.set(k, [o]); };
+function index(b) { for (let i = Math.floor((b.x0 - 1) / BOX); i <= Math.floor((b.x1 + 1) / BOX); i++) for (let j = Math.floor((b.z0 - 1) / BOX); j <= Math.floor((b.z1 + 1) / BOX); j++) { const k = key(i + 1000, j + 1000); cells.has(k) ? cells.get(k).push(b) : cells.set(k, [b]); } }
+export const buildingsNear = (x, z) => cells.get(key(Math.floor(x / BOX) + 1000, Math.floor(z / BOX) + 1000)) || none;
+export function treesNear(x, z, visit) { const a = Math.floor(x / 8) + 1000, b = Math.floor(z / 8) + 1000; for (let i = a - 1; i <= a + 1; i++) for (let j = b - 1; j <= b + 1; j++) for (const t of trunks.get(key(i, j)) || none) visit(t); }
+export function kindAt(x, z) { const i = Math.floor(x - X0), j = Math.floor(z - Z0); return i < 0 || j < 0 || i >= X1 - X0 || j >= Z1 - Z0 ? 0 : ground[j * (X1 - X0) + i]; }
+
+export function heightAt(x, z) {
+  const a = clamp((x - X0) / CELL, 0, NX - 1.001), b = clamp((z - Z0) / CELL, 0, NZ - 1.001), i = a | 0, j = b | 0, u = a - i, v = b - j, k = j * NX + i;
+  return (land[k] * (1 - u) + land[k + 1] * u) * (1 - v) + (land[k + NX] * (1 - u) + land[k + NX + 1] * u) * v;
+}
+export function normalAt(x, z) { const e = 1.6, a = heightAt(x - e, z) - heightAt(x + e, z), b = heightAt(x, z - e) - heightAt(x, z + e), l = Math.hypot(a, 2 * e, b); return [a / l, 2 * e / l, b / l]; }
+export function lakeAt(x, z) { for (const l of W.lakes) if (heightAt(x, z) < l.y - 0.02 && within(l.p, x, z)) return l; return null; }
+
+// Is a point inside an outline? Count how many edges lie to its right: an odd number means inside.
+export function within(p, x, z) { let c = false; for (let i = 0, j = p.length - 1; i < p.length; j = i++) if ((p[i][1] > z) !== (p[j][1] > z) && x < (p[j][0] - p[i][0]) * (z - p[i][1]) / (p[j][1] - p[i][1]) + p[i][0]) c = !c; return c; }
+export const inBuilding = (b, x, z) => x >= b.x0 && x <= b.x1 && z >= b.z0 && z <= b.z1 && within(b.p, x, z);
+
+// How high the roof is at a point inside a building's outline.
+export function roofAt(b, x, z) {
+  if (!b.roof) return b.e;
+  let best = -1e9; const R = b.roof, I = b.ri;
+  for (let k = 0; k < I.length; k += 3) {
+    const A = R[I[k]], B = R[I[k + 1]], C = R[I[k + 2]], d = (B[2] - C[2]) * (A[0] - C[0]) + (C[0] - B[0]) * (A[2] - C[2]); if (Math.abs(d) < 1e-6) continue;
+    const u = ((B[2] - C[2]) * (x - C[0]) + (C[0] - B[0]) * (z - C[2])) / d, v = ((C[2] - A[2]) * (x - C[0]) + (A[0] - C[0]) * (z - C[2])) / d;
+    if (u > -0.001 && v > -0.001 && u + v < 1.001) best = Math.max(best, u * A[1] + v * B[1] + (1 - u - v) * C[1]);
+  }
+  return best > -1e8 ? best : b.e;
+}
+
+// ---------- BRIDGES AND TUNNELS ----------
+// t: how far along (metres). d: how far to the side. y: the walking surface there.
+const span = { t: 0, d: 0, y: 0 };
+export function onSpan(o, x, z) { const dx = x - o.a[0], dz = z - o.a[1]; span.t = dx * o.ux + dz * o.uz; span.d = dx * -o.uz + dz * o.ux; span.y = o.ya + (o.yb - o.ya) * clamp(span.t / o.l); return span; }
+export function tunnelAt(x, y, z) { for (const t of W.tunnels) { const s = onSpan(t, x, z); if (s.t > 0 && s.t < t.l && Math.abs(s.d) < t.w / 2 + 0.3 && y < s.y + 1.6) return t; } return null; }
+
+// The highest surface that someone at height y could be standing on.
+export function floorAt(x, y, z) {
+  const t = tunnelAt(x, y, z); if (t) return onSpan(t, x, z).y;
+  let f = heightAt(x, z);
+  for (const b of W.bridges) { const s = onSpan(b, x, z); if (s.t > -0.5 && s.t < b.l + 0.5 && Math.abs(s.d) < b.w / 2 && y > s.y - 0.9) f = Math.max(f, s.y); }
+  for (const b of buildingsNear(x, z)) if (y > b.g && inBuilding(b, x, z)) { const r = roofAt(b, x, z); if (y > r - 0.75) f = Math.max(f, r); }
+  return f;
+}
+
+const push = { x: 0, z: 0, hit: null };
+// Slide a circle of radius r out of walls, trunks and railings. Changes and returns {x, z, hit}.
+export function slide(x, y, z, r) {
+  push.x = x; push.z = z; push.hit = null;
+  const t = tunnelAt(x, y, z);
+  if (t) { const s = onSpan(t, x, z), m = t.w / 2 - r; if (Math.abs(s.d) > m && s.t > 0.2 && s.t < t.l - 0.2) { const k = Math.sign(s.d) * m - s.d; push.x += -t.uz * k; push.z += t.ux * k; push.hit = t; } return push; }
+  for (let pass = 0; pass < 3; pass++) {
+    let moved = false;
+    for (const b of buildingsNear(push.x, push.z)) {
+      if (push.x < b.x0 - r || push.x > b.x1 + r || push.z < b.z0 - r || push.z > b.z1 + r || y > b.top - 0.2) continue;
+      const inn = within(b.p, push.x, push.z); if (inn && y > roofAt(b, push.x, push.z) - 0.75) continue;
+      if (b.t && !inn) { let k = 0, d = 1e9; b.p.forEach((q, i) => { const e = Math.hypot(q[0] - push.x, q[1] - push.z); if (e < d) { d = e; k = i; } }); if (y > b.t[k] - 1.2) continue; }      // low front rows: step up
+      let bx = 0, bz = 0, bd = 1e9; const p = b.p;
+      for (let i = 0, j = p.length - 1; i < p.length; j = i++) { const ax = p[j][0], az = p[j][1], ex = p[i][0] - ax, ez = p[i][1] - az, u = clamp(((push.x - ax) * ex + (push.z - az) * ez) / (ex * ex + ez * ez || 1)), qx = ax + ex * u, qz = az + ez * u, d = (push.x - qx) ** 2 + (push.z - qz) ** 2; if (d < bd) { bd = d; bx = qx; bz = qz; } }
+      const d = Math.sqrt(bd); if (!inn && d >= r) continue;
+      const nx = d > 1e-4 ? (push.x - bx) / d : 1, nz = d > 1e-4 ? (push.z - bz) / d : 0, s = inn ? -1 : 1; push.x = bx + nx * s * (r + 0.001); push.z = bz + nz * s * (r + 0.001); push.hit = b; moved = true;
+    }
+    treesNear(push.x, push.z, t => { const m = r + (t.r || (t.k === 0 ? 0.36 : 0.26) * t.s), dx = push.x - t.x, dz = push.z - t.z, d = Math.hypot(dx, dz); if (d < m && y < heightAt(t.x, t.z) + (t.r ? 1.3 : 6)) { push.x = t.x + dx / (d || 1) * m; push.z = t.z + dz / (d || 1) * m; push.hit = t; moved = true; } });
+    if (!moved) break;
+  }
+  for (const b of W.bridges) { const s = onSpan(b, push.x, push.z), m = b.w / 2 - r; if (s.t > 1.5 && s.t < b.l - 1.5 && Math.abs(s.d) > m && Math.abs(s.d) < b.w / 2 + r && y > s.y - 0.9 && y < s.y + 0.95 && y - heightAt(push.x, push.z) > 0.8) { const k = Math.sign(s.d) * (Math.abs(s.d) < b.w / 2 ? m : b.w / 2 + r) - s.d; push.x += -b.uz * k; push.z += b.ux * k; } }
+  push.x = clamp(push.x, X0 + EDGE, X1 - EDGE); push.z = clamp(push.z, Z0 + EDGE, Z1 - EDGE); if (push.x !== x && (push.x === X0 + EDGE || push.x === X1 - EDGE) || push.z !== z && (push.z === Z0 + EDGE || push.z === Z1 - EDGE)) push.hit = 'edge';
+  return push;
+}
+// Is this spot open air? The camera uses it to stay out of walls and hills.
+export function openAt(x, y, z, below = null) {
+  if (below) { const s = onSpan(below, x, z); if (s.t > 0 && s.t < below.l) return Math.abs(s.d) < below.w / 2 - 0.12 && y > s.y + 0.15 && y < s.y + below.h - 0.12; }
+  if (y < heightAt(x, z) + 0.25) return false;
+  for (const b of buildingsNear(x, z)) if (y < b.top + 0.15 && inBuilding(b, x, z) && y < roofAt(b, x, z) + 0.2) return false;
+  return true;
+}
+
+// ---------- WHERE AM I? ----------
+// The section of campus you are in: the one with the nearest hall, or the open ground you stand on.
+export function sectionAt(x, z) {
+  let best = null, bd = 130;
+  for (const s of W.sections) for (const [gx, gz, r] of s.g) { const d = Math.hypot(x - gx, z - gz) - r; if (d < 0 && d * 0.35 + 60 < bd) { bd = d * 0.35 + 60; best = s.n; } }
+  for (const b of W.halls) { const d = gap(b, x, z); if (d < bd) { bd = d; best = b.s; } }
+  return best;
+}
+export const gap = (b, x, z) => Math.hypot(Math.max(b.x0 - x, 0, x - b.x1), Math.max(b.z0 - z, 0, z - b.z1));
+export function streetAt(x, z) { let best = null, bd = 26; for (const r of W.named) for (let i = 1; i < r.p.length; i++) { const [ax, az] = r.p[i - 1], ex = r.p[i][0] - ax, ez = r.p[i][1] - az, u = clamp(((x - ax) * ex + (z - az) * ez) / (ex * ex + ez * ez || 1)), d = Math.hypot(x - ax - ex * u, z - az - ez * u); if (d < bd) { bd = d; best = r.n; } } return best; }
+const DIRS = ['north', 'north-east', 'east', 'south-east', 'south', 'south-west', 'west', 'north-west'];
+export const compass = (dx, dz) => DIRS[(Math.round(Math.atan2(dx, -dz) / (Math.PI / 4)) + 8) % 8];
+export const feet = m => { const f = m * 3.28084; return f > 1500 ? `${(f / 5280).toFixed(1)} miles` : `${Math.max(10, Math.round(f / 10) * 10)} feet`; };
