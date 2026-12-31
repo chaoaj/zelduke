@@ -8,6 +8,11 @@ import { spray } from './marks.js';
 import { mergeGeometries } from './merge.js';
 import { stadiumParts, stadiumSigns } from './stadium.js';
 import { makeUrec } from './urec.js';
+import { makeOverpass } from './overpass.js';
+import { makeCommons } from './commons.js';
+import { makeHolland } from './holland.js';
+import { makeVillage } from './village.js';
+import { makeSand } from './sand.js';
 
 const paint = (g, c) => { const n = g.attributes.position.count, a = new Float32Array(n * 3), k = new THREE.Color(c); for (let i = 0; i < n; i++) k.toArray(a, i * 3); g.setAttribute('color', new THREE.BufferAttribute(a, 3)); g.deleteAttribute('uv'); if (!g.index) g.setIndex([...Array(n).keys()]); return g; };
 const box = (w, h, d, x, y, z, c) => paint(new THREE.BoxGeometry(w, h, d).translate(x, y, z), c), cyl = (r0, r1, h, x, y, z, c, n = 6) => paint(new THREE.CylinderGeometry(r0, r1, h, n).translate(x, y, z), c);
@@ -17,6 +22,9 @@ const STEEL = '#8b9096', BLACK = '#23262b', WHITE = '#eef0ee', WOOD = '#8a6440',
 
 const SHAPES = {                                              // each one stands at (0, 0, 0) and faces +z
   lamp: () => [cyl(0.05, 0.08, 3.7, 0, 1.85, 0, BLACK, 7), cyl(0.12, 0.16, 0.35, 0, 0.17, 0, BLACK, 7), cyl(0.19, 0.12, 0.42, 0, 3.92, 0, '#fff1cc', 7), cyl(0.03, 0.24, 0.2, 0, 4.23, 0, BLACK, 7)],
+  tall: () => [cyl(0.3, 0.32, 0.5, 0, 0.2, 0, '#b5afa2', 14), box(0.14, 5.7, 0.14, 0, 3.2, 0, '#3a322c'), box(0.09, 0.09, 0.6, 0, 5.95, 0.3, '#3a322c'), box(0.42, 0.2, 0.62, 0, 5.98, 0.72, '#3a322c'), box(0.34, 0.03, 0.52, 0, 5.87, 0.72, '#fff1cc')],
+  callbox: () => [box(0.42, 0.12, 0.42, 0, 0.05, 0, '#b5afa2'), box(0.3, 2.5, 0.26, 0, 1.3, 0, '#2c2a2b'), box(0.24, 0.62, 0.03, 0, 1.4, 0.135, '#e9ece8'), box(0.16, 0.16, 0.04, 0, 1.28, 0.15, '#b3261e'), cyl(0.1, 0.13, 0.24, 0, 2.67, 0, '#3f8cff', 12), cyl(0.03, 0.13, 0.06, 0, 2.82, 0, '#2c2a2b', 12)],
+  bin: () => [cyl(0.3, 0.27, 0.86, 0, 0.44, 0, '#4a2480', 14), cyl(0.33, 0.33, 0.08, 0, 0.9, 0, BLACK, 14), cyl(0.13, 0.13, 0.02, 0, 0.95, 0, '#0c0d0f', 12)],
   bench: () => [...[-0.18, -0.02, 0.14].map(z => box(1.8, 0.05, 0.13, 0, 0.46, z, WOOD)), ...[0.62, 0.8].map(y => box(1.8, 0.13, 0.04, 0, y, -0.26, WOOD)), ...[-0.75, 0.75].flatMap(x => [box(0.06, 0.46, 0.42, x, 0.23, -0.02, BLACK), box(0.06, 0.46, 0.05, x, 0.68, -0.29, BLACK)])],
   rack: () => [-0.9, -0.3, 0.3, 0.9].flatMap(x => [bar([x, 0, -0.35], [x, 0.78, -0.35], 0.03, STEEL), bar([x, 0, 0.35], [x, 0.78, 0.35], 0.03, STEEL), bar([x, 0.78, -0.37], [x, 0.78, 0.37], 0.03, STEEL)]),
   shelter: () => [box(4.4, 0.12, 1.9, 0, 2.55, 0, '#4a6076'), ...[-2, 2].flatMap(x => [-0.8, 0.8].map(z => box(0.09, 2.5, 0.09, x, 1.25, z, WHITE))), box(4, 1.9, 0.05, 0, 1.3, -0.82, '#a9c3cf'), box(0.05, 1.9, 1.3, -2, 1.3, -0.1, '#a9c3cf'), box(3, 0.06, 0.4, 0, 0.5, -0.5, STEEL), box(0.08, 2.4, 0.08, 3, 1.2, 0.8, STEEL), box(0.06, 0.55, 0.45, 3, 2.5, 0.8, PURPLE)],
@@ -33,7 +41,7 @@ function frame(w, h, d, r) { const a = w / 2; return [bar([-a, 0, 0], [-a, h, 0]
 export function makeGlow() {
   const w = (X1 - X0) / 2, h = (Z1 - Z0) / 2, c = document.createElement('canvas'); c.width = w; c.height = h; const x = c.getContext('2d'); x.fillStyle = '#000'; x.fillRect(0, 0, w, h); x.globalCompositeOperation = 'lighter';
   const pool = (px, pz, r, k) => { const a = (px - X0) / 2, b = (pz - Z0) / 2, g = x.createRadialGradient(a, b, 0, a, b, r / 2); g.addColorStop(0, `rgba(255,255,255,${k})`); g.addColorStop(0.35, `rgba(255,255,255,${k * 0.42})`); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.fillRect(a - r, b - r, r * 2, r * 2); };
-  for (const [px, pz] of W.props.lamp) pool(px, pz, 15, 0.75); for (const [px, pz] of W.props.shelter) pool(px, pz, 9, 0.6); for (const [px, pz, yaw] of W.props.flood) pool(px + Math.sin(yaw) * 26, pz + Math.cos(yaw) * 26, 62, 0.8); for (const b of W.halls) if (b.d) pool(b.d[0] + b.d[2] * 2, b.d[1] + b.d[3] * 2, 12, 0.7);
+  for (const [px, pz, yaw] of W.props.tall) pool(px + Math.sin(yaw) * 0.8, pz + Math.cos(yaw) * 0.8, 22, 0.8); for (const [px, pz] of W.props.lamp) pool(px, pz, 15, 0.75); for (const [px, pz] of W.props.shelter) pool(px, pz, 9, 0.6); for (const [px, pz, yaw] of W.props.flood) pool(px + Math.sin(yaw) * 26, pz + Math.cos(yaw) * 26, 62, 0.8); for (const b of W.halls) if (b.d) pool(b.d[0] + b.d[2] * 2, b.d[1] + b.d[3] * 2, 12, 0.7);
   const t = new THREE.CanvasTexture(c); t.flipY = false; t.minFilter = t.magFilter = THREE.LinearFilter; t.generateMipmaps = false; L.uLamps.value = t; L.uLampBox.value.set(X0, Z0, 1 / (X1 - X0), 1 / (Z1 - Z0));
 }
 
@@ -48,7 +56,7 @@ export function makeProps() {
   // Fences and nets are see-through: a picture of wires, repeated.
   const mesh = (step, w, col) => { const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d'); x.strokeStyle = col; x.lineWidth = w; x.beginPath(); if (step) { x.moveTo(0, 0); x.lineTo(64, 64); x.moveTo(64, 0); x.lineTo(0, 64); } else x.rect(0, 0, 64, 64); x.stroke(); const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return toon({ map: t, transparent: true, side: THREE.DoubleSide, depthWrite: false }); };
   const sheet = (list, size, mat, y0 = 0) => { const p = [], n = [], u = [], ix = []; for (const [ax, az, bx, bz, h] of list) { const l = Math.hypot(bx - ax, bz - az), s = Math.max(1, Math.ceil(l / 4)); for (let i = 0; i < s; i++) { const k = p.length / 3, e = [i / s, (i + 1) / s].map(t => [ax + (bx - ax) * t, az + (bz - az) * t, t * l / size]); for (const [x, z, a] of e) for (const y of [y0, h]) { p.push(x, heightAt(x, z) + y, z); n.push(-(bz - az) / l, 0, (bx - ax) / l); u.push(a, y / size); } ix.push(k, k + 2, k + 3, k, k + 3, k + 1); } } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(n, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(u, 2)); g.setIndex(ix); const m = add(g, mat, false); m.renderOrder = 1; m.frustumCulled = false; };
-  sheet(P.fence, 0.16, mesh(true, 6, '#9aa19f')); sheet(P.net.filter(q => q[4] < 2), 0.12, mesh(false, 7, '#e9ece8')); sheet(P.net.filter(q => q[4] >= 2), 0.2, mesh(false, 6, '#e9ece8'), 1.4);
+  sheet(P.fence, 0.16, mesh(true, 6, '#9aa19f')); sheet(P.net.filter(q => q[4] < 2), 0.12, mesh(false, 7, '#e9ece8'));
   const parts = [], rail = (ax, az, bx, bz, y, r, c) => parts.push(bar([ax, heightAt(ax, az) + y, az], [bx, heightAt(bx, bz) + y, bz], r, c, 4)), post = (x, z, h, r, c) => parts.push(cyl(r, r, h + 0.3, x, heightAt(x, z) + h / 2 - 0.15, z, c, 5));
   for (const [ax, az, bx, bz, h] of P.fence) { const l = Math.hypot(bx - ax, bz - az), n = Math.max(1, Math.round(l / 3)); for (let i = 0; i <= n; i++) post(ax + (bx - ax) * i / n, az + (bz - az) * i / n, h, 0.035, '#767d80'); for (let i = 0; i < n; i++) rail(ax + (bx - ax) * i / n, az + (bz - az) * i / n, ax + (bx - ax) * (i + 1) / n, az + (bz - az) * (i + 1) / n, h, 0.028, '#767d80'); }
   for (const [ax, az, bx, bz, h] of P.net) { post(ax, az, h + 0.05, 0.05, BLACK); post(bx, bz, h + 0.05, 0.05, BLACK); rail(ax, az, bx, bz, h, 0.03, WHITE); }
@@ -60,13 +68,15 @@ export function makeProps() {
     const y = heightAt(x, z) - 0.3, leg = (i, t) => { const a = i * 2.094, r = 1.5 * (1 - t) + 0.12; return [x + Math.cos(a) * r, y + h * t, z + Math.sin(a) * r]; }, n = Math.round(h / 3); for (let i = 0; i < 3; i++) for (let k = 0; k < n; k++) { const c = k % 4 < 2 ? '#c8553a' : WHITE; parts.push(bar(leg(i, k / n), leg(i, (k + 1) / n), 0.07, c, 4), bar(leg(i, k / n), leg((i + 1) % 3, (k + 1) / n), 0.035, c, 3)); }
   }
   for (const [ax, az, bx, bz, lo, hi] of P.board) { const l = Math.hypot(bx - ax, bz - az), y = Math.min(heightAt(ax, az), heightAt(bx, bz)), yaw = Math.atan2(-(bz - az), bx - ax), mx = (ax + bx) / 2, mz = (az + bz) / 2; parts.push(paint(new THREE.BoxGeometry(l, hi - lo, 0.8).rotateY(yaw).translate(mx, y + (lo + hi) / 2, mz), '#2b1550'), paint(new THREE.BoxGeometry(l * 0.94, (hi - lo) * 0.86, 0.9).rotateY(yaw).translate(mx, y + (lo + hi) / 2, mz), '#14161c')); for (const t of [0.15, 0.85]) post(ax + (bx - ax) * t, az + (bz - az) * t, lo + 0.5, 0.22, STEEL); }
-  // Steps: a slab for every tread, with a handrail on each side.
+  // Steps: a slab for every tread. Handrails follow the outside edge of each flight and landing (see tools/build_world.py).
   for (const r of W.roads) if (r.k === 'steps') {
-    const w = r.w / 2, side = [[], []];
-    for (let i = 1; i < r.p.length; i++) { const [ax, az] = r.p[i - 1], [bx, bz] = r.p[i], l = Math.hypot(bx - ax, bz - az), n = Math.max(1, Math.round(l / 0.42)), yaw = Math.atan2(bx - ax, bz - az), nx = -(bz - az) / l, nz = (bx - ax) / l; for (let k = 0; k < n; k++) { const t = (k + 0.5) / n, x = ax + (bx - ax) * t, z = az + (bz - az) * t; if (x < X0 + 5 || x > X1 - 5 || z < Z0 + 5 || z > Z1 - 5) continue; parts.push(paint(new THREE.BoxGeometry(r.w, 0.5, l / n).rotateY(yaw).translate(x, heightAt(x, z) - 0.19, z), k % 2 ? '#bab3a5' : '#b0a99b')); } for (const [s, q] of [[-1, side[0]], [1, side[1]]]) for (let k = 0; k <= Math.ceil(l / 1.8); k++) { const t = k / Math.ceil(l / 1.8); q.push([ax + (bx - ax) * t + nx * w * s, az + (bz - az) * t + nz * w * s]); } }
-    for (const q of side) for (let i = 0; i < q.length; i++) { if (Math.abs(q[i][0]) > X1 - 6 || q[i][1] > Z1 - 6) continue; post(...q[i], 0.92, 0.025, BLACK); if (i) rail(...q[i - 1], ...q[i], 0.92, 0.03, BLACK); }
+    for (let i = 1; i < r.p.length; i++) { const [ax, az] = r.p[i - 1], [bx, bz] = r.p[i], l = Math.hypot(bx - ax, bz - az), n = Math.max(1, Math.round(l / 0.42)), yaw = Math.atan2(bx - ax, bz - az); for (let k = 0; k < n; k++) { const t = (k + 0.5) / n, x = ax + (bx - ax) * t, z = az + (bz - az) * t; if (x < X0 + 5 || x > X1 - 5 || z < Z0 + 5 || z > Z1 - 5) continue; parts.push(paint(new THREE.BoxGeometry(r.w, 0.5, l / n).rotateY(yaw).translate(x, heightAt(x, z) - 0.19, z), k % 2 ? '#bab3a5' : '#b0a99b')); } }
   }
-  parts.push(...stadiumParts({ paint, box, cyl, bar })); group.add(stadiumSigns(), makeUrec({ paint, box, cyl, bar }));
+  for (const line of W.handrails) for (let i = 1; i < line.length; i++) {
+    const [ax, az] = line[i - 1], [bx, bz] = line[i], n = Math.max(1, Math.round(Math.hypot(bx - ax, bz - az) / 1.8)), at = k => [ax + (bx - ax) * k / n, az + (bz - az) * k / n]; if (Math.max(Math.abs(ax), Math.abs(bx)) > X1 - 6 || Math.max(az, bz) > Z1 - 6) continue;
+    for (let k = i === 1 ? 0 : 1; k <= n; k++) post(...at(k), 0.92, 0.025, BLACK); for (let k = 0; k < n; k++) for (const h of [0.92, 0.5]) rail(...at(k), ...at(k + 1), h, h > 0.6 ? 0.03 : 0.018, BLACK);
+  }
+  parts.push(...stadiumParts({ paint, box, cyl, bar })); group.add(stadiumSigns(), ...[makeUrec, makeOverpass, makeCommons, makeHolland, makeVillage, makeSand].map(make => make({ paint, box, cyl, bar })));
   // Sort the leftovers into big squares too.
   const squares = new Map(); for (const g of parts) { const p = g.attributes.position, k = `${Math.floor(p.getX(0) / 420)},${Math.floor(p.getZ(0) / 420)}`; squares.has(k) ? squares.get(k).push(g) : squares.set(k, [g]); } for (const list of squares.values()) { const g = mergeGeometries(list); g.computeBoundingSphere(); add(g); }
   // Purple and gold flags that ripple.

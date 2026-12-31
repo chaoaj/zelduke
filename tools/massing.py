@@ -14,8 +14,8 @@ HIP, GABLE, LEVEL = 'hip', 'gable', 'level'                                     
 # name: (floors, metres to the eaves, wall, roof colour, roof shape)
 BASE = {
     # Warner Commons
-    'D-Hall': (3, 13, STONE, FLAT, LEVEL), 'Dukes Dining': (2, 9, GLASS, SLATE, LEVEL), 'Grafton-Stovall Theatre': (2, 10, BRICK, FLAT, LEVEL), 'Taylor Hall': (4, 15, BRICK, BLUE, HIP), 'Warren Hall': (5, 18, BRICK, BLUE, HIP),
-    'Mr. Chips': (1, 4.5, BRICK, BROWN, GABLE), 'Grace Street Parking Deck': (8, 25, DECK, FLAT, LEVEL), 'Cantrell Avenue Parking Deck': (3, 9, DECK, FLAT, LEVEL), 'Wine-Price Building': (4, 14, BRICK, FLAT, LEVEL),
+    'D-Hall': (3, 13, STONE, FLAT, LEVEL), 'Dukes Dining': (3, 12.6, 'bronzeglass', LIGHT, LEVEL), 'Grafton-Stovall Theatre': (2, 10, BRICK, SLATE, LEVEL), 'Taylor Hall': (4, 15, BRICK, SLATE, HIP), 'Warren Hall': (3, 12, BRICK, TEAL, HIP),
+    'Mr. Chips': (1, 4.5, BRICK, BROWN, GABLE), 'Grace Street Parking Deck': (8, 25, 'greydeck', FLAT, LEVEL), 'Cantrell Avenue Parking Deck': (3, 9, 'brickdeck', FLAT, LEVEL), 'Wine-Price Building': (4, 14, BRICK, FLAT, LEVEL),
     # Grace Street
     'Duke Hall': (3, 12, STONE, FLAT, LEVEL), 'Forbes Center for the Performing Arts': (2, 11, STONE, FLAT, LEVEL), 'Holland Yates Hall': (2, 8, BRICK, FLAT, LEVEL), 'Student Success Center': (5, 23, BRICK, FLAT, LEVEL), 'Health and Behavioral Studies': (6, 25, WHITE, FLAT, LEVEL),
     'Hotel Madison': (8, 29, PALE, FLAT, LEVEL), 'Mason Street Parking Deck': (4, 13, DECK, FLAT, LEVEL), 'Anthony Seeger Hall': (2, 8, BRICK, FLAT, LEVEL), 'University Services Building': (2, 9, BRICK, FLAT, LEVEL), 'Apartments on Grace': (4, 13, BRICK, GREY, HIP),
@@ -67,15 +67,12 @@ def ring_box(x, z, a, b, turn):
 QUAD = 0.88                                                                         # the angle Grace Street runs at, in radians
 
 ADD = {
-    'D-Hall': [([(-324, -385), (-284, -348), (-320, -310), (-360, -345)], 12, 14.5, GLASS, TILE, HIP)],
-    'Warren Hall': [([(-226, -381), (-220, -388), (-213, -378), (-220, -372)], 0, 21, BRICK, FLAT, LEVEL)],
-    'Dukes Dining': [([(-232, -472), (-213, -494), (-199, -481), (-217, -458)], 9, 12, GLASS, SLATE, LEVEL)],
-    'Grafton-Stovall Theatre': [([(-190, -450), (-181, -461), (-170, -451), (-180, -439)], 10, 13.5, BRICK, FLAT, LEVEL)],
+    'Dukes Dining': [([(-232, -472), (-213, -494), (-199, -481), (-217, -458)], 12, 15.4, 'metal', LIGHT, LEVEL)],
+    'Grafton-Stovall Theatre': [([(-190, -450), (-181, -461), (-170, -451), (-180, -439)], 10, 13.5, BRICK, SLATE, LEVEL)],
+    'Grace Street Parking Deck': [(box(-146.8, -549.5, 7, 7, 0.76), 0, 27.5, DARK, FLAT, LEVEL)],
     'Student Success Center': [([(-225, -661), (-217, -666), (-210, -658), (-219, -652)], 0, 28, PALE, FLAT, LEVEL), (box(-259, -678, 11, 9, QUAD), 23, 28, BRICK, LIGHT, GABLE), (box(-249, -735, 17, 13, QUAD), 16, 20, PALE, FLAT, LEVEL)],
     'Health and Behavioral Studies': [([(-196, -704), (-178, -720), (-160, -702), (-178, -686)], 25, 29, WHITE, FLAT, LEVEL)],
-    'Holland Yates Hall': [([(-350, -759), (-341, -767), (-308, -742), (-326, -726), (-349, -742)], 0, 23, GLASS, FLAT, LEVEL), ([(-335, -757), (-330, -762), (-317, -750), (-322, -745)], 23, 27, BRICK, FLAT, LEVEL),
-                           ([(-378, -715), (-371, -721), (-331, -686), (-337, -679)], 0, 5, WHITE, TILE, GABLE), (box(-375, -727, 6, 6, QUAD), 0, 12, WHITE, TILE, HIP), (box(-333, -683, 9, 9, QUAD), 0, 7, WHITE, TILE, HIP),
-                           ([(-314, -732), (-311.5, -735), (-267, -697), (-269.5, -694)], 5.4, 9.2, GLASS, FLAT, LEVEL)],
+    'Holland Yates Hall': [([(-314, -732), (-311.5, -735), (-267, -697), (-269.5, -694)], 5.4, 9.2, GLASS, FLAT, LEVEL)],
     'Mason Street Parking Deck': [(box(-325, -841, 9, 9, QUAD), 0, 17, WHITE, TILE, HIP), (box(-364, -794, 9, 9, QUAD), 0, 17, WHITE, TILE, HIP), (box(-252, -778, 9, 9, QUAD), 0, 17, WHITE, TILE, HIP), (box(-291, -733, 9, 9, QUAD), 0, 17, WHITE, TILE, HIP)],
     'Hotel Madison': [(box(-460, -829, 9, 9, QUAD), 0, 31, PALE, TILE, HIP), (box(-433.5, -811, 9, 9, QUAD), 0, 31, PALE, TILE, HIP), (box(-406, -847, 10, 10, QUAD), 0, 31, PALE, TILE, HIP)],
     'Miller Hall': [([(-411, -653), (-406, -659), (-368, -629), (-374, -622)], 13, 15.5, STONE, FLAT, LEVEL)],
@@ -188,3 +185,53 @@ JIMMY_BED = (419.0, 17.6, 4.0)
 # From photos on JMU's UREC pages. mid: the middle of the front bay. axis: along the front, heading east. Heights are above the terrace, by eye.
 # depth: how far back the low front goes. recess: half the width of the way in, and how far back the doors are. ribbon: where the long bands of windows run.
 UREC = {'mid': (75.25, 44.25), 'axis': (0.9367, -0.3502), 'risers': 7, 'ramp': 0.85, 'depth': -26, 'eave': 8.4, 'frieze': 4.4, 'bay': 10.2, 'rear': 5.8, 'recess': (5.6, -3.5), 'ribbon': [(-38.6, -7.1), (7.1, 39.4)]}
+
+# ---------- WARNER COMMONS, UP CLOSE ----------
+# From Google Street View (August 2026), JMU's Union pages, ArchDaily and Studio Broad. mid: the middle of the hall, or of its front. axis: along the front.
+# half: half its length and half its depth. Heights are above the ground floor, by eye.
+BLANK = ['Grafton-Stovall Theatre']                                                 # brick walls with no windows
+WARREN = {'mid': (-203.4, -383.6), 'axis': (0.645, -0.764), 'half': (21.0, 14.7), 'ends': 4.2, 'glass': 5.0, 'top': 11.0, 'tower': (15.5, -11.5, 8, 8, 14.5)}
+TAYLOR = {'mid': (-143.3, -408.2), 'axis': (0.996, -0.0885), 'half': (18.2, 10.6), 'crown': 12.4, 'top': 15.4}
+# D-Hall's front faces the train tracks. floor: up to the terrace. roof: how far the big roof reaches: along from, to, out from, to.
+DHALL = {'mid': (-299.7, -313.45), 'axis': (0.6424, -0.7664), 'half': 24.6, 'y': 30.7, 'floor': 5.2, 'eave': 13.4, 'terrace': 7.5, 'clock': 18.4, 'roof': (-24.4, 27.5, -58, -5.6)}
+
+# ---------- HOLLAND YATES HALL ----------
+# From Google Street View (November 2026), a JMU news photo from 2017 and an aerial photo. The front faces East Grace Street.
+HOLLAND = {'mid': (-344.55, -713.65), 'axis': (0.775, 0.632), 'y': 31.1, 'half': 24.45, 'deep': 28.3, 'spine': 8.6, 'top': 19.6, 'low': 5.2, 'shoulder': 9.6, 'brick part': 1,
+           # The covered walk along the street, from the bell tower to the round stone pavilion. portico: metres from the tower to the middle of the way in.
+           'colonnade': {'from': (-373.0, -712.7), 'to': (-329.4, -677.7), 'y': 31.1, 'portico': 22.0, 'wall': 7.3},
+           'paving': [[(-377.8, -712.3), (-373.4, -717.9), (-324.6, -678.9), (-328.6, -671.9)], [(-356.3, -704.4), (-352.8, -707.2), (-346.6, -702.3), (-350, -699.4)]]}
+
+# ---------- CARRIER DRIVE OVER I-81 ----------
+# From an aerial photo, Google Street View (July 2019) and the National Bridge Inventory. start: where the west joint meets the road's centre line. axis: heading east.
+# deck: where the deck starts and stops along it. edges: how far the deck reaches north and south of the centre line. walk: the raised sidewalk. skew: the joints and the pier follow I-81, not the road.
+CARRIER = {'ways': (55731218, 819919105), 'start': (195.3, -115.4), 'axis': (0.8937, 0.4487), 'deck': (-14, 113), 'edges': (-7.5, 10.0), 'walk': (5.9, 9.6), 'skew': 1.18, 'length': 98.5, 'pier': 50,
+           'west': [(128.0, -120.0), (134.7, -122.0), (143.9, -124.0), (150.8, -124.9), (157.2, -125.2), (166, -124.8), (174, -123.6), (182.8, -121.7)], 'east': [(296.3, -64.7), (323.4, -50.4), (330.4, -47.5), (340, -44.4), (351.7, -41.9), (362, -40.5)], 'signal': (153.8, -118.9)}
+
+# ---------- THE STAIRS BETWEEN THE STADIUM AND D-HALL ----------
+# Up from the stadium, level across the train tracks, up to a landing, one step to the right, and up to Bluestone Drive. (x, z, height). None keeps the natural height.
+TRACK_STAIRS = {'profile': [(-349.0, -229.0, None), (-350.1, -232.9, 17.9), (-351.8, -241.7, 20.45), (-352.6, -245.5, 20.45), (-354.3, -253.2, 23.5), (-352.0, -257.0, 23.5), (-356.4, -276.4, 30.05)],
+                'landing': [(-356.6, -256.7), (-350.4, -257.8), (-350.2, -253.6), (-356.2, -252.9)], 'level': 23.5}
+# Paths in the map data that need a better line: way number -> points. An empty list leaves the way out.
+REROUTE = {713816889: [], 713816890: [], 431598665: [(51.5, -159.9), (57.5, -158.5), (62.1, -157.1), (72.0, -152.8)], 819919106: [(150.9, -117.5), (160.5, -117.5), (169.5, -116.4), (179.3, -114.8)], 431598688: [(292.8, -57.8), (326.5, -40.6), (335.1, -36.8), (342.3, -34.0), (355.8, -31)]}
+WIDER = {819919106: 3.4, 431598688: 3.4}
+# More paths: (kind, width, points...). pad: the asphalt where the stairs cross the tracks.
+PATHS = [('walk', 2.9, (3.2, -165.2), (28, -162.6)), ('steps', 2.4, (28, -162.6), (51.5, -159.9)),
+         ('steps', 2.6, (-350.1, -232.9), (-351.8, -241.7)), ('pad', 3.2, (-351.8, -241.7), (-352.6, -245.5)), ('steps', 2.6, (-352.6, -245.5), (-354.3, -253.2)), ('steps', 2.6, (-351.95, -257.2), (-356.4, -276.4)),
+         ('walk', 2.6, (-353.4, -701.9), (-360.4, -693.0)), ('walk', 2.2, (-328.2, -672.2), (-327.6, -664.5)), ('walk', 2.2, (-324.6, -678.6), (-315.5, -679.4))]
+
+# ---------- THE VILLAGE ----------
+# The main walk: twin concrete lanes with grass islands between them, from Duke Drive to Potomac Hall. main: the first and last point of each way in the map data.
+VILLAGE = {'bounds': [(-118, -262), (150, -262), (150, -72), (-118, -72)], 'main': [((215.3, -265.9), (-119.0, -263.6)), ((61.1, -182.4), (-55.0, -229.7)), ((66.0, -182.1), (122.6, -222.6))],
+           'squares': [[(-6, -207.5), (2, -209.5), (9.5, -201.5), (10.5, -192), (3, -188.5), (-4, -192.5)], [(-44.5, -221), (-38, -223.5), (-31, -218.5), (-31.5, -210), (-39, -209.5), (-45, -214)], [(47, -188.5), (57, -188.5), (67, -186.5), (69, -179), (60, -176.5), (50, -177.5)]],
+           'callbox': [(14.2, -204.4, 0.4)]}
+BINS = [(-8.8, -210.8, 2.6), (12.5, -188.6, -1.4), (70.5, -188.6, 0.2)]
+BENCHES = [(-9.4, -203.4, 1.3), (19.5, -199.4, 0.2), (4.6, -186.6, 3.1), (-47.6, -211.6, 0.9), (70.6, -176.2, -2.4), (-355.2, -697.2, 2.46), (-346.6, -690.4, 2.46)]
+# Mulched beds with shrubs
+def blob(x, z, a, b, turn=0): return ring(x, z, a, b, 12, turn)
+BEDS = [blob(13.2, -226.5, 3.2, 1.9, -0.5), blob(14.0, -236.5, 3.6, 2.0, -0.4), blob(-52, -236.6, 2.6, 1.6, 0.2), blob(-13.4, -178.4, 3.0, 1.5, -1.1), blob(-7.6, -158.4, 3.6, 2.1, 0.6), blob(-61.2, -152.8, 3.0, 1.8, 0.7)]
+SHRUBS = [(k, round(x + a * r, 1), round(z + b * r, 1), s) for (x, z), k, r in [((13.2, -226.5), 'low', 1), ((14, -236.5), 'juniper', 1), ((-52, -236.6), 'round', .8), ((-13.4, -178.4), 'low', .8), ((-7.6, -158.4), 'plum', 1.1), ((-61.2, -152.8), 'low', .9)] for a, b, s in [(-1.6, .4, .9), (-.4, -.5, 1.1), (.7, .5, .95), (1.7, -.4, 1.0)]]
+TREES = [(-370.6, -705.4, 2, .5), (-364.6, -698.5, 2, .5), (-357.6, -693.8, 0, .5), (-352.2, -685.1, 0, .5), (-346.2, -679.7, 2, .5), (-340.1, -673.9, 0, .5)]      # small trees on Holland Yates Hall's lawn. (x, z, kind, size)
+LAMPS = [(-367.6, -701.6), (-354.4, -690.0), (-343.0, -679.4), (-333.6, -668.4)]
+# Sand volleyball courts that the map data leaves out, measured on an aerial photo: the middle, which way it runs, length, width.
+SAND = [(-455.6, 70.3, -0.433, 0.901, 18.4, 9.4), (543.6, 390.9, 0.2395, 0.971, 19.1, 9.2)]

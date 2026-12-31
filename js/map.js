@@ -12,7 +12,7 @@ function drawSheet(streets) {
   sx.putImageData(im, 0, 0); x.imageSmoothingEnabled = true; x.drawImage(s, 0, 0, w, h); x.drawImage(streets, 0, 0, w, h);
   x.setTransform(SCALE, 0, 0, SCALE, -X0 * SCALE, -Z0 * SCALE); const poly = (p, f, l) => { x.beginPath(); p.forEach((q, i) => i ? x.lineTo(...q) : x.moveTo(...q)); x.closePath(); x.fillStyle = f; x.fill(); if (l) { x.strokeStyle = l; x.lineWidth = 1.6; x.stroke(); } };
   for (const l of W.lakes) poly(l.p, '#3d7f9c'); for (const b of W.buildings) if (!b.s && !b.o) poly(b.p, '#a89a88'); for (const b of W.buildings) if (b.s || b.o) poly(b.p, '#e8c86a', '#3a1466');
-  x.lineCap = 'round'; for (const o of [...W.bridges, ...W.tunnels]) { x.beginPath(); x.moveTo(...o.a); x.lineTo(...o.b); x.strokeStyle = o.h ? '#f3e9d2' : '#54565a'; x.setLineDash(o.h ? [4, 5] : []); x.lineWidth = o.w; x.stroke(); } x.setLineDash([]);
+  x.lineCap = 'round'; for (const o of [...W.bridges, ...W.tunnels]) { x.beginPath(); x.moveTo(...o.a); x.lineTo(...o.b); x.strokeStyle = o.h ? '#f3e9d2' : '#54565a'; x.setLineDash(o.h ? [4, 5] : []); x.lineWidth = o.w; x.stroke(); if (o.walk) { const d = (o.walk[0] + o.walk[1]) / 2; x.beginPath(); x.moveTo(o.a[0] - o.uz * d, o.a[1] + o.ux * d); x.lineTo(o.b[0] - o.uz * d, o.b[1] + o.ux * d); x.strokeStyle = '#d8d0bf'; x.lineWidth = o.walk[1] - o.walk[0]; x.stroke(); } } x.setLineDash([]);
 }
 
 export class Atlas {

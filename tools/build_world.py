@@ -89,13 +89,15 @@ for t in tunnels:
         at = lambda a, b: (c[0] + ox * b + oz * a, c[1] + oz * b - ox * a); e = d0 + WING['out']; f = WING['out'] * WING['lean']
         t.setdefault('aprons', []).append([at(-e + .4, f), at(-d0, .1), at(d0, .1), at(e - .4, f), at(4.4, 8.5), at(-4.4, 8.5)]); beds.append([at(-e, f), at(-d0, 0), at(d0, 0), at(e, f), at(e, f - WING['deep']), at(d0, -WING['deep']), at(-d0, -WING['deep']), at(-e, f - WING['deep'])])
 
+M.VILLAGE['squares'] = [list(Polygon(q).buffer(-2.6).buffer(2.6).exterior.coords) for q in M.VILLAGE['squares']]      # rounded corners
+
 # ---------- BRIDGES ----------
 ROAD_W = {'motorway': 11.5, 'motorway_link': 6, 'trunk': 13, 'trunk_link': 6, 'primary': 13.5, 'primary_link': 6, 'secondary': 12, 'secondary_link': 6, 'tertiary': 10.5, 'tertiary_link': 6, 'residential': 8.2, 'unclassified': 8, 'service': 5.6, 'track': 3.2,
           'footway': 2.4, 'path': 1.7, 'cycleway': 3, 'pedestrian': 5, 'steps': 2.6}
 WALKS = {'footway', 'path', 'cycleway', 'pedestrian', 'steps', 'track'}
 bridges = []
 for i, t, p in ways:
-    if not t.get('bridge') or not (t.get('highway') or t.get('railway')): continue
+    if not t.get('bridge') or not (t.get('highway') or t.get('railway')) or i in M.CARRIER['ways']: continue
     a, b = p[0], p[-1]
     if not all(X0 + 5 < q[0] < X1 - 5 and Z0 + 5 < q[1] < Z1 - 5 for q in p): continue
     a2, b2 = along(a, b, -3), along(b, a, -3); ya, yb = height(*a2), height(*b2); n = 14
@@ -104,12 +106,56 @@ for i, t, p in ways:
     w = ROAD_W.get(t.get('highway'), 4.5) + (3 if t.get('highway') in ('primary', 'secondary', 'tertiary') else 0.8)
     bridges.append({'n': t.get('name', 'Footbridge'), 'a': a2, 'b': b2, 'ya': ya, 'yb': yb, 'w': w, 'k': 'rail' if t.get('railway') else 'walk' if t.get('highway') in WALKS else 'road', 'id': i}); print(f"bridge {t.get('name', t.get('highway') or 'rail'):28s} drop {dip:.1f} m")
 
+# Carrier Drive over I-81: a road and a raised sidewalk on one deck. s: metres along it, heading east. d: metres to the south of the road's centre line.
+ease = lambda a, b, v: (lambda q: q * q * (3 - 2 * q))(np.clip((v - a) / (b - a), 0, 1))
+C = M.CARRIER; (cx0, cz0), (cux, cuz) = C['start'], C['axis']; over = lambda s, d: (cx0 + cux * s - cuz * d, cz0 + cuz * s + cux * d); s0, s1 = C['deck']; d0, d1 = C['edges']; mid = (d0 + d1) / 2
+ya, yb = height(*over(s0, 0)), height(*over(s1, 0)); deck_y = lambda s: ya + (yb - ya) * (s - s0) / (s1 - s0)
+S, D = (gx - cx0) * cux + (gz - cz0) * cuz, (gz - cz0) * cux - (gx - cx0) * cuz; T = S + C['skew'] * D; nat = land.copy()
+for line1 in (C['west'], C['east']):      # the ways up to the bridge: level from side to side, so the sidewalk and the road meet
+    l = LineString(line1); near = np.argwhere((gx > min(q[0] for q in line1) - 30) & (gx < max(q[0] for q in line1) + 30) & (gz > min(q[1] for q in line1) - 30) & (gz < max(q[1] for q in line1) + 30)); samples = np.array([height(*l.interpolate(m).coords[0]) for m in np.arange(0, l.length, 1)]); samples = gaussian_filter(samples, 3, mode='nearest')
+    for j, i in near:
+        m = l.project(Point(gx[j, i], gz[j, i])); q, e = l.interpolate(max(m - .5, 0)), l.interpolate(min(m + .5, l.length)); side = ((e.x - q.x) * (gz[j, i] - q.y) - (e.y - q.y) * (gx[j, i] - q.x)) / max(math.dist((q.x, q.y), (e.x, e.y)), .01)
+        if s0 < S[j, i] < s1 or (m <= 0 or m >= l.length) and l.distance(Point(gx[j, i], gz[j, i])) > 12: continue
+        w = 1 - float(ease(11, 21, side)) if side > 0 else 1 - float(ease(8.6, 17, -side)); land[j, i] += (samples[int(min(m, len(samples) - 1))] - land[j, i]) * w * float(ease(0, 14, min(m if line1 is C['west'] else l.length - m, 14)))
+on = (S >= s0) & (S <= s1); inn = (D > d0 - 1.6) & (D < d1 + 1.6); flat = deck_y(S) - .05 - .25 * ease(s0, s0 + 7, S) * (1 - ease(s1 - 7, s1, S)); far = np.maximum(d0 - 1.6 - D, D - d1 - 1.6)
+bank = np.maximum(flat - np.maximum(far, 0) * .55, nat); ground1 = np.where(inn, flat, np.where(far < 12, np.minimum(bank, np.maximum(flat, nat)), nat)); span_in = (T > 1.2) & (T < C['length'] - 1.2)
+land[:] = np.where(on & ~span_in & (far < 14), ground1, land); land[:] = np.where(on & span_in & (far < 3), np.minimum(nat, deck_y(S) - 2.7), land)
+a, b = over(s0, mid), over(s1, mid); bridges.append({'n': 'Carrier Drive', 'a': a, 'b': b, 'ya': deck_y(s0), 'yb': deck_y(s1), 'w': d1 - d0, 'k': 'carrier', 'id': C['ways'][0], 'walk': [round(C['walk'][0] - mid, 2), round(d1 - mid, 2), .15]}); print(f"bridge Carrier Drive                clear by {min(deck_y(s) - height(*over(s, 0)) for s in (30, 50, 70)):.1f} m")
+overpass = {'start': [cx0, cz0], 'axis': [cux, cuz], 'deck': [s0, s1], 'edges': [d0, d1], 'walk': C['walk'], 'skew': C['skew'], 'length': C['length'], 'pier': C['pier'], 'y': [round(deck_y(s0), 3), round(deck_y(s1), 3)], 'west': C['west'], 'east': C['east'], 'signal': C['signal']}
+
+def level(poly, y, out):      # flatten the land inside an outline, and ease back to the natural slope over the next few metres
+    x0, z0, x1, z1 = poly.bounds; global land
+    for j, i in np.argwhere((gx > x0 - out - 3) & (gx < x1 + out + 3) & (gz > z0 - out - 3) & (gz < z1 + out + 3)): land[j, i] += (y - land[j, i]) * (1 - float(ease(1.3, 1.3 + out, poly.distance(Point(gx[j, i], gz[j, i])))))
+def slope_to(path, out=4.5, half=1.6):      # shape the land along a path: [(x, z, y)], with y None to keep the natural height
+    pts = [(x, z, height(x, z) if y is None else y) for x, z, y in path]; l = LineString([q[:2] for q in pts]); at = [0]
+    for a, b in zip(pts, pts[1:]): at.append(at[-1] + math.dist(a[:2], b[:2]))
+    x0, z0, x1, z1 = l.bounds
+    for j, i in np.argwhere((gx > x0 - out - 3) & (gx < x1 + out + 3) & (gz > z0 - out - 3) & (gz < z1 + out + 3)):
+        q = Point(gx[j, i], gz[j, i]); land[j, i] += (np.interp(l.project(q), at, [p[2] for p in pts]) - land[j, i]) * (1 - float(ease(half, half + out, l.distance(q))))
+slope_to(M.TRACK_STAIRS['profile']); level(Polygon(M.TRACK_STAIRS['landing']), M.TRACK_STAIRS['level'], 3)
+# Sand volleyball. Each court: the middle, which way it runs, its length and width. The map data has some, and the aerial photos show more.
+sand = []
+for i, t, p in ways:
+    if 'volleyball' in t.get('sport', '') and t.get('leisure') == 'pitch' and len(p) > 3:
+        q = list(orient(clean(p).minimum_rotated_rectangle, 1.0).exterior.coords)[:-1]; q = q if math.dist(q[0], q[1]) >= math.dist(q[1], q[2]) else q[1:] + q[:1]; L, B = math.dist(q[0], q[1]), math.dist(q[1], q[2]); u = ((q[1][0] - q[0][0]) / L, (q[1][1] - q[0][1]) / L); c = Polygon(q).centroid
+        if B > 22: sand += [(c.x - u[1] * k * B / 4, c.y + u[0] * k * B / 4, *u, L, B / 2) for k in (-1, 1)]      # two courts side by side
+        else: sand.append((c.x, c.y, *u, L, B))
+sand += M.SAND; sand = [q for q in sand if X0 + 30 < q[0] < X1 - 30 and Z0 + 30 < q[1] < Z1 - 30]
+sand_box = lambda q, m=0: Polygon([(q[0] + q[2] * a * (q[4] / 2 + m) - q[3] * b * (q[5] / 2 + m), q[1] + q[3] * a * (q[4] / 2 + m) + q[2] * b * (q[5] / 2 + m)) for a, b in ((-1, -1), (1, -1), (1, 1), (-1, 1))])
+for q in sand: level(sand_box(q), round(height(q[0], q[1]), 2), 5)
+colonnade = M.HOLLAND['colonnade']; level(LineString([colonnade['from'], colonnade['to']]).buffer(4.2), colonnade['y'], 5)
+
+def parts1(g): return [q for q in getattr(g, 'geoms', [g]) if isinstance(q, Polygon)]
 # ---------- ROADS AND GROUND ----------
 roads, areas, sports = [], [], []
+beds += M.BEDS
 for t in tunnels: areas += [('plaza', q) for q in t.pop('aprons')]
-span = {b['id'] for b in bridges}; inside = Polygon([(X0, Z0), (X1, Z0), (X1, Z1), (X0, Z1)])
+span = {b['id'] for b in bridges} | set(M.CARRIER['ways']); inside = Polygon([(X0, Z0), (X1, Z0), (X1, Z1), (X0, Z1)])
+village = Polygon(M.VILLAGE['bounds']); is_near = lambda a, b: math.dist(a, b) < .6
 for i, t, p in ways:
     if len(p) < 2: continue
+    p = M.REROUTE.get(i, p)
+    if not p: continue
     h = t.get('highway'); under = t.get('tunnel')
     if h and i not in span and i != 336018026 and not (under == 'yes' and h in WALKS):
         w = ROAD_W.get(h)
@@ -118,7 +164,8 @@ for i, t, p in ways:
         if t.get('oneway') == 'yes' and h in ('residential', 'service', 'tertiary'): w *= 0.75
         kind = 'steps' if h == 'steps' else 'walk' if h in ('footway', 'cycleway', 'pedestrian') and t.get('surface') not in ('dirt', 'ground', 'gravel', 'fine_gravel') else 'trail' if h in WALKS else 'aisle' if t.get('service') == 'parking_aisle' else 'lane' if h == 'service' else 'freeway' if h == 'motorway' else 'street'
         if h in WALKS and len(p) > 3 and p[0] == p[-1] and t.get('amenity') is None and h == 'pedestrian': areas.append(('plaza', p))
-        roads.append({'k': kind, 'w': w, 'n': t.get('name') if h not in ('service',) else None, 'p': p, 'two': h in ('primary', 'secondary', 'tertiary', 'trunk') and t.get('oneway') != 'yes', 's': t.get('surface', '')})
+        lane1 = kind == 'walk' and any(is_near(p[0], a) and is_near(p[-1], b) for a, b in M.VILLAGE['main']); w = i in M.WIDER and M.WIDER[i] or (3.8 if lane1 else 2.9 if kind == 'walk' and village.contains(LineString(p)) else w)
+        roads.append({**({'m': 1} if lane1 else {}), 'k': kind, 'w': w, 'n': t.get('name') if h not in ('service',) else None, 'p': p, 'two': h in ('primary', 'secondary', 'tertiary', 'trunk') and t.get('oneway') != 'yes', 's': t.get('surface', '')})
         for q in tunnels if h in WALKS else []:      # the path runs through the tunnel, so don't paint it on the hill above
             cut = LineString(p).difference(LineString([along(q['a'], q['b'], .3), along(q['b'], q['a'], .3)]).buffer(3.4, cap_style='flat')); bits = [list(g.coords) for g in getattr(cut, 'geoms', [cut]) if g.length > .5]
             if len(bits) != 1 or bits[0] != p: roads[-1]['p'] = bits[0]; roads += [{**roads[-1], 'p': b} for b in bits[1:]]
@@ -137,6 +184,7 @@ for i, t, p in ways:
         elif t.get('name') == 'Edith J. Carrier Arboretum': k = 'wood'
         if k == 'football' and t.get('name') != 'Zane Showker Field': k = 'practice'
         if k in ('pitch', 'practice') and (sport == 'field_hockey' or 'turf' in t.get('surface', '') or any((sum(q[0] for q in p) / len(p) - a) ** 2 + (sum(q[1] for q in p) / len(p) - b) ** 2 < 95 ** 2 for a, b in [(96, 275)])): k = 'turf'
+        if k == 'sand' and 'volleyball' in sport: k = None      # drawn from the list of sand courts
         if k: areas.append((k, p)); sports.append((sport, p)) if t.get('leisure') == 'pitch' else None
 for r in src['RR']:
     if r[1].get('leisure') == 'track':
@@ -153,6 +201,18 @@ for r in roads:
         for g in getattr(c, 'geoms', [c]):
             if g.geom_type == 'LineString' and streets[j][1] * 0.8 < g.length < streets[j][1] * 1.7: q = list(g.coords); crossings.append([q[0], q[-1]])
 print('crossings', len(crossings))
+for q in sand: areas.append(('sand', list(sand_box(q).exterior.coords)))
+for q in M.VILLAGE['squares'] + [M.TRACK_STAIRS['landing']] + M.HOLLAND['paving']: areas.append(('plaza', q))
+for k, w, *p in M.PATHS: roads.append({'k': k, 'w': w, 'n': None, 'p': p, 'two': False, 's': ''})
+# Handrails run round the outside of each flight of steps and its landings, with gaps where you walk in.
+flights = [r for r in roads if r['k'] == 'steps']; rail_shape = unary_union([LineString(r['p']).buffer(r['w'] / 2, cap_style='flat', join_style='mitre') for r in flights] + [Polygon(M.TRACK_STAIRS['landing'])]); ends = []
+for r in flights:
+    for a, b in ((r['p'][0], r['p'][1]), (r['p'][-1], r['p'][-2])): l = math.dist(a, b) or 1; nx, nz = -(b[1] - a[1]) / l, (b[0] - a[0]) / l; o = r['w'] / 2 - .06; ends.append(LineString([(a[0] - nx * o, a[1] - nz * o), (a[0] + nx * o, a[1] + nz * o)]).buffer(.35, cap_style='flat'))
+def lines_of(g): g = linemerge(g) if g.geom_type == 'MultiLineString' else g; return [q for q in getattr(g, 'geoms', [g]) if q.geom_type == 'LineString' and q.length > .6]
+handrails = [list(q.coords) for q in lines_of(rail_shape.boundary.difference(unary_union(ends + [LineString(r['p']).buffer(r['w'] / 2 - .1) for r in roads if r['k'] in ('walk', 'rail', 'pad')])))]
+# Kerbs along the main walk through the Village, open wherever another path joins it.
+main_walk = unary_union([LineString(r['p']).buffer(r['w'] / 2, cap_style='flat') for r in roads if r.get('m')] + [Polygon(q) for q in M.VILLAGE['squares']]).buffer(.4).buffer(-.4); joins = unary_union([LineString(r['p']).buffer(r['w'] / 2 + .1) for r in roads if r['k'] in ('walk', 'street', 'lane', 'steps') and not r.get('m') and LineString(r['p']).distance(main_walk) < 1])
+kerbs = [list(q.simplify(.05).coords) for q in lines_of(main_walk.boundary.difference(joins))]; islands = [Polygon(h) for g in parts1(main_walk) for h in g.interiors if 12 < Polygon(h).area < 420]
 for w in M.WOODS: areas.append(('wood', w))
 campus = [clean(Polygon(linemerge([LineString(unpack(m[2]))]).coords)) for r in src['RR'] if r[1].get('name') == 'James Madison University' for m in r[2] if m[2] and len(m[2]) > 6 and unpack(m[2])[0] == unpack(m[2])[-1]]
 
@@ -214,7 +274,7 @@ for r in src['RR']:
     if 'building' in r[1]: raw += [(r[0], r[1], unpack(m[2])) for m in r[2] if m[2] and m[0] == 'outer']
 field = clean(next(p for i, t, p in ways if t.get('name') == 'Zane Showker Field'))
 taken = []
-def emit(f, ref, bottom, eave, lh, wall, roof, shape, name=None, sec=None, owner=None, door=None, under=False, sides=None):
+def emit(f, ref, bottom, eave, lh, wall, roof, shape, name=None, sec=None, owner=None, door=None, under=False, sides=None, blank=False, cap=None):
     """Write down one block: an outline with one roof. Returns its record."""
     f = orient(f, 1.0); ring = list(f.exterior.coords)[:-1]; rec = {'g': round(ref, 2), 'e': round(eave, 2), 'b': round(bottom, 2), 'lh': round(lh, 2), 'w': wall, 'r': roof}
     if name: rec['n'] = name
@@ -222,12 +282,13 @@ def emit(f, ref, bottom, eave, lh, wall, roof, shape, name=None, sec=None, owner
     if owner: rec['o'] = owner
     if door: rec['d'] = [round(v, 2) for v in door]
     if under: rec['u'] = 1
+    if blank: rec['q'] = 1      # no windows
     slope = 0.62 if roof == 'tile' else 0.32 if roof in ('white', 'light') else 0.5
     if shape == 'gable':
         q = sides or as_box(f)
         if q: rec['rv'], rec['ri'], ring, tops = gable_roof(q, eave, slope if roof in ('white', 'light') else 0.62); rec['t'] = [round(v, 2) for v in tops]
         else: shape = 'hip'
-    if shape == 'hip': rec['rv'], rec['ri'] = hip_roof(f, slope, 8.5 if roof in ('grey', 'slate') and f.area > 1200 else 6.4 if roof in ('tile', 'blue') else 5.2)
+    if shape == 'hip': rec['rv'], rec['ri'] = hip_roof(f, slope, cap or 8.5 if cap or roof in ('grey', 'slate') and f.area > 1200 else 6.4 if roof in ('tile', 'blue') else 5.2)
     if shape == 'level': _, rec['ri'] = tri(f, [0] * (1 + len(f.interiors))); rec['f'] = 1
     rec['p'] = ring; blds.append(rec); return rec
 def seats(f, dist, low, high, slope, ref, rise=None, bottom=None, roof='flat', **more):
@@ -323,6 +384,50 @@ def bridgeforth(f, n, sec):
                    gates=[['Gate A', [r1(at(*q)) for q in M.GATE_A['posts']]], ['Gate E', [r1(at(*q)) for q in M.GATE_E['posts']]]], lights=[r1((*at(s, 80), ref + 30)) for s in (-36, -9, 18)], door=r1((-365.6, -19.6)), tower=r1((*at(70, 63.4), ref + 23)))
     # The rows of Gate E's landing need a wall to lean on.
     stadium['landing'] = [r1((*at(h0, 96), *at(h1, 96), ref + C)), r1((*at(h0, 84), *at(h0, 96), ref + C))]
+fronts = {}
+def framed(mid, axis):      # a hall's own directions: a runs along its front, b comes out of it
+    (cx, cz), (ux, uz) = mid, axis; at = lambda a, b: (cx + ux * a - uz * b, cz + uz * a + ux * b); return at, lambda a0, a1, b0, b1: orient(Polygon([at(a0, b0), at(a1, b0), at(a1, b1), at(a0, b1)]), 1.0)
+def note(n, mid, axis, y, **more): fronts[n] = {'mid': [round(v, 2) for v in mid], 'yaw': round(math.atan2(-axis[1], axis[0]), 5), 'y': round(y, 2), **more}
+def warren(f, n, sec, ref, bottom, door):
+    """The Union's west half: a brick base, a glass floor, and a concrete floor that hangs out over it between two brick ends."""
+    H = M.WARREN; at, box = framed(H['mid'], H['axis']); a, b, e = H['half'][0], H['half'][1], H['ends']; f0 = f.intersection(box(-a - 2, a + 2, -b - 2, b + 2))
+    emit(clean(f), ref, bottom, ref + .5, 9, 'brick', 'light', 'level', name=n, sec=sec, door=door, blank=True)
+    emit(box(-a + e, a - e, -b + 3.2, b - 3.2), ref + .4, ref + .4, ref + H['glass'], H['glass'] / 2, 'glass', 'flat', 'level', owner=n)
+    for s in (-1, 1): emit(box(min(s * a, s * (a - e)), max(s * a, s * (a - e)), -b, b), ref, bottom, ref + H['top'] + .5, 9, 'brick', 'light', 'level', owner=n, blank=True)
+    emit(box(-a + e, a - e, -b - 1.1, b + 1.1), ref + H['glass'], ref + H['glass'], ref + H['top'], 9, 'cream', 'light', 'level', owner=n, under=True, blank=True)
+    emit(box(-a + 2.6, a - 2.6, -b + 2, b - 2), ref + H['top'], ref + H['top'] - .3, ref + H['top'] + .7, 9, 'cream', 'teal', 'hip', owner=n, blank=True, cap=3.0)
+    x, z, w, d, h = H['tower']; emit(box(x - w / 2, x + w / 2, z - d / 2, z + d / 2), ref, bottom, ref + h, 9, 'brick', 'flat', 'level', owner=n, blank=True)
+    note(n, H['mid'], H['axis'], ref, half=[a, b], ends=e, glass=H['glass'], top=H['top'])
+def taylor(f, n, sec, ref, bottom, door):
+    """The Union's east half: plain brick walls, tall windows in a concrete frame, and a deep concrete crown."""
+    H = M.TAYLOR; at, box = framed(H['mid'], H['axis']); a, b = H['half']; whole = box(-a, a, -b, b); ref = height(*at(a + 1, 0)); door = (*at(a, 0), *H['axis'], ref)
+    emit(whole, ref, bottom, ref + H['crown'], 9, 'brick', 'flat', 'level', name=n, sec=sec, door=door, blank=True)
+    emit(orient(whole.buffer(.75, join_style='mitre'), 1.0), ref + H['crown'], ref + H['crown'], ref + H['top'], 9, 'cream', 'light', 'level', owner=n, under=True, blank=True)
+    emit(orient(whole.buffer(-1.4, join_style='mitre'), 1.0), ref + H['top'], ref + H['top'] - .3, ref + H['top'] + .6, 9, 'cream', 'slate', 'hip', owner=n, blank=True, cap=2.6)
+    note(n, H['mid'], H['axis'], ref, half=[a, b], crown=H['crown'], top=H['top'])
+def dhall(f, n, sec, ref, bottom, door):
+    """D-Hall: a bluestone ground floor with arches, a glass dining floor behind a long terrace, pale panels on the other sides, and a clock tower."""
+    H = M.DHALL; at, box = framed(H['mid'], H['axis']); a = H['half']; y = H['y']; T = H['terrace']; big = lambda g: [clean(q) for q in parts(g) if q.area > 8]
+    for k, g in enumerate(sorted(big(f), key=lambda g: -g.area)): emit(g, y, bottom, y + H['floor'], H['floor'], 'stone', 'light', 'level', **({'name': n, 'sec': sec, 'door': door} if not k else {'owner': n}), blank=True)
+    upper = f.difference(box(-80, 80, -T, 6)); front = box(-a + .3, a - 7.6, -T - 5, -T)
+    for g in big(upper.difference(front.buffer(.02))): emit(g, y + H['floor'], y + H['floor'] - .1, y + H['eave'], (H['eave'] - H['floor']) / 2, 'white', 'light', 'level', owner=n)
+    emit(clean(front), y + H['floor'], y + H['floor'] - .1, y + H['eave'], (H['eave'] - H['floor']) / 2, 'glass', 'flat', 'level', owner=n)
+    roof = clean(unary_union([box(*H['roof'])])); emit(roof, y + H['eave'], y + H['eave'] - .25, y + H['eave'] + .1, 9, 'white', 'rust', 'hip', owner=n, under=True, blank=True, cap=3.4)
+    emit(clean(roof.buffer(-10.5, join_style='mitre')), y + H['eave'] + 1, y + H['eave'] + 1, y + H['eave'] + 3.9, 9, 'metal', 'white', 'level', owner=n, under=True, blank=True)
+    emit(box(a - 7.4, a, -7.4, .15), y, bottom, y + H['clock'], 9, 'stone', 'flat', 'level', owner=n, blank=True)
+    note(n, H['mid'], H['axis'], y, half=a, floor=H['floor'], eave=H['eave'], terrace=T, clock=H['clock'])
+def holland(f, n, sec, ref, bottom, door):
+    """Holland Yates Hall: blue glass wings on each side of a brick spine with stepped gables, over a low bluestone floor. The colonnade and towers in front are in js/holland.js."""
+    H = M.HOLLAND; at, box = framed(H['mid'], H['axis']); y = H['y']; c = H['colonnade']; l = math.dist(c['from'], c['to']); u = ((c['to'][0] - c['from'][0]) / l, (c['to'][1] - c['from'][1]) / l); door = (c['from'][0] + u[0] * c['portico'] + u[1] * c['wall'], c['from'][1] + u[1] * c['portico'] - u[0] * c['wall'], -u[1], u[0], y); a, back1 = H['half'], H['deep']; s, t = H['spine'], H['top']; big = lambda g: [clean(q) for q in parts(g) if q.area > 8]
+    main = box(-a, a, -back1, 0); spine = box(-s, s, -back1 - .9, .9)
+    for k, g in enumerate(sorted(big(f.difference(main.union(spine).buffer(.02))), key=lambda g: -g.area)): emit(g, y, bottom, y + H['low'], H['low'], 'stone' if k != H['brick part'] else 'brick', 'light', 'level', **({'name': n, 'sec': sec, 'door': door} if not k else {'owner': n}))
+    for x0, x1 in ((-a, -s), (s, a)): emit(box(x0, x1, -back1, 0), y, bottom, y + t, t / 5, 'blueglass', 'flat', 'level', owner=n)
+    q = [at(-s, .9), at(-s, -back1 - .9), at(s, -back1 - .9), at(s, .9)]; q = q if Polygon(q).exterior.is_ccw else [q[1], q[0], q[3], q[2]]
+    emit(clean(Polygon(q)), y, bottom, y + t + .8, 9, 'brick', 'cobalt', 'gable', sides=q, owner=n, blank=True)
+    for x0, x1 in ((-s - 3.6, -s), (s, s + 3.6)): emit(box(x0, x1, .02, .9), y, bottom, y + H['shoulder'], 9, 'brick', 'light', 'level', owner=n, blank=True)
+    emit(orient(Polygon([at(-3.7, .85), at(-2.3, 2.5), at(2.3, 2.5), at(3.7, .85)]), 1.0), y + 5.2, y + 5.2, y + 15.2, 2.5, 'blueglass', 'light', 'level', owner=n, under=True)
+    c = H['colonnade']; note(n, H['mid'], H['axis'], y, half=a, deep=back1, spine=s, top=t, shoulder=H['shoulder'], colonnade=c)
+HALLS = {'Warren Hall': warren, 'Taylor Hall': taylor, 'D-Hall': dhall, 'Holland Yates Hall': holland}
 small = [(Point(x, z), *rest) for x, z, *rest in M.SMALL]
 urec_front = {}
 def urec(f, n, sec, back_ref):
@@ -376,8 +481,9 @@ for i, t, p in raw:
         q = as_box(f.minimum_rotated_rectangle); ang = 27.5; mid = (f.centroid.x, f.centroid.y); w = turned(f, ang, mid); xs, zs = [a for a, _ in w], [b for _, b in w]; near = lambda axis, v: [q for q in w if abs(q[axis] - v) < 2.2]
         T, B, R, L = near(1, min(zs)), near(1, max(zs)), near(0, max(xs)), near(0, min(xs)); lo, hi = lambda q, a: min(c[a] for c in q), lambda q, a: max(c[a] for c in q)
         blocks = [(lo(B, 0), hi(B, 0), max(zs) - 27, max(zs), 4), (lo(T, 0), hi(T, 0), min(zs), min(zs) + 25, 4), (max(xs) - 19, max(xs), lo(R, 1), hi(R, 1), 4), (min(xs), min(xs) + 15, lo(L, 1), hi(L, 1), 2)]
-        gabled(f, ref, bottom, ang, mid, blocks, n, sec, 'dark', 'brown', 2.9, door); continue
+        gabled(f, ref, bottom, ang, mid, blocks, n, sec, 'dark', 'slate', 2.9, door); continue
     if n in M.GABLES: ang, mid, wall, roof, blocks = M.GABLES[n]; gabled(f, ref, bottom, ang, mid, blocks, n, sec, wall, roof, 3.1, door); continue
+    if n in HALLS: HALLS[n](f, n, sec, ref, bottom, door); f = Polygon()
     # Cut out the wings that differ, then build what is left. The biggest piece carries the name.
     rest = f
     if n == 'University Recreation Center (UREC)': urec(f, n, sec, ref); rest = Polygon()
@@ -386,10 +492,13 @@ for i, t, p in raw:
         for g in parts(rest.intersection(c)):
             if g.area > 6: emit(clean(g).simplify(0.1), ref, bottom, max(ref + h2, high + 2.5), h2 / lv2, *k, owner=n)
         rest = rest.difference(c.buffer(0.02))
-    for k, g in enumerate(sorted((g for g in parts(rest) if g.area > 6), key=lambda g: -g.area)): emit(clean(g), ref, bottom, top, lh, wall, roof, shape, **({'name': n, 'sec': sec, 'door': door if wall != 'deck' else None} if not k else {'owner': n}))
+    if n in M.BLANK: before = len(blds)
+    for k, g in enumerate(sorted((g for g in parts(rest) if g.area > 6), key=lambda g: -g.area)): emit(clean(g), ref, bottom, top, lh, wall, roof, shape, **({'name': n, 'sec': sec, 'door': door if 'deck' not in wall else None} if not k else {'owner': n}))
+    if n in M.BLANK:
+        for b in blds[before:]: b['q'] = 1
     if n in M.INSET: d, h0, h1, *k = M.INSET[n]; emit(clean(f.buffer(-d, join_style='mitre')), ref + h0, ref + h0 - 1, ref + h1, 4, *k, owner=n)
     for pts, h0, h1, *k in M.ADD.get(n, []):
-        g = drawn(pts, h1); floors = max(1, round((h1 - h0) / 4.2)); emit(g, ref + h0, bottom if not h0 else ref + h0 - (0 if n == 'Holland Yates Hall' and h0 < 6 else 1), ref + h1, (h1 - h0) / floors, *k, owner=n, under=n == 'Holland Yates Hall' and 0 < h0 < 6)
+        g = drawn(pts, h1); floors = max(1, round((h1 - h0) / 4.2)); emit(g, ref + h0, bottom if not h0 else ref + h0 - (0 if n == 'Holland Yates Hall' else 1), ref + h1, (h1 - h0) / floors, *k, owner=n, under=n == 'Holland Yates Hall', blank=n == 'Grace Street Parking Deck')
         if not h0: taken.append(g)
 refs = {}
 for n, sec, pts, lv, h0, h1, wall, roof, shape in M.EXTRA:
@@ -414,7 +523,7 @@ for k, p in areas: dr.polygon(T(p), fill=AREA[k])
 def stroke(p, w, c):
     q = T(p); dr.line(q, fill=c, width=max(1, round(w * 2)), joint='curve')
     for x, y in (q[0], q[-1]): dr.ellipse([x - w, y - w, x + w, y + w], fill=c)
-for r in sorted(roads, key=lambda r: {'stream': 0, 'trail': 1, 'walk': 2, 'steps': 2}.get(r['k'], 3)):
+for r in sorted(roads, key=lambda r: {'stream': 0, 'trail': 1, 'walk': 2, 'steps': 2, 'pad': 4}.get(r['k'], 3)):
     stroke(r['p'], r['w'] + (0.5 if r['k'] in ('walk', 'street') else 0), {'stream': WET, 'rail': BED, 'walk': PATH, 'steps': PATH, 'trail': PATH}.get(r['k'], TAR))
 for f in taken: dr.polygon(T(f.buffer(0.5).exterior.coords), fill=HOUSE)
 for l in lakes: dr.polygon(T(l['p'].exterior.coords), fill=WET)
@@ -425,7 +534,7 @@ ground = np.array(im)[::2, ::2]
 
 # ---------- LAMPS, BENCHES, GOALS AND EVERYTHING ELSE THAT STANDS ON THE GROUND ----------
 # Bike racks, bus stops, power poles, steps and solar panels are where the map says. Lamps and benches follow the campus paths by rule.
-props = {k: [] for k in ('lamp', 'bench', 'rack', 'shelter', 'pole', 'flood', 'uprights', 'goal', 'hockey', 'hoop', 'flag', 'net', 'fence', 'solar', 'mast', 'chimney', 'tank', 'jet', 'board')}
+props = {k: [] for k in ('lamp', 'bench', 'rack', 'shelter', 'pole', 'flood', 'uprights', 'goal', 'hockey', 'hoop', 'flag', 'net', 'fence', 'solar', 'mast', 'chimney', 'tank', 'jet', 'board', 'tall', 'callbox', 'bin')}
 fields, r1 = [], lambda *v: [round(float(q), 2) for q in v]
 nodes = [((q[0] / 10, q[1] / 10), t) for q, t in src['NN']]; within_map = lambda q, m=30: X0 + m < q[0] < X1 - m and Z0 + m < q[1] < Z1 - m
 kind = lambda x, z: ground[min(max(int(z - Z0), 0), H - 1), min(max(int(x - X0), 0), W - 1)]
@@ -441,17 +550,22 @@ for q, t in nodes:
     elif h == 'street_lamp': props['lamp'].append(r1(*q))
     elif pw == 'pole' and clear_of(*q, 0.5) and kind(*q) != TAR: props['pole'].append(r1(*q))
     elif a == 'bench': props['bench'].append(r1(*q, beside([l for l, _ in walks], walk_idx, *q)))
-on_campus = unary_union([c.buffer(0) for c in campus]); spots = {}
+on_campus = unary_union([c.buffer(0) for c in campus] + [village]); spots = {}      # the map's campus outline leaves out the Village
 def roomy(x, z, gap):
     a, b = int(x // 20), int(z // 20); return all(math.hypot(x - q[0], z - q[1]) > gap for i in (a - 1, a, a + 1) for j in (b - 1, b, b + 1) for q in spots.get((i, j), ()))
-def line_up(what, every, gap, off, only=lambda r: True):
+def line_up(what, every, gap, off, only=lambda r: True, into=None):
     for l, r in walks if what != 'street' else [(LineString(r['p']), r) for r in roads if r['k'] == 'street' and r['w'] < 14]:
         if not only(r) or l.length < 9: continue
         n = max(1, round(l.length / every))
         for k in range(n):
             d = (k + 0.5) * l.length / n; q, e = l.interpolate(d), l.interpolate(min(d + 0.5, l.length)); dx, dz = e.x - q.x, e.y - q.y; m = math.hypot(dx, dz) or 1; side = 1 if k % 2 else -1; o = r['w'] / 2 + off; x, z = q.x - dz / m * o * side, q.y + dx / m * o * side
             if not within_map((x, z)) or not on_campus.contains(Point(x, z)) or kind(x, z) not in (LAWN, ROUGH, WOOD) or not clear_of(x, z, 1.6) or not roomy(x, z, gap): continue
-            spots.setdefault((int(x // 20), int(z // 20)), []).append((x, z)); props['bench' if what == 'bench' else 'lamp'].append(r1(x, z, math.atan2(q.x - x, q.y - z)) if what == 'bench' else r1(x, z))
+            spots.setdefault((int(x // 20), int(z // 20)), []).append((x, z)); props[into or ('bench' if what == 'bench' else 'lamp')].append(r1(x, z, math.atan2(q.x - x, q.y - z)) if what == 'bench' or into else r1(x, z))
+line_up('walk', 24, 17, 1.0, lambda r: r.get('m'), 'tall')
+props['callbox'] += [r1(*q) for q in M.VILLAGE['callbox']]; props['bin'] += [r1(*q) for q in M.BINS]; props['bench'] += [r1(*q) for q in M.BENCHES]; props['lamp'] += [r1(*q) for q in M.LAMPS]
+for q in M.LAMPS + [b[:2] for b in M.BENCHES]: spots.setdefault((int(q[0] // 20), int(q[1] // 20)), []).append(tuple(q[:2]))
+for q in M.BINS + M.BENCHES + M.VILLAGE['callbox'] + M.LAMPS:
+    if kind(*q[:2]) in (PATH, TAR, HOUSE) and q[1] > -300: print('  in the way:', q)
 line_up('walk', 27, 17, 0.9, lambda r: r['k'] == 'walk'); line_up('street', 34, 20, 1.5); line_up('bench', 60, 7, 0.75, lambda r: r['k'] == 'walk')
 
 for sport, p in sports:
@@ -459,7 +573,7 @@ for sport, p in sports:
     if not q or not within_map(f.centroid.coords[0], 10): continue
     L, B = math.dist(q[0], q[1]), math.dist(q[1], q[2]); u = ((q[1][0] - q[0][0]) / L, (q[1][1] - q[0][1]) / L); v = (-u[1], u[0]); cx, cz = f.centroid.coords[0]; at = lambda a, b: (cx + u[0] * a + v[0] * b, cz + u[1] * a + v[1] * b); yaw = math.atan2(u[0], u[1])
     main = p == next(p2 for i2, t2, p2 in ways if t2.get('name') == 'Zane Showker Field')
-    if sport in ('soccer', 'field_hockey', 'american_football', 'tennis', 'pickleball', 'basketball', 'beachvolleyball', 'volleyball'): fields.append({'k': 'stadium' if main else sport, 'a': r1(cx, cz, u[0], u[1], L, B)})
+    if sport in ('soccer', 'field_hockey', 'american_football', 'tennis', 'pickleball', 'basketball'): fields.append({'k': 'stadium' if main else sport, 'a': r1(cx, cz, u[0], u[1], L, B)})
     if sport == 'american_football':
         for e in (-1, 1): props['uprights'].append(r1(*at(e * min(L / 2 - 0.5, 54.9), 0), yaw + (math.pi if e > 0 else 0)))
     elif sport in ('soccer', 'field_hockey') and L > 40:
@@ -467,9 +581,9 @@ for sport, p in sports:
     elif sport == 'basketball' and L > 12:
         for e in (-1, 1): props['hoop'].append(r1(*at(e * (L / 2 - 0.6), 0), yaw + (math.pi if e > 0 else 0)))
     elif sport in ('tennis', 'pickleball') and L < 45: props['net'].append(r1(*at(0, -B * 0.46), *at(0, B * 0.46), 1.0))
-    elif 'volleyball' in sport: props['net'].append(r1(*at(0, -B * 0.44), *at(0, B * 0.44), 2.4))
     if sport == 'tennis' and L < 45:
         for e in (-1, 1): props['fence'].append(r1(*at(e * (L / 2 + 0.8), -B * 0.5), *at(e * (L / 2 + 0.8), B * 0.5), 3))
+for q in sand: fields.append({'k': 'sand', 'a': r1(*q)})
 for i, t, p in ways:
     if t.get('barrier') == 'fence' and all(within_map(q) for q in p):
         for a, b in zip(p, p[1:]): props['fence'].append(r1(*a, *b, 2.4 if t.get('power') else 1.2))
@@ -492,10 +606,10 @@ print('grounds', {k: len(v) for k, v in props.items() if v}, '| fields', len(fie
 # ---------- TREES ----------
 hard = ~np.isin(ground, (ROUGH, LAWN, WOOD)); clear = distance_transform_edt(~hard); house = distance_transform_edt(ground != HOUSE); walk = distance_transform_edt(ground != PATH); wet = distance_transform_edt(ground != WET)
 oncampus = np.zeros_like(ground, bool); ci = Image.new('L', (W, H)); cd = ImageDraw.Draw(ci)
-for c in campus: cd.polygon([(x - X0, z - Z0) for x, z in c.exterior.coords], fill=1)
+for c in campus + [village]: cd.polygon([(x - X0, z - Z0) for x, z in c.exterior.coords], fill=1)
 oncampus = np.array(ci) > 0; open_pitch = Image.new('L', (W, H)); od = ImageDraw.Draw(open_pitch)
 for k, p in areas:
-    if k in ('pitch', 'turf', 'practice', 'diamond', 'football', 'infield', 'track', 'court'): od.polygon([(x - X0, z - Z0) for x, z in clean(p).buffer(3).exterior.coords], fill=1)
+    if k in ('pitch', 'turf', 'practice', 'diamond', 'football', 'infield', 'track', 'court', 'sand'): od.polygon([(x - X0, z - Z0) for x, z in clean(p).buffer(3).exterior.coords], fill=1)
 for i, t, p in ways:
     if t.get('leisure') == 'stadium' and len(p) > 3: od.polygon([(x - X0, z - Z0) for x, z in p], fill=1)
 for b in bridges: od.line([(b['a'][0] - X0, b['a'][1] - Z0), (b['b'][0] - X0, b['b'][1] - Z0)], fill=1, width=int(b['w'] + 8))
@@ -511,6 +625,15 @@ def room(x, z, gap):
     return all(math.hypot(x - q[0], z - q[1]) > gap for i in (a - 1, a, a + 1) for j in (b - 1, b, b + 1) for q in buckets.get((i, j), ()))
 def plant(x, z, kind, s): trees.append((x, z, kind, s)); buckets.setdefault((int(x // 6), int(z // 6)), []).append((x, z))
 quad = Point(-520, -525)
+for x, z, kind1, s in M.TREES: plant(x, z, kind1, s)
+for g in islands:      # a row of trees down the middle of each long grass island on the Village walk
+    r = list(g.minimum_rotated_rectangle.exterior.coords)[:-1]; r = r if math.dist(r[0], r[1]) >= math.dist(r[1], r[2]) else r[1:] + r[:1]; L, B = math.dist(r[0], r[1]), math.dist(r[1], r[2]); a, b = [((r[i][0] + r[j][0]) / 2, (r[i][1] + r[j][1]) / 2) for i, j in ((0, 3), (1, 2))]; n = max(1, int((L - 4) // 9))
+    for k in range(n):
+        q = Point(a[0] + (b[0] - a[0]) * (k + .5) / n, a[1] + (b[1] - a[1]) * (k + .5) / n); cross = LineString([(q.x - (b[1] - a[1]) / L * 30, q.y + (b[0] - a[0]) / L * 30), (q.x + (b[1] - a[1]) / L * 30, q.y - (b[0] - a[0]) / L * 30)]).intersection(g)
+        if cross.is_empty or cross.length < 1.6: continue
+        c = cross.centroid
+        if room(c.x, c.y, 5) and all(math.dist(p[:2], (c.x, c.y)) > 2 for p in props['tall'] + props['lamp']): plant(c.x, c.y, 0, .72 + .1 * (k % 3))
+print('village islands', len(islands), 'kerbs', len(kerbs), 'handrails', len(handrails), 'sand courts', len(sand))
 for _ in range(210000):
     x, z = rnd.uniform(X0 + 8, X1 - 8), rnd.uniform(Z0 + 8, Z1 - 8); i, j = int(x - X0), int(z - Z0); g = ground[j, i]
     if g not in (ROUGH, LAWN, WOOD) or noplay[j, i] or clear[j, i] < 2.2 or house[j, i] < 5: continue
@@ -536,13 +659,13 @@ def pack_b(b):
     if 'rv' in b: o['rv'] = [v for x, y, z in b['rv'] for v in (round(x * 10), round(y * 100), round(z * 10))]
     return o
 b2 = [pack_b(b) for b in blds]
-line = lambda r: {'k': r['k'], 'w': round(r['w'], 1), 'p': rows(r['p']), **({'n': r['n']} if r['n'] else {}), **({'two': 1} if r['two'] else {})}
+line = lambda r: {'k': r['k'], 'w': round(r['w'], 1), 'p': rows(r['p']), **({'n': r['n']} if r['n'] else {}), **({'two': 1} if r['two'] else {}), **({'m': 1} if r.get('m') else {})}
 spot = lambda b: {k: ([round(v, 2) for v in b[k]] if isinstance(b[k], tuple) else round(b[k], 2) if isinstance(b[k], float) else b[k]) for k in b if k != 'id'}
 marks = []
 for n, lat, lon, kind, text in LANDMARKS: x, z = place(lat, lon); marks.append({'n': n, 'x': round(x, 1), 'z': round(z, 1), 'k': kind, 't': text, **({'bed': M.JIMMY_BED} if kind == 'bigjimmy' else {})})
 world = {'made': 'tools/build_world.py', 'credit': 'Map data © OpenStreetMap contributors (ODbL). Elevation: USGS 3DEP via Terrain Tiles.', 'sea': SEA, 'origin': L0, 'kx': KX, 'ky': KY, 'size': [X0, X1, Z0, Z1, CELL],
          'sections': [{'n': n, 't': d, 'g': GROUNDS.get(n, [])} for n, (d, _) in SECTIONS.items()], 'roads': [line(r) for r in roads if LineString(r['p']).intersects(inside)], 'areas': [{'k': k, 'p': rows(p)} for k, p in areas if clean(p).intersects(inside)],
-         'crossings': [rows(c) for c in crossings], 'campus': [rows(c.exterior.coords) for c in campus], 'buildings': b2, 'lakes': [{'y': l['y'], 'p': rows(l['p'].simplify(.2).exterior.coords)} for l in lakes], 'bridges': [spot(b) for b in bridges], 'tunnels': [spot(t) for t in tunnels], 'marks': marks, 'porches': porches, 'stadium': stadium, 'urec': urec_front, 'props': props, 'fields': fields}
+         'crossings': [rows(c) for c in crossings], 'campus': [rows(c.exterior.coords) for c in campus], 'buildings': b2, 'lakes': [{'y': l['y'], 'p': rows(l['p'].simplify(.2).exterior.coords)} for l in lakes], 'bridges': [spot(b) for b in bridges], 'tunnels': [spot(t) for t in tunnels], 'marks': marks, 'porches': porches, 'stadium': stadium, 'urec': urec_front, 'overpass': overpass, 'fronts': fronts, 'kerbs': [rows(q) for q in kerbs], 'handrails': [rows(q) for q in handrails], 'shrubs': [[k, round(x, 1), round(z, 1), s] for k, x, z, s in M.SHRUBS], 'props': props, 'fields': fields}
 (OUT / 'world.json').write_text(json.dumps(world, separators=(',', ':'), ensure_ascii=False))
 q = np.clip(np.round(land * 50), -30000, 30000).astype('<i2'); d = q.copy(); d[:, 1:] = q[:, 1:] - q[:, :-1]; d[1:, 0] = q[1:, 0] - q[:-1, 0]
 # Mown grass: all of the Quad, a wide strip beside every path, and a narrow one through the woods. This comes last, so it doesn't move any trees.

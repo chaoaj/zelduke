@@ -47,7 +47,7 @@ SECTIONS = {
         'Cedar House': (3, BRICK, SLATE), 'Dogwood House': (3, BRICK, SLATE), 'Magnolia House': (3, BRICK, SLATE), 'Oak House': (3, BRICK, SLATE),
         'Alpha Sigma Tau': (3, BRICK, SLATE), 'Sigma Kappa': (3, BRICK, SLATE), 'Tri-Delta': (3, BRICK, SLATE), 'Delta Gamma': (3, BRICK, SLATE), 'Kappa Alpha Theta': (3, BRICK, SLATE), 'Alpha Sigma Alpha': (3, BRICK, SLATE),
         'Zeta Tau Alpha': (3, BRICK, SLATE), 'Tri-Sigma': (3, BRICK, SLATE), 'Alpha Phi': (3, BRICK, SLATE), 'Phi Mu': (3, BRICK, SLATE), 'Phi Sigma Sigma': (3, BRICK, SLATE), 'Alpha Delta Pi': (3, BRICK, SLATE)}),
-    'The Village': ('Nine brown-roofed halls joined by winding paths.', {
+    'The Village': ('Brick halls built in fours around small courtyards, joined by one long walk.', {
         'Frederikson Hall': (3, DARK, BROWN), 'Hanson Hall': (3, DARK, BROWN), 'Chappelear Hall': (3, DARK, BROWN), 'Weaver Hall': (3, DARK, BROWN), 'White Hall': (3, DARK, BROWN), 'Huffman Hall': (3, DARK, BROWN),
         'Dingledine Hall': (3, DARK, BROWN), 'Garber Hall': (3, DARK, BROWN), 'Potomac Hall': (6, BRICK, FLAT), 'The Hub': (2, TAN, FLAT), 'Cardinal House': (1, BRICK, SLATE)}),
     'Convocation and UREC': ('The recreation center, the Convocation Center and Paul Jennings Hall, across I-81.', {
@@ -85,6 +85,9 @@ LANDMARKS = [
     ('University Park', 38.42341, -78.86716, 'marker', 'Fields, courts and trails.'),
     ('Sentara Park', 38.42133, -78.86703, 'marker', 'The track and field and soccer stadium.'),
     ('Field Hockey Complex', 38.43378, -78.85660, 'marker', 'Field hockey inside a running track.'),
+    ('Village Sand Volleyball Court', 38.435665, -78.868989, 'marker', 'A sand court near Frederikson Hall and the basketball court.'),
+    ('Lake Sand Volleyball Court', 38.433588, -78.873647, 'marker', 'A sand court on the lawn beside Shorts Hall and Hartman Hall.'),
+    ('Skyline Sand Volleyball Court', 38.430745, -78.862182, 'marker', 'A sand court at the edge of the trees below Shenandoah Hall.'),
     ('Hillside Tennis Courts', 38.4376, -78.86822, 'marker', 'Six courts beside the train tracks.'),
     ('Mauck Stadium', 38.43662, -78.86600, 'marker', 'Long Field, with its bleachers behind home plate.'),
     ('UREC Turf', 38.43177, -78.86740, 'marker', 'Two lit turf fields beside Paul Jennings Hall.'),

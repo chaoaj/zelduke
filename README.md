@@ -2,7 +2,7 @@
 
 An open-world adventure across a life-size James Madison University campus, made with [Three.js](https://threejs.org/) r188. You play Bowers, the ranger from [Hunt the Wumpus 3D](https://github.com/chaoaj/hunt-the-wumpus-2d).
 
-**Version 0.0.5.** Every section of campus has its building exteriors and grounds at real scale, and Bowers now has his bow and a sword. Doors stay closed for now.
+**Version 0.0.6.** Every section of campus has its building exteriors and grounds at real scale, and Bowers now has his bow and a sword. Doors stay closed for now.
 
 - **Play it:** <https://chaoaj.github.io/zelduke/> (once GitHub Pages is on for this repo)
 - **What comes next:** [PLAN.md](PLAN.md) builds campus out one section at a time
@@ -72,6 +72,9 @@ The 3D view is still mostly visual. Finding your way through it without sight is
 | `js/statues.js` | Big Jimmy, Little Jimmy and Shmosby |
 | `js/shmosby.js` | The shape of Shmosby the dog |
 | `js/stadium.js`, `js/urec.js`, `js/tunnel.js` | Close-up details of the stadium, UREC's front and Duke Dog Alley |
+| `js/overpass.js`, `js/commons.js`, `js/holland.js` | The Carrier Drive bridge, the Union and D-Hall, and Holland Yates Hall's south side |
+| `js/village.js`, `js/sand.js` | The Village's main walk, and the sand volleyball courts |
+| `js/shapes.js` | Arches, kerbs, stonework and other shapes those files share |
 | `js/shrubs.js` | Bushes and flower beds |
 | `js/fight.js` | Ties the weapons together: arrow count, messages, aiming marks |
 | `js/aim.js`, `js/sword.js` | The bow and the sword |
@@ -104,7 +107,7 @@ To test in the browser's console, try `zelduke.go('Rose Library')` or `zelduke.h
 
 1. Change `VERSION` in `js/version.js`.
 2. Add what changed to the top of `release-notes.html`, and to the list below.
-3. Commit, then tag it: `git tag v0.0.6 && git push --tags`.
+3. Commit, then tag it: `git tag v0.0.7 && git push --tags`.
 
 | Number | When it goes up |
 | --- | --- |
@@ -121,6 +124,7 @@ To test in the browser's console, try `zelduke.go('Rose Library')` or `zelduke.h
 
 ## Release history
 
+- **0.0.6** (December 30, 2026): Carrier Drive crosses I-81 on one bridge with a raised sidewalk. The Union, D-Hall, Dukes Dining and the parking decks have their real materials. Holland Yates Hall has its bell tower, colonnade and pavilion. The Village's main walk has twin concrete lanes, kerbs, trees and lamps. Eight sand volleyball courts have nets. The stairs between the stadium and D-Hall are rebuilt.
 - **0.0.5** (December 30, 2026): Shmosby, a 14-pound Jack Russell and Chihuahua mix, stands in bronze outside the stadium, at life size.
 - **0.0.4** (December 30, 2026): A bow with 12 arrows, a sword with three cuts, and a practice yard. Bridgeforth Stadium has gates, a concourse and an upper deck. Duke Dog Alley's entrances and UREC's front are rebuilt from photos. Grass is mown on the Quad and along paths.
 - **0.0.3** (December 30, 2026): Every screen now fits and fills the window. Big Jimmy and Little Jimmy stand in bronze. Wilson Hall has its steps, columns and clock. No more grass in the tunnel.

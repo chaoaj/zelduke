@@ -33,7 +33,7 @@ export async function loadWorld() {
   // Wings and roof parts belong to a hall. The hall's box covers all of them.
   const halls = new Map(W.buildings.filter(b => b.s).map(b => [b.n, b])); for (const b of halls.values()) b.box = { x0: b.x0, x1: b.x1, z0: b.z0, z1: b.z1 };
   for (const b of W.buildings) { const h = b.o && halls.get(b.o); if (h) { h.box.x0 = Math.min(h.box.x0, b.x0); h.box.x1 = Math.max(h.box.x1, b.x1); h.box.z0 = Math.min(h.box.z0, b.z0); h.box.z1 = Math.max(h.box.z1, b.z1); } }
-  for (const [k, r, h] of [['lamp', 0.16, 4], ['bench', 0.5, 0.6], ['pole', 0.2, 9], ['flood', 0.4, 15], ['uprights', 0.22, 3], ['hoop', 0.16, 3], ['flag', 0.16, 9], ['rack', 0.7, 0.8]]) for (const q of W.props[k]) put(trunks, 8, q[0], q[1], { x: q[0], z: q[1], r, h });
+  for (const [k, r, h] of [['lamp', 0.16, 4], ['bench', 0.5, 0.6], ['pole', 0.2, 9], ['flood', 0.4, 15], ['uprights', 0.22, 3], ['hoop', 0.16, 3], ['flag', 0.16, 9], ['tall', 0.3, 6], ['callbox', 0.2, 2.6], ['bin', 0.35, 1.1], ['rack', 0.7, 0.8]]) for (const q of W.props[k]) put(trunks, 8, q[0], q[1], { x: q[0], z: q[1], r, h });
   // Porches with steps. x, z: the middle of the wall behind. nx, nz: outwards. d: how deep. y: the porch floor. run: how far the steps reach.
   W.porches = W.porches.map(([n, x, z, nx, nz, w, d, y, run, risers, top]) => ({ n, x, z, nx, nz, w, d, y, run, risers, top }));
   for (const o of W.porches) if (o.top) { const at = (s, t) => [o.x + o.nx * s + o.nz * t, o.z + o.nz * s - o.nx * t]; for (const t of o.cols = [-1, -1 / 3, 1 / 3, 1].map(k => k * (o.w / 2 - 0.85))) { const [x, z] = at(o.d - 0.75, t); W.round.push({ x, z, r: 0.6, h: 14 }); } for (const k of [-1, 1]) wall(...at(o.d - 0.1, k * (o.w / 2 - 0.35)), ...at(o.d + o.run, k * (o.w / 2 - 0.35)), 2.1); }
@@ -46,6 +46,13 @@ export async function loadWorld() {
     for (const y of [0, -1.1]) { low(-4.5, 6.4, 4.5, 6.4, 1.1, y); low(-8.9, -4, -8.9, 6.4, 1.1, y); low(8.9, -1.8, 8.9, 6.4, 1.1, y); for (const x of [-4.5, 4.5, -8.95, 8.95]) low(x, 6.4, x, 9.1, 1.1, y); } low(9, -1.75, 22.4, -1.75, 2.1, -1.1); for (const x of [-5.75, -1.95, 1.95, 5.75]) W.round.push({ x: at(x, -0.4)[0], z: at(x, -0.4)[1], r: 0.5, h: 6 }); }
   for (const [x, z, r, h] of [...W.props.chimney, ...W.props.tank]) W.round.push({ x, z, r, h }); for (const [x, z] of W.props.mast) W.round.push({ x, z, r: 1.7, h: 30 });
   for (const [k, h] of [['net', 0], ['fence', 0], ['solar', 1.7]]) for (const [ax, az, bx, bz, tall] of W.props[k]) wall(ax, az, bx, bz, h || tall);
+  W.kerbs = W.kerbs.map(points); W.handrails = W.handrails.map(points);
+  { const O = W.overpass, [ux, uz] = O.axis, at = (s, d) => [O.start[0] + ux * s - uz * d, O.start[1] + uz * s + ux * d], y = s => O.y[0] + (O.y[1] - O.y[0]) * (s - O.deck[0]) / (O.deck[1] - O.deck[0]);      // lamp posts on the Carrier Drive bridge
+    O.lamps = [5, 27, 49, 71, 93].map(s => [s, O.walk[0] + 0.45]); for (const [s, d] of O.lamps) wall(...at(s - 0.12, d), ...at(s + 0.12, d), 4, y(s)); W.round.push({ x: O.signal[0], z: O.signal[1], r: 0.25, h: 6 }); }
+  { const C = W.fronts['Holland Yates Hall'].colonnade, [ax, az] = C.from, l = C.l = Math.hypot(C.to[0] - ax, C.to[1] - az), ux = (C.to[0] - ax) / l, uz = (C.to[1] - az) / l, at = (t, n) => [ax + ux * t - uz * n, az + uz * t + ux * n]; C.axis = [ux, uz]; C.posts = [];      // the colonnade, its bell tower and its pavilion
+    for (let t = 4.7; t < l - 5.2; t += 3.15) for (const n of [-1.8, 1.8]) if (!(n > 0 && Math.abs(t - C.portico) < 4.6)) C.posts.push([t, n]); for (const d of [-4.2, -3.4, -1.3, 1.3, 3.4, 4.2]) C.posts.push([C.portico + d, 3.8]);
+    for (const [t, n] of C.posts) W.round.push(((p) => ({ x: p[0], z: p[1], r: 0.27, h: 4 }))(at(t, n))); for (const a of [-2.55, 2.55]) for (const b of [-2.55, 2.55]) { const p = at(a, b); W.round.push({ x: p[0], z: p[1], r: 1.0, h: 6 }); } for (let i = 0; i < 8; i++) { const a = (i + 0.5) * Math.PI / 4, p = at(l + Math.cos(a) * 4.95, Math.sin(a) * 4.95); W.round.push({ x: p[0], z: p[1], r: 0.85, h: 5 }); } }
+  W.sand = W.fields.filter(f => f.k === 'sand').map(({ a: [x, z, ux, uz, L, B] }) => { const w = Math.min(8, B - 1.2), l = Math.min(16, L - 1.6), p = Math.max(w / 2 + 0.55, B / 2 + 0.3 < w / 2 + 1 ? B / 2 + 0.3 : w / 2 + 1); wall(x + uz * p, z - ux * p, x - uz * p, z + ux * p, 2.45); return { x, z, ux, uz, L, B, w, l, p }; });
   for (const t of W.trees) put(trunks, 8, t.x, t.z, t);
   for (const m of W.marks) if (m.k !== 'marker' && m.k !== 'tunnel') put(trunks, 8, m.x, m.z, { x: m.x, z: m.z, r: m.k === 'fountain' ? 4.2 : m.k === 'spirit' ? 1.7 : m.k === 'jimmy' ? 0.8 : m.k === 'dog' ? 1.05 : 1.2, ...(m.bed ? { x: m.bed[0], z: m.bed[1], r: m.bed[2] } : {}) });
 }
@@ -107,11 +114,13 @@ export function porchAt(x, z) {
   for (const o of W.porches) { const a = x - o.x, b = z - o.z, s = a * o.nx + b * o.nz, t = Math.abs(a * o.nz - b * o.nx); if (s > -0.5 && s < o.d + o.run && t < o.w / 2) return o.y - Math.max(0, s - o.d) / o.run * o.risers * 0.155; }
   return -1e9;
 }
+// A bridge can have a raised sidewalk. How much higher is it here? It slopes down to the road at both ends.
+export const kerb = (b, s) => b.walk && s.d > b.walk[0] && s.d < b.walk[1] ? b.walk[2] * clamp(Math.min(s.t, b.l - s.t) / 3) : 0;
 // The highest surface that someone at height y could be standing on.
 export function floorAt(x, y, z) {
   const t = tunnelAt(x, y, z); if (t) return onSpan(t, x, z).y;
   let f = heightAt(x, z);
-  for (const b of W.bridges) { const s = onSpan(b, x, z); if (s.t > -0.5 && s.t < b.l + 0.5 && Math.abs(s.d) < b.w / 2 && y > s.y - 0.9) f = Math.max(f, s.y); }
+  for (const b of W.bridges) { const s = onSpan(b, x, z); if (s.t > -0.5 && s.t < b.l + 0.5 && Math.abs(s.d) < b.w / 2 && y > s.y - 0.9) f = Math.max(f, s.y + kerb(b, s)); }
   const p = porchAt(x, z); if (y > p - 0.9) f = Math.max(f, p); const k = bankAt(x, z); if (y > k - 0.9) f = Math.max(f, k);
   for (const b of buildingsNear(x, z)) if (y > b.g && inBuilding(b, x, z)) { const r = roofAt(b, x, z); if (y > r - 0.75) f = Math.max(f, r); }
   return f;
@@ -139,7 +148,7 @@ export function slide(x, y, z, r) {
     for (const o of fences.get(key(Math.floor(push.x / BOX) + 1000, Math.floor(push.z / BOX) + 1000)) || none) { const ex = o.bx - o.ax, ez = o.bz - o.az, u = clamp(((push.x - o.ax) * ex + (push.z - o.az) * ez) / (ex * ex + ez * ez || 1)), qx = o.ax + ex * u, qz = o.az + ez * u, dx = push.x - qx, dz = push.z - qz, d = Math.hypot(dx, dz), m = r * 0.8; if (d < m && (o.low === undefined ? y < heightAt(qx, qz) + o.h - 0.12 : y > o.low - 0.6 && y < o.low + o.h - 0.12)) { push.x = qx + (d > 1e-4 ? dx / d : 1) * m; push.z = qz + (d > 1e-4 ? dz / d : 0) * m; push.hit = o; moved = true; } }
     if (!moved) break;
   }
-  for (const b of W.bridges) { const s = onSpan(b, push.x, push.z), m = b.w / 2 - r; if (s.t > 1.5 && s.t < b.l - 1.5 && Math.abs(s.d) > m && Math.abs(s.d) < b.w / 2 + r && y > s.y - 0.9 && y < s.y + 0.95 && y - heightAt(push.x, push.z) > 0.8) { const k = Math.sign(s.d) * (Math.abs(s.d) < b.w / 2 ? m : b.w / 2 + r) - s.d; push.x += -b.uz * k; push.z += b.ux * k; } }
+  for (const b of W.bridges) { const s = onSpan(b, push.x, push.z), m = b.w / 2 - r; if (s.t > 1.5 && s.t < b.l - 1.5 && Math.abs(s.d) > m && Math.abs(s.d) < b.w / 2 + r && y > s.y - 0.9 && y < s.y + (b.walk ? 2.9 : 0.95) && y - heightAt(push.x, push.z) > 0.8) { const k = Math.sign(s.d) * (Math.abs(s.d) < b.w / 2 ? m : b.w / 2 + r) - s.d; push.x += -b.uz * k; push.z += b.ux * k; } }
   if (y < porchAt(push.x, push.z) - 0.75) for (const o of W.porches) { const t = (push.x - o.x) * o.nz - (push.z - o.z) * o.nx, k = Math.sign(t) * (o.w / 2 + r) - t; if (Math.abs(t) < o.w / 2) { push.x += o.nz * k; push.z -= o.nx * k; push.hit = o; } }      // the porch's sides
   push.x = clamp(push.x, X0 + EDGE, X1 - EDGE); push.z = clamp(push.z, Z0 + EDGE, Z1 - EDGE); if (push.x !== x && (push.x === X0 + EDGE || push.x === X1 - EDGE) || push.z !== z && (push.z === Z0 + EDGE || push.z === Z1 - EDGE)) push.hit = 'edge';
   return push;

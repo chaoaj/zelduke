@@ -32,13 +32,17 @@ export function paint(cv, x0, z0, size, deep, fine) {
   for (const r of of('trail')) line(x, r.p, r.w, C.trail, null, 'round');
   for (const r of of('walk')) line(x, r.p, r.w + 0.3, 'rgba(70,66,52,.35)', null, 'round');
   for (const r of of('walk')) line(x, r.p, r.w, C.walk, null, 'round');
-  if (fine) for (const r of of('walk')) line(x, r.p, r.w, C.joint, [0.07, 1.75]);
+  for (const r of of('walk')) if (r.m) line(x, r.p, r.w - 0.3, '#cbc5b7');      // the main walk through the Village: pale concrete in big slabs
+  if (fine) for (const r of of('walk')) { line(x, r.p, r.w, C.joint, r.m ? [0.08, 3.4] : [0.07, 1.75]); if (r.m) line(x, side(r.p, r.w * 0.17), 0.07, C.joint); }
   for (const r of of('steps')) { line(x, r.p, r.w, '#a8a090'); line(x, r.p, r.w, 'rgba(60,54,44,.55)', [0.1, 0.32]); }
   for (const r of of('street')) line(x, r.p, r.w + 0.7, C.curb, null, 'round');
   for (const r of of('lane', 'aisle')) line(x, r.p, r.w + 0.4, r.k === 'lane' ? C.curb : C.lot, null, 'round');
   for (const r of of('aisle')) line(x, r.p, r.w, C.lot, null, 'round');
   for (const r of of('lane')) line(x, r.p, r.w, C.lane, null, 'round');
   for (const r of of('street', 'freeway')) line(x, r.p, r.w, C.tar, null, 'round');
+  for (const r of of('pad')) {                               // asphalt laid between the rails, where a path crosses the tracks
+    line(x, r.p, r.w, '#45474a'); const [a, b] = [r.p[0], r.p[r.p.length - 1]], l = Math.hypot(b[0] - a[0], b[1] - a[1]), u = [(b[0] - a[0]) / l * r.w / 2, (b[1] - a[1]) / l * r.w / 2]; x.save(); path(x, [[a[0] - u[1], a[1] + u[0]], [a[0] + u[1], a[1] - u[0]], [b[0] + u[1], b[1] - u[0]], [b[0] - u[1], b[1] + u[0]]], true); x.clip(); for (const t of of('rail')) for (const d of [-0.72, 0.72]) line(x, side(t.p, d), 0.13, '#c9c4bd'); x.restore();
+  }
   if (fine) {
     // Parking spaces: white lines on both sides of each driving lane, but only inside a parking lot.
     const lots = areas.filter(a => a.k === 'parking'); if (lots.length) { x.save(); x.beginPath(); for (const a of lots) { x.moveTo(...a.p[0]); for (const q of a.p) x.lineTo(...q); x.closePath(); } x.clip(); for (const r of of('aisle')) for (const s of [-1, 1]) line(x, side(r.p, s * (r.w / 2 + 2.6)), 4.9, C.line, [0.11, 2.64]); x.restore(); for (const r of of('aisle')) line(x, r.p, r.w, C.lot, null, 'round'); }
@@ -62,7 +66,8 @@ function field(x, { k, a }) {
   } else if (k === 'soccer') { box(-h, h, -w, w); l([0, -w], [0, w]); arc(0, 0, Math.min(9.15, w * 0.3)); for (const e of [-1, 1]) { const b = Math.min(16.5, L * 0.16), g = Math.min(5.5, L * 0.055), bw = Math.min(20.15, w * 0.62), gw = Math.min(9.16, w * 0.3); box(...(e < 0 ? [-h, -h + b] : [h - b, h]), -bw, bw); box(...(e < 0 ? [-h, -h + g] : [h - g, h]), -gw, gw); } }
   else if (k === 'field_hockey') { box(-h, h, -w, w); for (const s of [-h * 0.5, 0, h * 0.5]) l([s, -w], [s, w]); arc(-h, 0, 14.6, -Math.PI / 2, Math.PI / 2); arc(h, 0, 14.6, Math.PI / 2, Math.PI * 1.5); }
   else if (k === 'tennis' || k === 'pickleball') { const c = k === 'tennis' ? [11.89, 5.49, 4.11, 6.4] : [6.7, 3.05, 3.05, 2.13], z = Math.min(1, h * 0.92 / c[0], w * 0.92 / c[1]), [a1, b1, b2, s1] = c.map(q => q * z); fill('#7d8152', -h - 1.5, h + 1.5, -w, w); fill('#574a78', -a1, a1, -b1, b1); box(-a1, a1, -b1, b1); box(-a1, a1, -b2, b2); box(-s1, s1, -b2, b2); l([-s1, 0], [s1, 0]); }
-  else if (k === 'basketball') { fill('#6d7f78', -h, h, -w, w); box(-h, h, -w, w); l([0, -w], [0, w]); arc(0, 0, 1.8); for (const e of [-1, 1]) { box(...(e < 0 ? [-h, -h + 5.8] : [h - 5.8, h]), -2.4, 2.4); arc(e * (h - 5.8), 0, 1.8); arc(e * (h - 1.2), 0, Math.min(6.7, w - 0.4), e < 0 ? -Math.PI / 2 : Math.PI / 2, e < 0 ? Math.PI / 2 : Math.PI * 1.5); } }
+  else if (k === 'sand') { fill('#cdb98a', -h - 0.3, h + 0.3, -w - 0.3, w + 0.3); }      // js/sand.js puts the sand, the lines and the net on top
+  else if (k === 'basketball') { fill('#83878a', -h, h, -w, w); box(-h, h, -w, w); l([0, -w], [0, w]); arc(0, 0, 1.8); for (const e of [-1, 1]) { box(...(e < 0 ? [-h, -h + 5.8] : [h - 5.8, h]), -2.4, 2.4); arc(e * (h - 5.8), 0, 1.8); arc(e * (h - 1.2), 0, Math.min(6.7, w - 0.4), e < 0 ? -Math.PI / 2 : Math.PI / 2, e < 0 ? Math.PI / 2 : Math.PI * 1.5); } }
   else box(-h * 0.9, h * 0.9, -w * 0.85, w * 0.85);
 }
 // Baseball and softball: a dirt infield, bases, a mound and two foul lines.
