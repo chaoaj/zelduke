@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { G } from './materials.js';
 import { VERSION } from './version.js';
-import { W, loadWorld, heightAt, floorAt, kindAt, KIND, sectionAt, streetAt, gap, compass, feet } from './world.js';
+import { W, here, loadWorld, heightAt, floorAt, kindAt, KIND, sectionAt, streetAt, gap, compass, feet } from './world.js';
 import { Ground, makeMaps, makeBeyond, makeWater, makeSpans } from './land.js';
 import { makeBuildings } from './buildings.js';
 import { makeTrees, makeGrass, sortTrees } from './plants.js';
@@ -18,14 +18,15 @@ import { Touch, PHONE } from './touch.js';
 import { Pad } from './pad.js';
 import { Atlas } from './map.js';
 import { Sound } from './audio.js';
-import { Fight, QUIVER } from './fight.js';
+import { Fight } from './fight.js';
+import { Story } from './story.js';
 import { clamp, lerp } from './util.js';
 
 const $ = id => document.getElementById(id), canvas = $('view');
 $('version').textContent = `Version ${VERSION}`;
 
 // ---------- OPTIONS ----------
-const SAVE = 'zelduke', options = { quality: 'auto', sens: 1, vol: 0.7, music: true, invert: false, calm: matchMedia('(prefers-reduced-motion: reduce)').matches, clock: true, hour: 16.6 };
+const SAVE = 'zelduke', options = { quality: 'auto', sens: 1, vol: 0.7, music: true, invert: false, gentle: false, slow: false, calm: matchMedia('(prefers-reduced-motion: reduce)').matches, clock: true, hour: 16.6 };
 try { Object.assign(options, JSON.parse(localStorage.getItem(SAVE) || '{}')); } catch { /* private browsing */ }
 const TIERS = {
   low: { grass: 0.2, msaa: 0, ratio: 0.7, shadow: 1024, contact: false }, medium: { grass: 0.45, msaa: 2, ratio: 1, shadow: 2048, every: 2 },
@@ -40,7 +41,7 @@ catch (e) { $('loading').textContent = 'This browser could not start WebGL 2. Tr
 renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap; renderer.shadowMap.autoUpdate = false; renderer.info.autoReset = false;
 const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(58, 1, 0.2, 7500), breathe = () => new Promise(r => setTimeout(r, 0));
 const input = new Input(canvas), player = new Player(camera), sound = new Sound(), touch = new Touch(input), pad = new Pad(input, touch, { lost: () => { if (state === 'play') { openDialog('pause'); $('live').textContent = 'The controller was unplugged. The game is paused.'; } } });
-let ground, grass, sky, post, hero, atlas, fight, state = 'title', hour = +options.hour, hourTo = null, section = null, prompt = null, sayT = 0, bumpT = 0, titleT = 0, paused = false, frameNo = 0;
+let ground, grass, sky, post, hero, atlas, fight, story, state = 'title', hour = +options.hour, hourTo = null, section = null, prompt = null, sayT = 0, bumpT = 0, titleT = 0, paused = false, frameNo = 0;
 W.time = G.uTime;
 
 async function build() {
@@ -56,14 +57,15 @@ async function build() {
   await step('Planting the trees…', () => { scene.add(makeTrees(PHONE)); grass = makeGrass(); scene.add(grass); });
   await step('Waking Bowers…', () => {
     sky = makeSky(scene); post = makePost(renderer); hero = new Ranger(scene, { ground: (x, z) => floorAt(x, player.pos.y + 0.3, z) }); atlas = new Atlas(ground.sheet, player, { pick: () => openDialog('place') });
-    hero.stepSound = run => sound.step(run, player.below ? 'tunnel' : player.wet > 0.05 ? 'water' : [KIND.rough, KIND.lawn, KIND.wood, KIND.turf].includes(kindAt(player.pos.x, player.pos.z)) && player.pos.y - heightAt(player.pos.x, player.pos.z) < 0.2 ? 'grass' : 'stone');
+    hero.stepSound = run => sound.step(run, player.below || story?.room?.plan.id === 'tunnels' ? 'tunnel' : story?.room ? 'stone' : player.wet > 0.05 ? 'water' : [KIND.rough, KIND.lawn, KIND.wood, KIND.turf].includes(kindAt(player.pos.x, player.pos.z)) && player.pos.y - heightAt(player.pos.x, player.pos.z) < 0.2 ? 'grass' : 'stone');
     player.onJump = () => sound.jump(); player.onGlide = on => sound.sail(on); player.onLand = v => { sound.land(v); if (v > 12) player.shake = clamp(v / 40); };
-    fight = new Fight(scene, player, camera, hero, sound, pad, say); home(); applyOptions();
+    fight = new Fight(scene, player, camera, hero, sound, pad, say); player.onSwim = on => { sound.splash(on ? 1 : 0.5); if (on) { fight.rest(); say('You start to swim. Head for the bank to climb out.', 3.5); } };
+    story = new Story({ scene, player, camera, fight, sound, pad, sky, hero, options, phone: PHONE, say, card, fade, put, fading: () => !!fading, open: openDialog, where: () => section, keep: new Set([hero.group, hero.cloak]) }); $('start').textContent = story.saved ? 'Carry on' : 'Start walking'; $('again').hidden = !story.saved; home(); applyOptions();
   });
 }
 // Stand on the Quad, looking at Wilson Hall.
 function home() { const w = W.halls.find(b => b.n === 'Wilson Hall'), x = -500, z = -505; put(x, z, Math.atan2(w.x - x, w.z - z)); }
-function put(x, z, yaw) { fight.rest(); player.reset(x, z, yaw, heightAt(x, z)); hero.fresh = true; section = null; for (let i = 0; i < 5; i++) ground.update(x, z, true); player.follow(1); sortTrees(camera, true); }
+function put(x, z, yaw) { if (story?.room) { story.leave(true); if (here.room) return; } fight.rest(); player.reset(x, z, yaw, floorAt(x, heightAt(x, z) + 2.2, z)); hero.fresh = true; section = null; for (let i = 0; i < 5; i++) ground.update(x, z, true); player.follow(1); sortTrees(camera, true); }
 
 // ---------- GRAPHICS ----------
 let scaleNow = 1, grassNow = 1, frameMs = 16, tuned = 0;
@@ -86,25 +88,27 @@ function say(text, seconds = 5) { $('say').textContent = text; $('say').classLis
 function card(t) { const c = $('card'); c.textContent = t; c.classList.remove('on'); void c.offsetWidth; c.classList.add('on'); }
 const hallNear = far => { let best = null, bd = far; for (const b of W.halls) { const d = gap(b, player.pos.x, player.pos.z); if (d < bd) { bd = d; best = b; } } return best; };
 function whereAmI() {
+  if (story.room) return `${story.tell()} You are facing ${compass(Math.sin(player.yaw), Math.cos(player.yaw))}.`;
   const p = player.pos, b = hallNear(150), s = streetAt(p.x, p.z), out = [`You are ${player.below ? `in the ${player.below.n} tunnel, under ${player.below.k === 'main' ? 'the street, between the Quad and the Forbes Center' : 'Interstate 81'}` : section ? (section === 'The Quad' ? 'on the Quad' : `in ${section.replace(/^The /, 'the ')}`) : 'in Harrisonburg, off campus'}${s && !player.below ? `, near ${s}` : ''}.`];
   if (b) out.push(`${b.n} is ${feet(gap(b, p.x, p.z))} ${compass(clamp(p.x, b.box.x0, b.box.x1) - p.x || b.x - p.x, clamp(p.z, b.box.z0, b.box.z1) - p.z || b.z - p.z)}.`); if (atlas.goal) out.push(`${atlas.goal.n} is ${feet(Math.hypot(atlas.goal.x - p.x, atlas.goal.z - p.z))} ${compass(atlas.goal.x - p.x, atlas.goal.z - p.z)}.`);
-  out.push(`You are facing ${compass(Math.sin(player.yaw), Math.cos(player.yaw))}.`); return out.join(' ');
+  out.push(`You are facing ${compass(Math.sin(player.yaw), Math.cos(player.yaw))}.`, story.tell()); return out.join(' ');
 }
-let hudT = 0;
+let hudT = 0, toldAct = null;
 function hud(dt) {
-  if (sayT > 0 && (sayT -= dt) <= 0) $('say').classList.remove('on'); atlas.drawMini(dt); if ((hudT -= dt) > 0) return; hudT = 0.2; const p = player.pos, s = sectionAt(p.x, p.z);
+  if (sayT > 0 && (sayT -= dt) <= 0) $('say').classList.remove('on'); atlas.drawMini(dt); if ((hudT -= dt) > 0) return; hudT = 0.2; const p = player.pos, room = story.room, s = room ? section : sectionAt(p.x, p.z);
+  document.body.classList.toggle('inside', !!room);
   if (s !== section || hudT === undefined) { const first = section === null; section = s; $('section').textContent = s || 'Harrisonburg'; if (s) { card(s); if (!first) $('live').textContent = `You have entered ${s.replace(/^The /, 'the ')}.`; } }
-  const b = hallNear(45), st = streetAt(p.x, p.z); $('near').textContent = player.below ? player.below.n : b && b.n !== s ? b.n : st || '';
+  const b = hallNear(45), st = streetAt(p.x, p.z); $('near').textContent = room ? room.hall || room.plan.name : player.below ? player.below.n : b && b.n !== s ? b.n : st || '';
   // Is there a sign to read?
-  prompt = null; let bd = 4.5; for (const h of W.halls) if (h.sign) { const d = Math.min(Math.hypot(h.sign[0] - p.x, h.sign[1] - p.z), h.d ? Math.hypot(h.d[0] - p.x, h.d[1] - p.z) : 99); if (d < bd) { bd = d; prompt = { n: h.n, t: `${W.sections.find(q => q.n === h.s).t} ${h.w === 'stand' ? 'The gates are open. Climb the stairs to the concourse and find a seat.' : `The doors of ${h.n} don't open yet. Its inside will be built with the rest of ${h.s.replace(/^The /, 'the ')}.`}` }; } }
-  for (const m of W.marks) { const d = Math.hypot(m.x - p.x, m.z - p.z) - (m.k === 'fountain' ? 4 : m.k === 'bigjimmy' ? 3 : 1); if (d < bd) { bd = d; prompt = m; } }
-  const text = player.aiming ? fight.hint(input) : prompt ? `${input.pad ? 'X' : 'E'}: read about ${prompt.n}` : !input.locked && !input.noLock && !input.touch && !input.pad ? 'Click to look around with the mouse' : ''; if ($('hint').textContent !== text) $('hint').textContent = text; $('readbtn').hidden = !prompt || player.aiming; $('jumpword').textContent = player.grounded ? 'Jump' : 'Glide';
-  const g = atlas.goal; $('goal').hidden = !g; if (g) { const dx = g.x - p.x, dz = g.z - p.z, d = Math.hypot(dx, dz); $('goaltext').textContent = `${g.n}, ${feet(d)}`; $('goaldir').setAttribute('transform', `rotate(${((player.camYaw - Math.atan2(dx, dz)) * 180 / Math.PI).toFixed(0)} 12 12)`); if (d < 14) { say(`You have reached ${g.n}.`); sound.arrive(); atlas.goal = null; } }
+  prompt = null; let bd = 4.5; if (!room && !story.now) for (const h of W.halls) if (h.sign) { const d = Math.min(Math.hypot(h.sign[0] - p.x, h.sign[1] - p.z), h.d ? Math.hypot(h.d[0] - p.x, h.d[1] - p.z) : 99); if (d < bd) { bd = d; prompt = { n: h.n, t: `${W.sections.find(q => q.n === h.s).t} ${h.w === 'stand' ? 'The gates are open. Climb the stairs to the concourse and find a seat.' : story.things.some(q => q.door === h.n) ? `You can go into ${h.n}. Walk up to its front door.` : `The doors of ${h.n} don't open yet. Only some halls have an inside so far.`}` }; } }
+  if (!room && !story.now) for (const m of W.marks) { const d = Math.hypot(m.x - p.x, m.z - p.z) - (m.k === 'fountain' ? 4 : m.k === 'bigjimmy' ? 3 : 1); if (d < bd) { bd = d; prompt = m; } }
+  const act = story.now, text = player.aiming ? fight.hint(input) : act ? `${input.pad ? 'X' : 'E'}: ${act.verb} ${act.n}` : prompt ? `${input.pad ? 'X' : 'E'}: read about ${prompt.n}` : !input.locked && !input.noLock && !input.touch && !input.pad ? 'Click to look around with the mouse' : ''; if ($('hint').textContent !== text) $('hint').textContent = text; $('readbtn').hidden = !(prompt || act) || player.aiming; const word = act ? act.short : 'Read'; if ($('readword').textContent !== word) $('readword').textContent = word; if (act && act !== toldAct && act.n !== toldAct?.n && !act.quiet) { $('live').textContent = `${act.verb[0].toUpperCase()}${act.verb.slice(1)} ${act.n}: ${input.pad ? 'press X' : 'press E'}.`; } toldAct = act; $('jumpword').textContent = player.grounded ? 'Jump' : 'Glide';
+  const quest = story.s.track && !story.done(story.s.track) ? story.text(story.s.track) : ''; if ($('quest').textContent !== quest) $('quest').textContent = quest; const g = atlas.goal && !room ? atlas.goal : story.pin(), mine = g && g === atlas.goal; $('goal').hidden = !g || !$('boss').hidden; if (g) { const dx = g.x - p.x, dz = g.z - p.z, d = Math.hypot(dx, dz); $('goaltext').textContent = `${g.n}, ${feet(d)}`; $('goaldir').setAttribute('transform', `rotate(${((player.camYaw - Math.atan2(dx, dz)) * 180 / Math.PI).toFixed(0)} 12 12)`); if (mine && d < 14) { say(`You have reached ${g.n}.`); sound.arrive(); atlas.goal = null; } }
 }
 
 // ---------- MENUS ----------
 const dialogs = [...document.querySelectorAll('dialog')];
-function openDialog(id) { const d = $(id); if (d.open) return; if (state === 'play') { state = 'paused'; input.active = false; input.clear(); input.release(); touch.reset(); } sound.open(); d.showModal(); d.scrollTop = 0; if (id === 'map') atlas.open(); if (id === 'options') fillOptions(); }
+function openDialog(id) { const d = $(id); if (d.open) return; if (state === 'play') { state = 'paused'; input.active = false; input.clear(); input.release(); touch.reset(); } sound.open(); d.showModal(); d.scrollTop = 0; if (id === 'map') atlas.open(); if (id === 'options') fillOptions(); if (id === 'journal') story.journal(); if (id === 'talk') $('talkgo').querySelector('button:not(:disabled)')?.focus(); }
 function closed() { if (dialogs.some(d => d.open)) return; if (state === 'paused') { state = 'play'; input.active = true; canvas.focus({ preventScroll: true }); input.grab(); last = performance.now(); } }
 for (const d of dialogs) {
   d.addEventListener('close', closed);
@@ -118,13 +122,13 @@ $('travel').onclick = () => { const p = atlas.picked; shut(); go(p); }; $('guide
 $('home').onclick = () => { shut(); fade(home); };
 function go(p) { if (state === 'title') begin(); fade(() => { put(...atlas.arrive(p)); if (atlas.goal === p) atlas.goal = null; sound.arrive(); say(`You arrive at ${p.n}.`); }); }
 let fading = null; function fade(then) { fading = { t: 0, then }; }
-function fillOptions() { for (const [k, v] of Object.entries({ quality: options.quality, sens: options.sens, vol: options.vol })) $(`o-${k}`).value = v; for (const k of ['invert', 'calm', 'clock', 'music']) $(`o-${k}`).checked = options[k]; const h = $('o-hour'); h.value = [...h.options].map(o => +o.value).reduce((a, b) => Math.abs(b - hour) < Math.abs(a - hour) ? b : a); }
-for (const k of ['quality', 'sens', 'vol', 'invert', 'calm', 'clock', 'music']) $(`o-${k}`).addEventListener('input', e => { options[k] = e.target.type === 'checkbox' ? e.target.checked : e.target.type === 'range' ? +e.target.value : e.target.value; applyOptions(); });
+function fillOptions() { for (const [k, v] of Object.entries({ quality: options.quality, sens: options.sens, vol: options.vol })) $(`o-${k}`).value = v; for (const k of ['invert', 'calm', 'clock', 'music', 'gentle', 'slow']) $(`o-${k}`).checked = options[k]; const h = $('o-hour'); h.value = [...h.options].map(o => +o.value).reduce((a, b) => Math.abs(b - hour) < Math.abs(a - hour) ? b : a); }
+for (const k of ['quality', 'sens', 'vol', 'invert', 'calm', 'clock', 'music', 'gentle', 'slow']) $(`o-${k}`).addEventListener('input', e => { options[k] = e.target.type === 'checkbox' ? e.target.checked : e.target.type === 'range' ? +e.target.value : e.target.value; applyOptions(); });
 $('o-hour').addEventListener('input', e => { hourTo = null; hour = options.hour = +e.target.value; applyOptions(); });
 input.onUnlock = () => { if (state === 'play') openDialog('pause'); };
-document.addEventListener('visibilitychange', () => { if (document.hidden && state === 'play') openDialog('pause'); });
-function begin() { state = 'play'; canvas.tabIndex = 0; $('title').hidden = true; $('hud').hidden = false; input.active = true; sound.start(); canvas.focus({ preventScroll: true }); input.grab(); home(); player.follow(1); if (!shown) { shown = true; say(input.touch ? 'Drag on the left to walk. Tap Sword or Bow to try them out.' : 'Click to swing your sword. Hold the right button to aim your bow.', 9); } }
-let shown = false; $('start').onclick = begin;
+document.addEventListener('visibilitychange', () => { if (document.hidden) { if (state !== 'title') story?.save(); if (state === 'play') openDialog('pause'); } }); addEventListener('pagehide', () => { if (state !== 'title') story?.save(); });
+function begin() { state = 'play'; canvas.tabIndex = 0; $('title').hidden = true; $('hud').hidden = false; input.active = true; sound.start(); canvas.focus({ preventScroll: true }); input.grab(); const at = story.s.pos; at ? put(...at) : home(); player.follow(1); if (!shown) { shown = true; say(story.saved ? 'Welcome back.' : input.touch ? 'Drag on the left to walk. Follow the gold arrow to Warden Opal.' : 'Follow the gold arrow to Warden Opal. Press J for your journal.', 9); } }
+let shown = false; $('start').onclick = begin; $('again').onclick = () => openDialog('restart'); $('reallyagain').onclick = () => { shut(); story.restart(); $('again').hidden = true; if (state === 'title') begin(); else fade(home); };
 
 // ---------- EVERY FRAME ----------
 let last = performance.now();
@@ -135,29 +139,30 @@ export function tick(dt, ms = 16) {
   const playing = state === 'play', still = state === 'paused'; if (still && frameNo % 6) { frameNo++; return; }      // rest while a menu is open
   G.uTime.value += still ? 0 : dt; if (options.clock && !still) hour += dt / 75; if (hourTo !== null) { hour = lerp(hour, hourTo, 1 - Math.exp(-3 * dt)); if (Math.abs(hour - hourTo) < 0.03) { hour = hourTo; hourTo = null; } } if (hour >= 24 && hourTo === null) hour -= 24;
   if (playing) {
-    if (input.hit('pause')) openDialog('pause'); else if (input.hit('map')) openDialog('map'); else if (input.hit('help')) openDialog('help'); else if (input.hit('read') && prompt && !player.aiming) { $('signh').textContent = prompt.n; $('signtext').textContent = prompt.t; openDialog('sign'); }
+    if (input.hit('pause')) openDialog('pause'); else if (input.hit('map')) openDialog('map'); else if (input.hit('help')) openDialog('help'); if (state === 'play') story.update(dt, input, G.uNight.value, hour); if (state === 'play' && input.hit('read') && prompt && !story.now && !player.aiming) { $('signh').textContent = prompt.n; $('signtext').textContent = prompt.t; openDialog('sign'); }
     if (state === 'play') { touch.update(dt, player.aiming, !!fight.bow.lock, fight.bow.draw); fight.update(dt, input); }
     if (input.hit('where')) say(whereAmI(), 9); if (input.hit('mute')) { options.vol = options.vol > 0 ? 0 : 0.7; applyOptions(); say(options.vol ? 'Sound on.' : 'Sound off.', 2); } if (input.hit('cancel') && atlas.goal) { atlas.goal = null; say('Stopped pointing the way.', 2); }
     if (input.hit('time')) { const s = [[8, 'Morning'], [13, 'Midday'], [16.6, 'Afternoon'], [18.7, 'Sunset'], [22, 'Night']], n = s.find(q => q[0] > hour + 0.4) || s[0]; hourTo = n[0] < hour ? n[0] + 24 : n[0]; say(`${n[1]}.`, 2); }
-    if (state === 'play') { if (!fight.bow.lock) player.look(dt, input); const slow = player.aiming && !player.grounded && player.pos.y - floorAt(player.pos.x, player.pos.y, player.pos.z) > 1.5 ? 0.3 : 1; player.move(dt * slow, input); fight.bow.fly(dt * slow, fight.arrows >= QUIVER);      // time runs slowly while you aim in mid-air
-      if ((bumpT -= dt) < 0 && (player.bump === 'edge' || player.bump === 'deep')) { bumpT = 7; say(player.bump === 'edge' ? 'The map ends here for now.' : 'Too deep to wade any further.'); } }
+    if (state === 'play') { if (!fight.bow.lock) player.look(dt, input); const slow = player.aiming && !player.grounded && player.pos.y - floorAt(player.pos.x, player.pos.y, player.pos.z) > 1.5 ? 0.3 : 1; player.move(dt * slow, input); fight.bow.fly(dt * slow, fight.arrows >= fight.cap);      // time runs slowly while you aim in mid-air
+      if ((bumpT -= dt) < 0 && player.bump === 'edge') { bumpT = 7; say('The map ends here for now.'); } }
     input.endFrame();
   }
   if (state === 'title' && atlas) { titleT += options.calm ? 0 : dt; const w = W.halls.find(b => b.n === 'Wilson Hall'), a = 2.45 + Math.sin(titleT * 0.05) * 0.5, x = w.x - 95 * Math.sin(a) * -1 - 60, z = w.z - 85; camera.position.set(-455 - Math.sin(titleT * 0.04) * 26, heightAt(-455, -470) + 9, -478 - Math.cos(titleT * 0.04) * 14); camera.lookAt(w.x, heightAt(w.x, w.z) - 6, w.z); camera.updateMatrixWorld(); player.dist = 5.4; } else player.follow(dt);
   G.uPlayer.value.copy(player.pos); if (!still) hero.update(dt, { pos: player.pos, yaw: player.yaw, speed: player.speed, grounded: player.grounded, vy: player.vel.y, gliding: player.gliding, bank: player.bank, ...fight.pose(player) }); if (playing) fight.sword.follow();
   hero.show(player.dist > 1.0 || state === 'title'); sky.setTime(hour); sky.follow(state === 'title' ? camera.position : player.pos);
-  ground.update(camera.position.x, camera.position.z); sortTrees(camera); grass.userData.cull(camera); if (playing) { hud(dt); fight.marks(input); } post.u.focus.value = player.aim * 0.8;
+  if (!story?.room) { ground.update(camera.position.x, camera.position.z); sortTrees(camera); grass.userData.cull(camera); } if (playing) { hud(dt); fight.marks(input); } post.u.focus.value = player.aim * 0.8; if (story) post.u.hurt.value = options.calm ? 0 : Math.max(story.hitT * 1.1, playing && story.s.hp <= 2 ? 0.28 : 0);
   if (fading) { fading.t += dt * 3.2; if (fading.then && fading.t >= 1) { fading.then(); fading.then = null; } post.u.fade.value = fading.t < 1 ? fading.t : Math.max(0, 2.4 - fading.t) / 1.4; if (fading.t > 2.4) { fading = null; post.u.fade.value = 0; } }
-  sound.update(dt, playing ? player.speed : 0, player.gliding, G.uNight.value, !!player.below);
+  sound.update(dt, playing ? player.speed : 0, player.gliding, G.uNight.value, !!player.below || !!story?.room);
   if (frameNo++ % (tier().every || 1) === 0 || frameNo < 4) renderer.shadowMap.needsUpdate = true;
   renderer.info.reset(); post.render(scene, camera); if (playing) tune(ms, dt);
 }
 // Refit whenever the picture or a map changes size, or the window moves to a sharper screen.
 const fit = new ResizeObserver(() => { if (!post) return; applyQuality(); if (!atlas) return; atlas.size(); if (state !== 'title') atlas.drawMini(0); if ($('map').open) atlas.draw(); });
 for (const c of [canvas, $('mini'), $('bigmap')]) fit.observe(c);
+new ResizeObserver(() => document.body.style.setProperty('--under', `${Math.ceil($('section').parentElement.getBoundingClientRect().bottom) + 8}px`)).observe($('section').parentElement);
 canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); $('live').textContent = 'The graphics stopped. Reload the page to carry on.'; });
 
 build().then(() => { $('loading').textContent = 'Campus is ready.'; $('start').disabled = false; if (!location.hash.includes('hold')) requestAnimationFrame(frame); })
   .catch(e => { console.error(e); $('loading').textContent = location.protocol === 'file:' ? 'Open this page through a local web server. The README shows how.' : `Campus could not load. ${e.message}`; });
 // For testing from the browser's console: zelduke.go('Rose Library')
-window.zelduke = { player, input, W, tick, options, renderer, scene, camera, put, get ready() { return !$('start').disabled; }, get atlas() { return atlas; }, get fight() { return fight; }, get hero() { return hero; }, get state() { return state; }, begin, hour: h => { hour = h; hourTo = null; }, go: n => go(atlas.places.find(p => p.n === n)) };
+window.zelduke = { player, input, W, tick, options, renderer, scene, camera, put, get ready() { return !$('start').disabled; }, get atlas() { return atlas; }, get fight() { return fight; }, get story() { return story; }, get hero() { return hero; }, get state() { return state; }, begin, hour: h => { hour = h; hourTo = null; }, go: n => go(atlas.places.find(p => p.n === n)) };

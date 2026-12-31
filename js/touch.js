@@ -45,6 +45,7 @@ export class Touch {
       b.addEventListener('click', e => { if (e.detail || !input.active) return; input.held.add(key); input.pressed.add(key); if (b.id === 'shootbtn') this.auto = FULL_DRAW; else setTimeout(() => input.held.delete(key)); });
     });
     $('mapbtn').addEventListener('click', () => { if (input.active) input.pressed.add('map'); });
+    $('journalbtn').addEventListener('click', () => { if (input.active) input.pressed.add('journal'); });
     $('pausebtn').addEventListener('click', () => { if (input.active) input.pressed.add('pause'); });
   }
   use(on) { if (this.input.touch === on) return; this.input.touch = on; document.body.classList.toggle('touch', on); if (!on) this.reset(); }

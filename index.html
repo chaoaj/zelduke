@@ -26,17 +26,22 @@
   <div id="touch" aria-hidden="true"></div>
   <div id="stick" aria-hidden="true"><div id="nub"></div></div>
 
-  <section class="here" aria-label="Where you are"><h2 id="section">Campus</h2><p id="near"></p></section>
+  <section class="here" aria-label="Where you are"><h2 id="section">Campus</h2><p id="near"></p>
+    <p class="life"><span id="hearts" aria-hidden="true"></span><span class="sr" id="heartword"></span><span class="coins"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="8.5"/><circle cx="10" cy="10" r="5"/></svg><b id="coins">0</b><span class="sr"> coins</span></span></p>
+    <p id="quest"></p></section>
   <div id="goal" class="goal" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path id="goaldir" d="M12 2l7 18-7-4-7 4z"/></svg><span id="goaltext"></span></div>
-  <div class="mini"><canvas id="mini" width="420" height="420" role="img" aria-label="Small map, north at the top"></canvas><span class="keys"><kbd>M</kbd> Map</span><button id="mapbtn" class="ontouch" aria-label="Open the map"></button></div>
+  <div class="mini" id="minibox"><canvas id="mini" width="420" height="420" role="img" aria-label="Small map, north at the top"></canvas><span class="keys"><kbd>M</kbd> Map</span><button id="mapbtn" class="ontouch" aria-label="Open the map"></button></div>
+
+  <div id="boss" hidden><p id="bossname"></p><div id="bossbar" role="meter" aria-labelledby="bossname" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100"><div id="bossfill"></div></div></div>
 
   <div class="quiver"><span id="quiver" aria-hidden="true"></span><span><b id="arrows">12</b> <span id="arrowword">arrows</span></span></div>
   <svg id="reticle" viewBox="-60 -60 120 120" aria-hidden="true" hidden><g class="under"><circle r="26"/><path d="M0-40V-30M0 40V30M-40 0H-30M40 0H30"/></g><circle id="ring" r="26"/><path d="M0-40V-30M0 40V30M-40 0H-30M40 0H30"/><circle id="power" r="33" pathLength="100"/><circle class="dot" r="2.4"/></svg>
   <div id="mark" hidden><svg viewBox="-50 -50 100 100" aria-hidden="true"><path class="under" d="M-40-22V-40H-22M22-40H40V-22M40 22V40H22M-22 40H-40V22"/><path d="M-40-22V-40H-22M22-40H40V-22M40 22V40H22M-22 40H-40V22"/></svg><p id="marktext"></p></div>
 
   <button id="pausebtn" class="ontouch round" aria-label="Pause"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14M16 5v14"/></svg></button>
+  <button id="journalbtn" class="ontouch round" aria-label="Journal"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h12a2 2 0 0 1 2 2v14H7a2 2 0 0 1-2-2zM5 18a2 2 0 0 1 2-2h12M9 8h6"/></svg></button>
   <div class="pad ontouch" role="group" aria-label="Actions">
-    <button id="readbtn" class="round" data-key="read" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v10H4zM12 15v6"/></svg><span>Read</span></button>
+    <button id="readbtn" class="round" data-key="read" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v10H4zM12 15v6"/></svg><span id="readword">Read</span></button>
     <button id="jumpbtn" class="round" data-key="jump"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20V5M5.5 11.5L12 5l6.5 6.5"/></svg><span id="jumpword">Jump</span></button>
     <button id="bowbtn" class="round" data-key="aim"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3c9 2 13 9 13 9s-4 7-13 9M6 3v18M2 12h12M11 9l3 3-3 3"/></svg><span>Bow</span></button>
     <button id="lockbtn" class="round" data-key="lock" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/><circle cx="12" cy="12" r="2.5"/></svg><span id="lockword">Lock on</span></button>
@@ -52,9 +57,9 @@
 <main id="title" class="screen">
   <div class="titlebox">
     <h1>Zelduke</h1>
-    <div class="intro"><p class="lead">Explore a life-size JMU campus as Bowers the ranger. Walk the Quad, wade into Newman Lake, and glide off the hills.</p>
+    <div class="intro"><p class="lead">Explore a life-size JMU campus as Bowers the ranger. Explore the tunnels under the Quad, face the Turf Titan, and find out why the geese are angry.</p>
     <p id="loading" role="status">Unrolling the map…</p>
-    <div class="row"><button id="start" class="big" disabled>Start walking</button><button data-open="help">How to play</button><button data-open="options">Options</button><button data-full hidden>Full screen</button></div></div>
+    <div class="row"><button id="start" class="big" disabled>Start walking</button><button id="again" hidden>Start again</button><button data-open="help">How to play</button><button data-open="options">Options</button><button data-full hidden>Full screen</button></div></div>
     <div class="foot"><p>Play with a mouse and keyboard, the keyboard alone, a game controller, or touch.</p>
       <p class="version"><span id="version"></span> <a href="release-notes.html">Release notes</a></p>
       <p>Map data © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>. Elevation from the USGS. This is a fan project, not an official JMU game.</p></div>
@@ -62,7 +67,7 @@
 </main>
 
 <dialog id="pause" aria-labelledby="pauseh"><button class="x" data-close aria-label="Close"></button><h2 id="pauseh">Paused</h2>
-  <div class="col"><button data-close class="big">Back to campus</button><button data-open="map">Map and places</button><button data-open="help">How to play</button><button data-open="options">Options</button><button data-full hidden>Full screen on or off</button><button id="home">Return to the Quad</button></div>
+  <div class="col"><button data-close class="big">Back to campus</button><button data-open="journal">Journal</button><button data-open="map">Map and places</button><button data-open="help">How to play</button><button data-open="options">Options</button><button data-full hidden>Full screen on or off</button><button id="home">Return to the Quad</button></div>
 </dialog>
 
 <dialog id="map" aria-labelledby="maph"><button class="x" data-close aria-label="Close the map"></button><h2 id="maph" tabindex="-1" autofocus>Map of campus</h2>
@@ -78,6 +83,14 @@
 
 <dialog id="sign" aria-labelledby="signh"><button class="x" data-close aria-label="Close"></button><h2 id="signh" tabindex="-1" autofocus></h2><p id="signtext"></p><button data-close class="big">Close</button></dialog>
 
+<dialog id="talk" aria-labelledby="talkh"><button class="x" data-close aria-label="Close"></button><h2 id="talkh" tabindex="-1"></h2><p id="talktext" aria-live="polite"></p><div id="talkgo" class="col"></div></dialog>
+
+<dialog id="journal" aria-labelledby="journalh"><button class="x" data-close aria-label="Close the journal"></button><h2 id="journalh" tabindex="-1" autofocus>Journal</h2>
+  <div class="cols"><section><h3>Quests</h3><ul id="j-quests" class="plain"></ul></section>
+  <section><h3>Your bag</h3><ul id="j-bag" class="plain"></ul><h3>Small finds</h3><p>Teal glints mark them. Listen for a chime when one is close.</p><div id="j-finds"></div><button data-close class="big">Close</button></section></div></dialog>
+
+<dialog id="restart" aria-labelledby="restarth"><button class="x" data-close aria-label="Close"></button><h2 id="restarth" tabindex="-1" autofocus>Start again?</h2><p>This clears your hearts, coins, quests and finds. It can’t be undone.</p><div class="col"><button data-close class="big">Keep my game</button><button id="reallyagain">Clear it and start again</button></div></dialog>
+
 <dialog id="help" aria-labelledby="helph"><button class="x" data-close aria-label="Close"></button><h2 id="helph" tabindex="-1" autofocus>How to play</h2>
   <div class="cols"><section>
   <h3>Keyboard and mouse</h3>
@@ -85,14 +98,16 @@
     <tr><td>Walk</td><td><kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd></td></tr><tr><td>Look</td><td>Mouse, or the arrow keys</td></tr><tr><td>Run</td><td>Hold <kbd>Shift</kbd></td></tr>
     <tr><td>Jump, then glide</td><td><kbd>Space</kbd>, then hold it in the air</td></tr><tr><td>Swing the sword</td><td>Left button, or <kbd>G</kbd>. Up to three in a row</td></tr><tr><td>Draw or put away the sword</td><td><kbd>Z</kbd></td></tr>
     <tr><td>Aim the bow</td><td>Hold the right button, or <kbd>F</kbd> on and off</td></tr><tr><td>Lock on, next target</td><td><kbd>Q</kbd>, then the wheel or <kbd>Q</kbd></td></tr><tr><td>Draw and shoot</td><td>Hold the left button or <kbd>E</kbd>, let go</td></tr><tr><td>Put the bow or sword away</td><td><kbd>X</kbd></td></tr>
-    <tr><td>Read a sign</td><td><kbd>E</kbd> or <kbd>Enter</kbd></td></tr><tr><td>Map and travel</td><td><kbd>M</kbd></td></tr><tr><td>Say where I am</td><td><kbd>R</kbd></td></tr>
+    <tr><td>Talk, open doors, read signs, fish</td><td><kbd>E</kbd> or <kbd>Enter</kbd></td></tr><tr><td>Journal: quests, bag and finds</td><td><kbd>J</kbd></td></tr><tr><td>Eat something</td><td><kbd>B</kbd></td></tr><tr><td>Map and travel</td><td><kbd>M</kbd></td></tr><tr><td>Say where I am</td><td><kbd>R</kbd></td></tr>
     <tr><td>Turn the view the way Bowers faces</td><td><kbd>C</kbd></td></tr><tr><td>Time of day</td><td><kbd>T</kbd></td></tr><tr><td>Sound on or off</td><td><kbd>V</kbd></td></tr><tr><td>Pause</td><td><kbd>P</kbd> or <kbd>Esc</kbd></td></tr></tbody></table>
   </section><section>
   <h3>Touch</h3><p>Drag on the left side to walk, and push past the ring to run. Drag anywhere else to look. Tap <b>Jump</b>, then hold it in the air to glide. Tap the small map to open the big one.</p>
   <p>Tap <b>Sword</b> to swing it. Tap <b>Bow</b> to raise the bow, then <b>Lock on</b> to aim for you, or drag to aim. Tap <b>Shoot</b> for a full shot, or hold it, aim and let go.</p>
-  <h3>Controller</h3><p>Left stick walks, right stick looks. A jumps and glides, B runs, X reads signs, Y opens the map, Start pauses. RT swings the sword. Hold LT to aim the bow, RB locks on, and holding then letting go of RT shoots. The d-pad puts weapons away (left), changes the time of day (down) and says where you are (right or up). Click the right stick to face the way Bowers does.</p>
+  <h3>Controller</h3><p>Left stick walks, right stick looks. A jumps and glides, B runs, X talks, opens doors and reads signs, Y opens the map, Start pauses. RT swings the sword. Hold LT to aim the bow, RB locks on, and holding then letting go of RT shoots. The d-pad puts weapons away (left), changes the time of day (down) opens the journal (up) and says where you are (right). Click the right stick to face the way Bowers does.</p>
   <h3>Arrows</h3><p>You start with 12. Walk up to a spent arrow to take it back. The rack in the practice yard, beside your starting spot on the Quad, fills your quiver.</p>
-  <h3>About campus</h3><p>The land, streets and buildings are life size, taken from real map and elevation data. The buildings are empty for now, and their doors don't open yet.</p>
+  <h3>Hearts and quests</h3><p>Foes knock off hearts. Food mends them, and the market in Warner Commons sells it. If you run out, you wake up nearby and lose nothing. Gold markers float over people with something to say. In Options you can turn harm off, or ask for more time in fights and fishing.</p>
+  <h3>Water</h3><p>Walk into deep water to swim. You can’t use weapons there.</p>
+  <h3>About campus</h3><p>The land, streets and buildings are life size, taken from real map and elevation data. Fifteen halls and the stadium have rooms you can enter. The rooms, people and stories are made up. Your game saves by itself in this browser.</p>
   <button data-close class="big">Close</button>
   </section></div>
 </dialog>
@@ -107,6 +122,8 @@
     <label for="o-sens">Look speed</label><input id="o-sens" type="range" min="0.3" max="2.5" step="0.1">
     <label for="o-invert">Flip up and down</label><input id="o-invert" type="checkbox">
     <label for="o-calm">Less motion</label><input id="o-calm" type="checkbox">
+    <label for="o-gentle">Nothing can hurt me</label><input id="o-gentle" type="checkbox">
+    <label for="o-slow">More time in fights and fishing</label><input id="o-slow" type="checkbox">
   </div>
   <button data-close class="big">Done</button>
 </dialog>

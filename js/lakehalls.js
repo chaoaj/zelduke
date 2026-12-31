@@ -12,7 +12,7 @@ import { rng } from './util.js';
 const WHITE = '#e6e3da', STUCCO = '#e2ddd0', LIME = '#d8d1be', LIME2 = '#c9c1ac', TANBAND = '#c4b292', STEEL = '#7f868c', PALESTEEL = '#c3c9cb', GREEN = '#a9b9a6', DARK = '#2b2e31', SPANDREL = '#55585b', BLIND = '#d9d5c8', BRONZE = '#4d443d', LAMP = '#fff1cc', PAVER = '#96604c', SLATE = '#6a6e74', EDGE = '#d9d6cc';
 
 // One wall of a block, seen from outside: x runs to the right, y up from the hall's floor, z outwards.
-class Walls extends Sheet {
+export class Walls extends Sheet {
   constructor(y) { super(); this.y = y; }
   at(x, y, z) { const p = super.at(x, y, z); p[1] += this.y; return p; }
   wall(P, i) {

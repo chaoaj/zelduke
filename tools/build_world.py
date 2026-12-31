@@ -352,10 +352,10 @@ def front_door(f, hs):
     return best[1:] if best else None
 def turned(f, angle, mid): c, s = math.cos(math.radians(angle)), math.sin(math.radians(angle)); return [((x - mid[0]) * c + (z - mid[1]) * s, -(x - mid[0]) * s + (z - mid[1]) * c) for x, z in list(f.exterior.coords)[:-1]]
 def back(pts, angle, mid): c, s = math.cos(math.radians(angle)), math.sin(math.radians(angle)); return [(mid[0] + a * c - b * s, mid[1] + a * s + b * c) for a, b in pts]
-def gabled(f, ref, low, angle, mid, blocks, name, sec, wall, roof, lh, door):
+def gabled(f, ref, low, angle, mid, blocks, name, sec, wall, roof, lh, door, pitch=None):
     for k, (x0, x1, z0, z1, lv) in enumerate(blocks):
         q = back([(x1, z0), (x1, z1), (x0, z1), (x0, z0)], angle, mid); g = clean(Polygon(q)); q = q if Polygon(q).exterior.is_ccw else [q[1], q[0], q[3], q[2]]
-        emit(g, ref, low, ref + lv * lh, lh, wall, roof, 'gable', sides=q, **({'name': name, 'sec': sec, 'door': door} if k == 0 else {'owner': name}))
+        emit(g, ref, low, ref + lv * lh, lh, wall, roof, 'gable', sides=q, pitch=pitch, **({'name': name, 'sec': sec, 'door': door} if k == 0 else {'owner': name}))
 
 porches = list(main_floors); paved = list(main_paved)
 def porch(n, f, ref, eave, bottom, lh):
@@ -560,6 +560,12 @@ def tower_hall(f, n, sec, ref, bottom, door):
     H = M.TOWERS[n]; f = orient(clean(f), 1.0); q = list(f.exterior.coords)[:-1]; m = len(q); turn = lambda i: (q[i][0] - q[i - 1][0]) * (q[(i + 1) % m][1] - q[i][1]) - (q[i][1] - q[i - 1][1]) * (q[(i + 1) % m][0] - q[i][0]); inner = [i for i in range(m) if turn(i) < 0]
     i = min(inner, key=lambda i: math.dist(q[i], H['door'])); door = door_on(q[i], q[(i + 1) % m], 2.1, 0); y = round(height(door[0] + door[2] * 2, door[1] + door[3] * 2) + .05, 2); door = (*door[:4], y); pave(LineString([door[:2], (door[0] + door[2] * 6, door[1] + door[3] * 6)]).buffer(2, cap_style='flat'))
     emit(f, y, low_of(f), y + H['floors'] * H['lh'] + .6, H['lh'], 'brick', 'white', 'level', name=n, sec=sec, door=door, blank=True)['style'] = 'piers'; emit(clean(f.centroid.buffer(3.4, quad_segs=1)), y, y + H['floors'] * H['lh'], y + H['floors'] * H['lh'] + 3.4, 9, 'limestone', 'white', 'level', owner=n)['q'] = 2
+def massanutten(f, n, sec, ref, bottom, door):
+    """Massanutten Hall: two storeys of brick and pale panels, a lower wing down the slope, and two taller brick blocks with great windows."""
+    H = M.MASSANUTTEN; at, box = framed(H['mid'], H['axis']); y = H['y']; low = low_of(f); nx, nz = -H['axis'][1], H['axis'][0]; door = (*at(*H['door']), nx, nz, y); a0, a1, b0, b1 = H['step']
+    level(box(a0, a1 - 1, b0 - 1, b1 - 1.7), y - .05, 1.2); pave(box(a0, a1, b0, b1)); pave(LineString([at(a0 + 1, (b0 + b1) / 2), at(a0 - 6, (b0 + b1) / 2 + .8)]).buffer(1.6, cap_style='flat')); big = unary_union([box(*b[:4]) for b in H['blocks'][2:]])
+    for k, (p, q, r, s, up, style) in enumerate(H['blocks']): g = box(p, q, r, s); emit(clean(g.difference(big.buffer(.02)) if k < 2 else g), y, low, y + up, 4.2, 'brick', 'flat', 'level', blank=True, **({'name': n, 'sec': sec, 'door': door} if not k else {'owner': n}))['style'] = style
+    note(n, H['mid'], H['axis'], y, wells=[[*(round(v, 2) for v in at(a, b)), w, d, h] for a, b, w, d, h in H['wells']], step=list(H['step']), side=[round(v, 2) for v in (*at(*H['side']), -H['axis'][0], -H['axis'][1])], run=list(H['axis']))
 def sonner(f, n, sec, ref, bottom, door):
     H = M.SONNER; y = H['y']; low = low_of(f); h = [tuple(q) for q in H['hall']]; h = h if Polygon(h).exterior.is_ccw else [h[1], h[0], h[3], h[2]]; hall = clean(Polygon(h)); e = min((((h[i], h[(i + 1) % 4])) for i in range(4)), key=lambda s: -(s[0][0] + s[1][0])); door = door_on(*e, math.dist(*e) / 2, y)
     level(Polygon([(door[0] + door[2] * a - door[3] * b, door[1] + door[3] * a + door[2] * b) for a, b in ((0, -7), (4.6, -7), (4.6, 7), (0, 7))]), y - .03, 3); pave(LineString([door[:2], (door[0] + door[2] * 6.4, door[1] + door[3] * 6.4)]).buffer(5.4, cap_style='flat'))
@@ -626,7 +632,7 @@ def hartman():
     cols = [[round(p.x, 2), round(p.y, 2), .34, 7] for p in (line['SW'].buffer(.01).exterior.interpolate(0) and line['SW'].interpolate(d) for d in np.arange(2.2, line['SW'].length, 4.6))]; cols = [[round(q.x, 2), round(q.y, 2), .34, 7] for q in (min((Point(c[0] + dx, c[1] + dz) for dx in (-.7, 0, .7) for dz in (-.7, 0, .7)), key=lambda p: core.distance(p)) for c in cols)]
     X, Z, r = H['plaza']; arc = [(X + (r + .9) * math.cos(a), Z + (r + .9) * math.sin(a)) for a in np.linspace(3.5, 6.0, 15)]; yp = round(height(X, Z), 2)
     note(n, (0, 0), (1, 0), y, cols=cols, walls=[[*map(lambda v: round(v, 2), (*p, *q)), yp, .55] for p, q in zip(arc, arc[1:])], west=[round(v, 3) for v in west], lake=H['lake'], top=H['top'], wing=H['wing'], base=H['base'], plaza=[X, Z, r, yp], garden=list(H['garden']), lawn=list(H['lawn']))
-HALLS = {**{n: quad for n in M.QUADS}, 'Warren Hall': warren, 'Taylor Hall': taylor, 'D-Hall': dhall, 'Holland Yates Hall': holland, 'Showker Hall': showker, 'Sonner Admissions Hall': sonner, 'Lakeview Hall': lakeview, **{n: tower_hall for n in M.TOWERS}, **{n: row_house for n in M.ROW_HOUSES}}
+HALLS = {**{n: quad for n in M.QUADS}, 'Warren Hall': warren, 'Taylor Hall': taylor, 'D-Hall': dhall, 'Holland Yates Hall': holland, 'Showker Hall': showker, 'Sonner Admissions Hall': sonner, 'Lakeview Hall': lakeview, 'Massanutten Hall': massanutten, **{n: tower_hall for n in M.TOWERS}, **{n: row_house for n in M.ROW_HOUSES}}
 small = [(Point(x, z), *rest) for x, z, *rest in M.SMALL]
 urec_front = {}
 def urec(f, n, sec, back_ref):
@@ -682,9 +688,9 @@ for i, t, p in raw:
     if n in M.PINWHEELS:
         q = as_box(f.minimum_rotated_rectangle); ang = 27.5; mid = (f.centroid.x, f.centroid.y); w = turned(f, ang, mid); xs, zs = [a for a, _ in w], [b for _, b in w]; near = lambda axis, v: [q for q in w if abs(q[axis] - v) < 2.2]
         T, B, R, L = near(1, min(zs)), near(1, max(zs)), near(0, max(xs)), near(0, min(xs)); lo, hi = lambda q, a: min(c[a] for c in q), lambda q, a: max(c[a] for c in q)
-        blocks = [(lo(B, 0), hi(B, 0), max(zs) - 27, max(zs), 4), (lo(T, 0), hi(T, 0), min(zs), min(zs) + 25, 4), (max(xs) - 19, max(xs), lo(R, 1), hi(R, 1), 4), (min(xs), min(xs) + 15, lo(L, 1), hi(L, 1), 2)]
-        gabled(f, ref, bottom, ang, mid, blocks, n, sec, 'dark', 'slate', 2.9, door); continue
-    if n in M.GABLES: ang, mid, wall, roof, blocks = M.GABLES[n]; gabled(f, ref, bottom, ang, mid, blocks, n, sec, wall, roof, 3.1, door); continue
+        blocks = [(lo(B, 0), hi(B, 0), max(zs) - 27, max(zs), 3), (lo(T, 0), hi(T, 0), min(zs), min(zs) + 25, 3), (max(xs) - 19, max(xs), lo(R, 1), hi(R, 1), 3), (min(xs), min(xs) + 15, lo(L, 1), hi(L, 1), 1.05)]
+        gabled(f, ref, bottom, ang, mid, blocks, n, sec, 'dark', 'slate', 2.9, door, .27); continue
+    if n in M.GABLES: ang, mid, wall, roof, blocks = M.GABLES[n]; door = front_door(orient(clean(unary_union([Polygon(back([(x1, z0), (x1, z1), (x0, z1), (x0, z0)], ang, mid)) for x0, x1, z0, z1, _ in blocks]).buffer(.3).buffer(-.3)), 1.0), hs) or door; gabled(f, ref, bottom, ang, mid, blocks, n, sec, wall, roof, 3.1, door); continue
     if n in M.DECKS: deck(f, n, sec); f = Polygon()
     if i == M.STAR_HOUSE: n, sec = M.HOUSE, None
     if n in HALLS: HALLS[n](f, n, sec, ref, bottom, door); f = Polygon()
@@ -702,10 +708,11 @@ for i, t, p in raw:
         for b in blds[before:]: b['q'] = 1
     if n in M.INSET: d, h0, h1, *k = M.INSET[n]; emit(clean(f.buffer(-d, join_style='mitre')), ref + h0, ref + h0 - 1, ref + h1, 4, *k, owner=n)
     for pts, h0, h1, *k in M.ADD.get(n, []):
-        g = drawn(pts, h1); floors = max(1, round((h1 - h0) / 4.2)); emit(g, ref + h0, bottom if not h0 else ref + h0 - (0 if n == 'Holland Yates Hall' else 1), ref + h1, (h1 - h0) / floors, *k, owner=n, under=n == 'Holland Yates Hall', blank=n == 'Grace Street Parking Deck')
+        g = drawn(pts, h1); g = g.buffer(-M.ROUND[n]).buffer(M.ROUND[n], 5) if n in M.ROUND else clean(g.intersection(f.buffer(-1.2))) if n in M.CLIP else g; floors = max(1, round((h1 - h0) / 4.2)); emit(g, ref + h0, bottom if not h0 else ref + h0 - (0 if n == 'Holland Yates Hall' else 1), ref + h1, (h1 - h0) / floors, *k, owner=n, under=n == 'Holland Yates Hall', blank=n == 'Grace Street Parking Deck')
         if not h0: taken.append(g)
 refs = {}
 hartman()
+level(Polygon(M.TERRACE[0]), M.TERRACE[1], 3.2); pave(Polygon(M.TERRACE[0]))
 for n, sec, pts, lv, h0, h1, wall, roof, shape in M.EXTRA:
     f = drawn(pts, h1); hs = [height(*q) for q in f.exterior.coords]; owner = sec if not n and sec not in SECTIONS else None
     if owner is None and any(f.intersection(g).area > 0.3 * f.area for g in taken): print('  already in the map data:', n or sec, [round(v) for v in f.centroid.coords[0]]); continue

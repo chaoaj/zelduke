@@ -1,7 +1,7 @@
 // Keyboard and mouse. The game asks "is sprint held?" or "was jump just pressed?" and never sees raw events.
 const KEYS = {
   KeyW: 'up', KeyS: 'down', KeyA: 'left', KeyD: 'right', ArrowUp: 'lookUp', ArrowDown: 'lookDown', ArrowLeft: 'lookLeft', ArrowRight: 'lookRight',
-  ShiftLeft: 'sprint', ShiftRight: 'sprint', Space: 'jump', KeyE: 'read', Enter: 'read', KeyM: 'map', KeyR: 'where', KeyT: 'time', KeyH: 'help', KeyP: 'pause', Escape: 'pause', KeyV: 'mute', KeyX: 'cancel', KeyC: 'centre',
+  ShiftLeft: 'sprint', ShiftRight: 'sprint', Space: 'jump', KeyE: 'read', Enter: 'read', KeyM: 'map', KeyR: 'where', KeyT: 'time', KeyH: 'help', KeyP: 'pause', Escape: 'pause', KeyV: 'mute', KeyX: 'cancel', KeyC: 'centre', KeyB: 'eat', KeyJ: 'journal',
   KeyF: 'aim', KeyQ: 'lock', KeyG: 'attack', KeyZ: 'sword',
 };
 const BUTTONS = ['attack', 'lock', 'aimHold'];               // left, middle and right
@@ -32,7 +32,7 @@ export class Input {
     canvas.addEventListener('wheel', e => { if (this.active) { e.preventDefault(); this.wheel += Math.sign(e.deltaY); } }, { passive: false });
     document.addEventListener('pointerlockchange', () => {
       const was = this.locked; this.locked = document.pointerLockElement === canvas; if (this.locked) this.ever = true;
-      if (was && !this.locked) { this.clear(); if (this.active) this.onUnlock?.(); }
+      if (was && !this.locked) { this.clear(); if (this.active && !this.letGo) this.onUnlock?.(); this.letGo = false; }
     });
     document.addEventListener('pointerlockerror', () => this.refused());
   }
@@ -40,7 +40,7 @@ export class Input {
   // If a click has never managed it, the mouse steers whenever it is over the game instead.
   grab(clicked = false) { if (this.touch || this.pad) return; this.clicked = clicked; try { this.canvas.requestPointerLock()?.catch?.(() => this.refused()); } catch { this.refused(); } }
   refused() { if (this.clicked && !this.ever) this.noLock = true; }
-  release() { if (this.locked) document.exitPointerLock(); }
+  release() { if (this.locked) { this.letGo = true; document.exitPointerLock(); } }
   clear() { this.mx = this.my = 0; this.held.clear(); this.pressed.clear(); this.released.clear(); this.dx = this.dy = this.wheel = 0; }
   is(k) { return this.held.has(k); }
   hit(k) { return this.pressed.has(k); }

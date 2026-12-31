@@ -2,7 +2,7 @@
 
 An open-world adventure across a life-size James Madison University campus, made with [Three.js](https://threejs.org/) r188. You play Bowers, the ranger from [Hunt the Wumpus 3D](https://github.com/chaoaj/hunt-the-wumpus-2d).
 
-**Version 0.0.10.** Every section of campus has its building exteriors and grounds at real scale, and Bowers now has his bow and a sword. Doors stay closed for now.
+**Version 0.5.2.** The first five sections are finished: the Quad, the Lake Area, Bridgeforth Stadium, Warner Commons and the Village. Each has rooms to enter, people to talk to, a quest and five small finds. Every named JMU building now has a detailed outside.
 
 - **Play it:** <https://chaoaj.github.io/zelduke/> (once GitHub Pages is on for this repo)
 - **What comes next:** [PLAN.md](PLAN.md) builds campus out one section at a time
@@ -36,7 +36,9 @@ To try it on a phone, open `http://YOUR-COMPUTER-IP:8000/` while both are on the
 | Lock on, then next target | Q, then the wheel or Q | RB, or flick the right stick | Lock on, Next |
 | Draw and shoot | Hold the left button or E, let go | Hold RT, let go | Tap Shoot, or hold it and let go |
 | Put the bow or sword away | X | D-pad left | Put away |
-| Read a sign | E or Enter | X | Read |
+| Talk, open a door, read a sign, fish | E or Enter | X | The button names what it does |
+| Journal: quests, bag and finds | J | D-pad up | Journal button |
+| Eat something | B | From the journal | From the journal |
 | Map and travel | M | Y | Tap the small map |
 | Say where I am | R | D-pad right | |
 | Turn the view the way Bowers faces | C | Click the right stick | |
@@ -44,6 +46,8 @@ To try it on a phone, open `http://YOUR-COMPUTER-IP:8000/` while both are on the
 | Pause | P or Esc | Start | Pause button |
 
 Bowers starts with 12 arrows. Walk up to a spent arrow to take it back, or fill the quiver at the rack in the practice yard, beside the starting spot on the Quad.
+
+Foes knock off hearts, and food mends them. If you run out, you wake up nearby and lose nothing. The game saves by itself in the browser, and **Start again** on the title screen clears it.
 
 Every window closes with its × button, Esc, or a click outside it.
 
@@ -54,6 +58,8 @@ The game aims for WCAG 2.1 AA and Section 508.
 - Text contrast is at least 4.5 to 1. Buttons are at least 44 pixels tall.
 - Everything works from the keyboard alone, and focus is always visible.
 - Section changes, arrivals, hits, locked targets and "where am I" are announced to screen readers. The list of places does everything the picture map does.
+- **Nothing can hurt me** and **More time in fights and fishing** are in Options, so every quest can be finished without fast reactions.
+- Foes say in words what they are about to do. Small finds chime when they are near, hiders giggle from the side they are on, and each find has a text description.
 - **Less motion** in Options calms the wind and the camera. It turns on by itself if your device asks for reduced motion.
 
 The 3D view is still mostly visual. Finding your way through it without sight is on the plan.
@@ -79,10 +85,16 @@ The 3D view is still mostly visual. Finding your way through it without sight is
 | `js/underpass.js` | The walking tunnel under South Main Street and the court in front of Forbes |
 | `js/castle.js` | Kids Castle and the picnic shelters in Purcell Park |
 | `js/lakehalls.js` | Up-close outsides of the Lake Area's halls: Hartman, Showker, Eagle, Shorts, Sonner, Lakeview, the Tree Houses and Greek Row |
+| `js/facades.js` | Up-close outsides of the halls everywhere else: Skyline, East Campus, Hillside, the Village, the Convocation Center, Godwin, Grace Street and West Campus. `LOOKS` sets each hall's colors and windows |
 | `js/lake.js` | The footbridge, the culvert wall and the stone banks at the north end of Newman Lake |
 | `js/village.js`, `js/sand.js` | The Village's main walk, and the sand volleyball courts |
 | `js/shapes.js` | Arches, kerbs, stonework and other shapes those files share |
 | `js/shrubs.js` | Bushes and flower beds |
+| `js/story.js` | Quests, hearts, coins, talking, doors, fishing, the big fight, the journal and saving |
+| `js/tales.js` | The words and places: people, quests, finds, hiders and food. Start here to add a quest |
+| `js/rooms.js`, `js/insides.js` | How a room works, and the plan of each one |
+| `js/people.js`, `js/foes.js` | People, and the beetles, geese, squirrels, ducks and the Turf Titan |
+| `js/grounds.js` | The market, lantern posts, flower beds, tents and picnic tables |
 | `js/fight.js` | Ties the weapons together: arrow count, messages, aiming marks |
 | `js/aim.js`, `js/sword.js` | The bow and the sword |
 | `js/yard.js` | The practice yard, and the list of things that can be hit |
@@ -114,7 +126,7 @@ To test in the browser's console, try `zelduke.go('Rose Library')` or `zelduke.h
 
 1. Change `VERSION` in `js/version.js`.
 2. Add what changed to the top of `release-notes.html`, and to the list below.
-3. Commit, then tag it: `git tag v0.0.11 && git push --tags`.
+3. Commit, then tag it: `git tag v0.5.3 && git push --tags`.
 
 | Number | When it goes up |
 | --- | --- |
@@ -131,6 +143,9 @@ To test in the browser's console, try `zelduke.go('Rose Library')` or `zelduke.h
 
 ## Release history
 
+- **0.5.2** (December 31, 2026): Massanutten Hall is rebuilt from photos, with its true shape.
+- **0.5.1** (December 31, 2026): Detailed outsides for the halls that were still plain, from photos: the Atlantic Union Bank Center, the Convocation Center, Skyline, East Campus, Hillside, the Village, Godwin Hall, Memorial Hall, Hotel Madison, Foundation Hall and more. Houses near campus have porches and chimneys.
+- **0.5.0** (December 31, 2026): The first five sections are finished. Five quests, 15 halls and the stadium with rooms inside, a market, hearts and coins, swimming, fishing, a journal, 25 small finds, and a game that saves.
 - **0.0.10** (December 31, 2026): Hartman Hall is rebuilt from photos, with its curved glass wings, brick arms, oval drum and grounds. Showker, Eagle, Shorts, Sonner, Lakeview, the Tree Houses and Greek Row have their real shapes and materials. Sunlight now falls on the correct side of every wall and roof on campus.
 - **0.0.9** (December 31, 2026): Both crossings at the stadium end of Newman Lake meet their banks. The big maple stands beside Kissing Rock. The round brick court between the Quad and the tunnel has a seal. Every porch on the Quad can be walked end to end, and the skywalk has a solid underside.
 - **0.0.8** (December 31, 2026): Every parking deck can be walked from the ground to the roof. The tunnel under South Main Street is open. The Forbes Center, the Student Success Center and the rest of Warner Commons follow photos. Purcell Park has Kids Castle. Kissing Rock has its real shape, and grass stays off the paths.

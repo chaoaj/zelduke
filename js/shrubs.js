@@ -20,6 +20,7 @@ function clump(kind, seed, plain) {
 }
 // list: [kind, x, y, z, size]. plain: simpler shapes, for when there are hundreds. Returns one group with everything in it.
 export function plantShrubs(list, plain = false) {
+  if (plain === true) { const squares = new Map(), all = new THREE.Group(); for (const q of list) { const k = `${Math.floor(q[1] / 200)},${Math.floor(q[3] / 200)}`; squares.has(k) ? squares.get(k).push(q) : squares.set(k, [q]); } for (const l of squares.values()) all.add(plantShrubs(l, 'near')); return all; }      // in 200-metre squares, so the ones behind you cost nothing
   const group = new THREE.Group(), mat = toon({ vertexColors: true }, { fColor: 'diffuseColor.rgb*=.80+.40*vnoise3(vW*9.);', fLight: 'outgoingLight+=diffuseColor.rgb*uHorizon*.12;' }), o = new THREE.Object3D(), r = rng(31);
   for (const kind of Object.keys(LEAF)) {
     const all = list.filter(q => q[0] === kind); for (const v of [0, 1]) { const mine = all.filter((_, i) => i % 2 === v); if (!mine.length) continue; const m = new THREE.InstancedMesh(clump(kind, 7 + v * 13, plain), mat, mine.length); mine.forEach(([, x, y, z, s], i) => { o.position.set(x, y, z); o.rotation.y = r() * 6.28; o.scale.set(s, s * (0.9 + r() * 0.2), s); o.updateMatrix(); m.setMatrixAt(i, o.matrix); }); m.castShadow = m.receiveShadow = true; m.computeBoundingSphere(); group.add(m); }

@@ -4,6 +4,7 @@ import { toon } from './materials.js';
 import { W, heightAt } from './world.js';
 import { mergeGeometries } from './merge.js';
 import { rng } from './util.js';
+import { dressHalls } from './facades.js';
 
 const BLOCK = 320;                                            // buildings are drawn in 320-metre squares, so squares behind you can be skipped
 // Wall kinds, in the order the shader knows them, with a few colours each.
@@ -13,13 +14,15 @@ export const LOOK = { purple: '#450084', gold: '#cbb677' };
 
 function geometry(o) {
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(o.p, 3)); if (o.n) g.setAttribute('normal', new THREE.Float32BufferAttribute(o.n, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(o.c, 3));
-  if (o.w) g.setAttribute('aWall', new THREE.Float32BufferAttribute(o.w, 4)); if (o.k) g.setAttribute('aKind', new THREE.Float32BufferAttribute(o.k, 4)); g.setIndex(o.i); if (!o.n) g.computeVertexNormals(); g.computeBoundingSphere(); return g;
+  if (o.w) g.setAttribute('aWall', new THREE.Float32BufferAttribute(o.w, 4)); if (o.k) g.setAttribute('aKind', new THREE.Float32BufferAttribute(o.k, 4)); if (o.f) { g.setAttribute('aWin', new THREE.Float32BufferAttribute(o.f, 4)); g.setAttribute('aTrim', new THREE.Float32BufferAttribute(o.t, 4)); } g.setIndex(o.i); if (!o.n) g.computeVertexNormals(); g.computeBoundingSphere(); return g;
 }
 
 const wallMaterial = () => toon({ vertexColors: true, side: THREE.DoubleSide }, {
   relief: 'world', shine: 0.05,
-  vPars: 'attribute vec4 aWall, aKind; varying vec4 vA, vB; varying vec3 vN2;', vPos: 'vA=aWall; vB=aKind; vN2=normal;',
-  fPars: 'varying vec4 vA, vB; varying vec3 vN2; float glass; float lamp;',
+  vPars: 'attribute vec4 aWall, aKind, aWin, aTrim; varying vec4 vA, vB, vF, vG; varying vec3 vN2;', vPos: 'vA=aWall; vB=aKind; vF=aWin; vG=aTrim; vN2=normal;',
+  fPars: 'varying vec4 vA, vB, vF, vG; varying vec3 vN2; float glass; float lamp;',
+  // vF and vG are set for halls listed in js/facades.js. vF: metres from bay to bay, half a window's width, and where it starts and ends in its storey, 0 to 1.
+  // vG: frame colour (0 cream, 1 dark, 2 white), panes across, what goes between the windows (1 pale bands, 2 a pale panel over and under each window, 3 pale panels above a brick ground floor, 4 a pale ground floor, 5 bands of the wall's own darker shade), and the first storey with windows.
   // vA: metres along the wall, metres above the ground floor, length of the wall, height of the eaves. vB: kind, height of a storey, a number of its own, 1 on the inside of a parapet
   fColor: /* glsl */`
     float kind=floor(vB.x+.5), u=vA.x, v=vA.y, fu=fwidth(u)+1e-4, fv=fwidth(v)+1e-4; glass=0.; lamp=0.;
@@ -46,16 +49,22 @@ const wallMaterial = () => toon({ vertexColors: true, side: THREE.DoubleSide }, 
     } else if(kind>5.5&&kind<6.5){ base*=mix(.86,1.,step(.12,fract(v/1.7))); base=mix(base,vec3(.085,.02,.21),smoothstep(top-1.3,top-1.25,v)); }
     else if(kind<7.5&&vA.z>2.4&&v>0.&&lv<storeys&&vB.w<.5){
       // Windows: an even number of bays along each wall.
-      float bay=kind<2.5?3.1:kind<3.5?3.4:kind<4.5?3.6:3.0, wide=kind<2.5?.40:kind<3.5?.46:kind<4.5?.78:.34, lo=kind<.5?.26:.28, hi=kind<4.5&&kind>3.5?.80:.80, n=max(1.,floor((vA.z-.6)/bay)), s=(vA.z-.6)/n, cu=(u-.3)/s, id=floor(cu), q=abs(fract(cu)-.5)*s, half1=wide*bay*.5;
-      if(cu>0.&&cu<n){
+      float bay=kind<2.5?3.1:kind<3.5?3.4:kind<4.5?3.6:3.0, wide=kind<2.5?.40:kind<3.5?.46:kind<4.5?.78:.34, lo=kind<.5?.26:.28, hi=.80, own=step(.01,vF.x); if(own>.5){ bay=vF.x; lo=vF.z; hi=vF.w; } float n=max(1.,floor((vA.z-.6)/bay)), s=(vA.z-.6)/n, cu=(u-.3)/s, id=floor(cu), q=abs(fract(cu)-.5)*s, half1=own>.5?min(vF.y,s*.5-.12):wide*bay*.5;
+      float mode=own*vG.z; vec3 pale=vec3(.62,.585,.51); if(vG.x>1.5) pale=vec3(.70,.69,.66);
+      if(mode>.5&&mode<1.5) base=mix(base,pale,smoothstep(lo-.13-fv/vB.y,lo-.13,f)*(1.-smoothstep(lo-.045,lo-.045+fv/vB.y,f))+smoothstep(hi+.045-fv/vB.y,hi+.045,f)*(1.-smoothstep(hi+.13,hi+.13+fv/vB.y,f)));
+      else if(mode>4.5) base*=1.-.28*smoothstep(.05,.05+fv/vB.y,abs(f-.5)*2.-.62);
+      else if(mode>2.5&&mode<3.5&&lv>.5){ float j=min(abs(fract((u-.3)/s*2.)-.5)*s*.5,abs(f-.02)*vB.y); base=mix(vec3(.27,.26,.24),vec3(.60,.585,.54)*(.95+.08*h21(floor(vec2(u/s,lv)))),smoothstep(.03,.03+fu,j)); }
+      else if(mode>3.5&&mode<4.5&&lv<.5) base=pale*(.92+.1*vnoise(vec2(u,v)*.8));
+      if(cu>0.&&cu<n&&lv>=own*vG.w){
+        if(mode>1.5&&mode<2.5) base=mix(base,pale,(1.-smoothstep(half1+.10,half1+.10+fu,q))*step(lv*vB.y+vB.y*lo,v+vB.y*.5)*step(v,(storeys-.12)*vB.y));
         float ax=1.-smoothstep(half1-fu*.6,half1+fu*.6,q), ay=smoothstep(lo-fv*.5/vB.y,lo+fv*.5/vB.y,f)*(1.-smoothstep(hi-fv*.5/vB.y,hi+fv*.5/vB.y,f)), tx1=1.-smoothstep(half1+.13,half1+.13+fu,q), ty=smoothstep(lo-.055-fv/vB.y,lo-.055,f)*(1.-smoothstep(hi+.045,hi+.045+fv/vB.y,f));
-        float in1=ax*ay, trim=max(0.,tx1*ty-in1); base=mix(base,kind<4.5&&kind>2.5?base*.72:vec3(.70,.67,.59),trim*.9);
-        float bars=max(1.-smoothstep(.022,.022+fu,q),1.-smoothstep(.022,.022+fv,abs(f-(lo+hi)*.5)*vB.y)); if(kind>3.5&&kind<4.5) bars=max(bars,1.-smoothstep(.03,.03+fu,abs(q-half1*.5)));
+        float in1=ax*ay, trim=max(0.,tx1*ty-in1); vec3 frame=own>.5?(vG.x<.5?vec3(.66,.62,.53):vG.x<1.5?vec3(.085,.08,.075):vec3(.76,.75,.72)):kind<4.5&&kind>2.5?base*.72:vec3(.70,.67,.59); base=mix(base,frame,trim*.9);
+        float bars=max(1.-smoothstep(.022,.022+fu,q),1.-smoothstep(.022,.022+fv,abs(f-(lo+hi)*.5)*vB.y)); if(own>.5){ float gap=half1*2./max(1.,vG.y), m=abs(fract((abs(fract(cu)*s-s*.5+half1))/gap+.5)-.5)*gap; bars=max(1.-smoothstep(.028,.028+fu,m),1.-smoothstep(.022,.022+fv,abs(f-(lo+hi)*.5)*vB.y)); } else if(kind>3.5&&kind<4.5) bars=max(bars,1.-smoothstep(.03,.03+fu,abs(q-half1*.5)));
         vec3 dir=normalize(vW-cameraPosition), r=reflect(dir,normalize(vN2*sign(dot(vN2,-dir)+1e-4))); r.y=abs(r.y)*.8+.12; vec3 sky=skyColor(normalize(r)); float one=h21(vec2(id,lv)+floor(vB.z+.5)*3.);
-        vec3 pane=mix(vec3(.035,.045,.06),sky*.55,.30+.5*pow(1.-abs(dot(dir,vN2)),2.))*(.8+.35*one); pane=mix(pane,vec3(.62,.60,.54),bars*.85); base=mix(base,pane,in1); glass=in1*(1.-bars); lamp=in1*(1.-bars)*step(.52,one)*(.5+.6*fract(one*17.));
+        vec3 pane=mix(vec3(.035,.045,.06),sky*.55,.30+.5*pow(1.-abs(dot(dir,vN2)),2.))*(.8+.35*one); pane=mix(pane,own>.5?frame*.85:vec3(.62,.60,.54),bars*.85); base=mix(base,pane,in1); glass=in1*(1.-bars); lamp=in1*(1.-bars)*step(.52,one)*(.5+.6*fract(one*17.));
       }
     }
-    base*=mix(.70,1.,smoothstep(-.2,.9,v)); base=mix(base,mix(vec3(.62,.59,.52),base,step(6.5,kind)*.4),smoothstep(top-.42,top-.40,v)*step(kind,4.6)*step(vB.w,.5));      // damp at the foot, a pale band under the roof
+    base*=mix(.70,1.,smoothstep(-.2,.9,v)); base=mix(base,mix(vec3(.62,.59,.52),base,step(6.5,kind)*.4),smoothstep(top-.42,top-.40,v)*step(kind,4.6)*step(vB.w,.5)*(1.-step(.01,vF.x)));      // damp at the foot, a pale band under the roof
     diffuseColor.rgb=base;`,
   fLight: 'outgoingLight=mix(outgoingLight,diffuseColor.rgb*(uSunCol*.25+uHorizon*.55),glass*.55); outgoingLight+=diffuseColor.rgb*uHorizon*vec3(.30,.26,.21)*(1.-glass); outgoingLight+=vec3(1.5,.92,.42)*lamp*smoothstep(.25,.9,uNight)*1.1;',
 });
@@ -72,8 +81,8 @@ const roofMaterial = () => toon({ vertexColors: true, side: THREE.DoubleSide }, 
 });
 
 function build(b, wall, roof, r) {
-  const [kind, cols] = WALLS[b.w], c = new THREE.Color(cols[Math.floor(r() * cols.length)]), rc = new THREE.Color(ROOFS[b.r][Math.floor(r() * ROOFS[b.r].length)]), seed = Math.floor(r() * 97), flat = !b.roof, stand = b.w === 'stand', blank = b.q ? 2 : b.o && b.g - heightAt(b.x, b.z) > 4 ? 2 : 0, rim = flat ? 0.75 : 0.05, P = b.p, n = P.length;
-  const quad = (o, a, d, ya, yb, u0, u1, tops, nx, nz, inner) => { const k = o.p.length / 3, l = u1 - u0; o.p.push(a[0], ya[0], a[1], d[0], ya[1], d[1], d[0], yb[1], d[1], a[0], yb[0], a[1]); for (let i = 0; i < 4; i++) { o.n.push(nx, 0, nz); o.c.push(c.r, c.g, c.b); o.k.push(kind, b.lh, seed, inner ? 1 : blank); } o.w.push(u0, ya[0] - b.g, l, tops, u1, ya[1] - b.g, l, tops, u1, yb[1] - b.g, l, tops, u0, yb[0] - b.g, l, tops); o.i.push(...(inner ? [k, k + 1, k + 2, k, k + 2, k + 3] : [k, k + 2, k + 1, k, k + 3, k + 2])); };      // turned so the front of each wall is its outside: that is the side the sun lights
+  const [kind, cols] = WALLS[b.w], c = new THREE.Color(cols[Math.floor(r() * cols.length)]), rc = new THREE.Color(ROOFS[b.r][Math.floor(r() * ROOFS[b.r].length)]); if (b.tint) c.set(b.tint); if (b.rtint) rc.set(b.rtint); const seed = Math.floor(r() * 97), flat = !b.roof, stand = b.w === 'stand', none = [0, 0, 0, 0], blank = b.q ? 2 : b.o && b.g - heightAt(b.x, b.z) > 4 ? 2 : 0, rim = flat ? 0.75 : 0.05, P = b.p, n = P.length;
+  const quad = (o, a, d, ya, yb, u0, u1, tops, nx, nz, inner) => { const k = o.p.length / 3, l = u1 - u0; o.p.push(a[0], ya[0], a[1], d[0], ya[1], d[1], d[0], yb[1], d[1], a[0], yb[0], a[1]); for (let i = 0; i < 4; i++) { o.n.push(nx, 0, nz); o.c.push(c.r, c.g, c.b); o.k.push(kind, b.lh, seed, inner ? 1 : blank); const F = b.win && !inner ? b.win(l, nx, nz) : null; o.f.push(...(F?.[0] || none)); o.t.push(...(F?.[1] || none)); } o.w.push(u0, ya[0] - b.g, l, tops, u1, ya[1] - b.g, l, tops, u1, yb[1] - b.g, l, tops, u0, yb[0] - b.g, l, tops); o.i.push(...(inner ? [k, k + 1, k + 2, k, k + 2, k + 3] : [k, k + 2, k + 1, k, k + 3, k + 2])); };      // turned so the front of each wall is its outside: that is the side the sun lights
   for (let i = 0; i < n; i++) {
     const a = P[i], d = P[(i + 1) % n], l = Math.hypot(d[0] - a[0], d[1] - a[1]); if (l < 0.02) continue; const nx = (d[1] - a[1]) / l, nz = -(d[0] - a[0]) / l, ta = b.t ? b.t[i] : b.e + rim, td = b.t ? b.t[(i + 1) % n] : b.e + rim;
     quad(wall, a, d, [b.b, b.b], [ta, td], 0, l, (stand ? Math.max(ta, td) : b.e + rim) - b.g, nx, nz, false);
@@ -90,8 +99,9 @@ function build(b, wall, roof, r) {
 }
 
 export function makeBuildings() {
+  dressHalls();
   const group = new THREE.Group(), blocks = new Map(), r = rng(77), wm = wallMaterial(), rm = roofMaterial();
-  for (const b of W.buildings) if (!b.k) { const k = `${Math.floor(b.x / BLOCK)},${Math.floor(b.z / BLOCK)}`; if (!blocks.has(k)) blocks.set(k, [{ p: [], n: [], c: [], w: [], k: [], i: [] }, { p: [], c: [], k: [], i: [] }]); build(b, ...blocks.get(k), r); }
+  for (const b of W.buildings) if (!b.k && !b.own) { const k = `${Math.floor(b.x / BLOCK)},${Math.floor(b.z / BLOCK)}`; if (!blocks.has(k)) blocks.set(k, [{ p: [], n: [], c: [], w: [], k: [], f: [], t: [], i: [] }, { p: [], c: [], k: [], i: [] }]); build(b, ...blocks.get(k), r); }
   for (const [w, t] of blocks.values()) {
     const g = geometry(t), n = g.attributes.normal; for (let i = 0; i < n.count; i++) if (n.getY(i) < 0) n.setXYZ(i, -n.getX(i), -n.getY(i), -n.getZ(i));      // roofs always face the sky
     { const q = g.index, p = g.attributes.position, v = k => q.getX(k); for (let k = 0; k < q.count; k += 3) { const [a, b, c] = [v(k), v(k + 1), v(k + 2)]; if ((p.getX(b) - p.getX(a)) * (p.getZ(c) - p.getZ(a)) > (p.getZ(b) - p.getZ(a)) * (p.getX(c) - p.getX(a)) && !t.under?.has(k)) { q.setX(k + 1, c); q.setX(k + 2, b); } } }
@@ -105,13 +115,13 @@ const coloured = (g, c) => { const n = g.attributes.position.count, a = new Floa
 const box = (w, h, d, x, y, z, c) => coloured(new THREE.BoxGeometry(w, h, d).translate(x, y, z), c);
 const UREC = 'University Recreation Center (UREC)';          // its front is in urec.js
 const NO_DOOR = new Set(['Taylor Hall', 'Holland Yates Hall', UREC]);      // these have doors of their own, in urec.js, commons.js and holland.js
-const SIGN = { 'Hartman Hall': [7.6, 6.4], 'Showker Hall': [8.4, 7], 'Eagle Hall': [-4.6, 6.4], 'Shorts Hall': [-4.6, 6.4], 'Sonner Admissions Hall': [9.4, 6.2], 'Lakeview Hall': [-6, 10] };      // where some name signs stand: metres to the right of the door, and out from it
+const SIGN = { 'Massanutten Hall': [-31.2, -1], 'Hartman Hall': [7.6, 6.4], 'Showker Hall': [8.4, 7], 'Eagle Hall': [-4.6, 6.4], 'Shorts Hall': [-4.6, 6.4], 'Sonner Admissions Hall': [9.4, 6.2], 'Lakeview Hall': [-6, 10] };      // where some name signs stand: metres to the right of the door, and out from it
 const porchOf = b => W.porches.find(o => o.n === b.n);
 function makeDoors() {
   const group = new THREE.Group(), mat = toon({ vertexColors: true }, { shine: 0.2 });
   const kinds = [
     [b => b.d && !b.s, mergeGeometries([box(1.3, 2.35, 0.16, 0, 1.17, 0, '#e9e4d8'), box(0.96, 2.08, 0.2, 0, 1.06, 0.02, '#5b2f28'), box(0.07, 0.07, 0.3, 0.36, 1.05, 0.03, '#d2ab5c'), box(1.7, 0.4, 1.3, 0, -0.2, 0.55, '#a7a196')])],
-    [b => b.d && b.s && !b.k && b.w !== 'stand' && !porchOf(b) && !NO_DOOR.has(b.n) && !b.style && !W.fronts[b.n]?.fronts, mergeGeometries([box(3.1, 3.1, 0.22, 0, 1.55, 0, '#e6e0d2'), box(2.5, 2.7, 0.27, 0, 1.36, 0.02, '#2c3138'), ...[-0.62, 0.62].map(x => box(1.08, 2.2, 0.31, x, 1.18, 0.02, '#3f5561')), box(0.07, 0.9, 0.45, -0.12, 1.15, 0.03, '#d2ab5c'), box(0.07, 0.9, 0.45, 0.12, 1.15, 0.03, '#d2ab5c'), box(4.2, 0.22, 1.9, 0, 3.22, 0.8, '#6d6a72'), box(4.4, 0.6, 2.2, 0, -0.3, 0.9, '#b0a99b')])],
+    [b => b.d && b.s && !b.k && b.w !== 'stand' && !porchOf(b) && !NO_DOOR.has(b.n) && !b.style && !b.face && !W.fronts[b.n]?.fronts, mergeGeometries([box(3.1, 3.1, 0.22, 0, 1.55, 0, '#e6e0d2'), box(2.5, 2.7, 0.27, 0, 1.36, 0.02, '#2c3138'), ...[-0.62, 0.62].map(x => box(1.08, 2.2, 0.31, x, 1.18, 0.02, '#3f5561')), box(0.07, 0.9, 0.45, -0.12, 1.15, 0.03, '#d2ab5c'), box(0.07, 0.9, 0.45, 0.12, 1.15, 0.03, '#d2ab5c'), box(4.2, 0.22, 1.9, 0, 3.22, 0.8, '#6d6a72'), box(4.4, 0.6, 2.2, 0, -0.3, 0.9, '#b0a99b')])],
   ];
   const o = new THREE.Object3D();
   for (const [pick, g] of kinds) { const list = W.buildings.filter(pick), m = new THREE.InstancedMesh(g, mat, list.length); list.forEach((b, i) => { const [x, z, nx, nz, y] = b.d; o.position.set(x, y, z); o.rotation.y = Math.atan2(nx, nz); o.updateMatrix(); m.setMatrixAt(i, o.matrix); }); m.castShadow = m.receiveShadow = true; m.frustumCulled = false; group.add(m); }

@@ -62,9 +62,11 @@ export function makeSky(scene) {
   dome.frustumCulled = false; dome.renderOrder = -1; scene.add(dome);
 
   const col = (c, a, b, t) => c.setRGB(lerp(a[0], b[0], t), lerp(a[1], b[1], t), lerp(a[2], b[2], t));
-  const light = new THREE.Vector3();
+  const light = new THREE.Vector3(); let inside = null;
   return {
     sun, dome,
+    // mood: how bright it is indoors, from 0 (a tunnel) to 1 (a sunny hall), or null outside.
+    indoors(mood) { inside = mood; dome.visible = mood === null; },
     setTime(h) {
       h = ((h % 24) + 24) % 24;
       let k = 0; while (DAY[k + 1][0] <= h) k++;
@@ -81,6 +83,10 @@ export function makeSky(scene) {
       sun.color.copy(G.uSunCol.value); sun.intensity = power * Math.min(1, gap / 0.35);
       G.uSunCol.value.multiplyScalar(Math.min(1, 0.25 + gap));
       G.uSunCol.value.multiplyScalar(lerp(1, 0.55, G.uNight.value));
+      if (inside !== null) {      // steady, soft light from above. The windows still show the time of day
+        light.set(0.34, 0.90, 0.27).normalize(); G.uSun.value.copy(light); G.uHaze.value = 0; G.uNight.value = 0; G.uGlow.value.setScalar(0); sun.color.setRGB(1, 0.92, 0.80); sun.intensity = lerp(0.35, 1.9, inside); G.uSunCol.value.setRGB(1, 0.92, 0.80).multiplyScalar(lerp(0.3, 0.8, inside));
+        hemi.color.setRGB(lerp(0.45, 1, inside), lerp(0.55, 0.94, inside), lerp(0.75, 0.84, inside)); hemi.groundColor.setRGB(0.50, 0.44, 0.38); hemi.intensity = lerp(0.75, 2.0, inside);
+      }
     },
     follow(p) {                                              // keep the shadow map centred on the player, snapped to whole texels
       const s = REACH * 2 / sun.shadow.mapSize.x * 4, x = Math.round(p.x / s) * s, y = Math.round(p.y / s) * s, z = Math.round(p.z / s) * s;

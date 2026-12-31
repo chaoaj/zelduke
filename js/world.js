@@ -8,7 +8,7 @@ export let edges;                                             // edges: how far 
 export let ground;                                            // ground: what covers each square metre
 export const KIND = { rough: 0, lawn: 1, wood: 2, turf: 3, path: 4, tar: 5, house: 6, water: 7, court: 8, bed: 9 };
 const EDGE = 26;                                              // how close to the end of the map you may walk
-export const DEEP = 1.05;                                     // the deepest water Bowers will wade into
+export const SWIM = 1.18;                                     // how low Bowers floats: water deeper than this holds him up
 
 async function unzip(name) {
   const r = await fetch(`data/${name}`); if (!r.ok) throw new Error(`${name}: ${r.status}`);
@@ -74,24 +74,28 @@ export async function loadWorld() {
   for (const m of W.marks) if (!['marker', 'tunnel', 'castle', 'rock', 'seal'].includes(m.k)) put(trunks, 8, m.x, m.z, { x: m.x, z: m.z, r: m.k === 'fountain' ? 4.2 : m.k === 'spirit' ? 1.7 : m.k === 'jimmy' ? 0.8 : m.k === 'dog' ? 1.05 : 1.2, ...(m.bed ? { x: m.bed[0], z: m.bed[1], r: m.bed[2] } : {}) });
 }
 
+// The room you are in, when you are inside a building (see js/rooms.js). While there is one, it decides what is floor and what is wall, and campus is ignored.
+export const here = { room: null };
+
 // ---------- LOOKING THINGS UP ----------
 const cells = new Map(), trunks = new Map(), fences = new Map(), BOX = 32, key = (a, b) => a * 4096 + b, none = [];
 const put = (map, size, x, z, o) => { const k = key(Math.floor(x / size) + 1000, Math.floor(z / size) + 1000); map.has(k) ? map.get(k).push(o) : map.set(k, [o]); };
 function index(b) { for (let i = Math.floor((b.x0 - 1) / BOX); i <= Math.floor((b.x1 + 1) / BOX); i++) for (let j = Math.floor((b.z0 - 1) / BOX); j <= Math.floor((b.z1 + 1) / BOX); j++) { const k = key(i + 1000, j + 1000); cells.has(k) ? cells.get(k).push(b) : cells.set(k, [b]); } }
 // Thin walls: fences, nets and the like. h is how tall they are, so a low one can be jumped.
 // low: for a railing up on a deck, the height of the floor it stands on.
-function wall(ax, az, bx, bz, h, low) { const o = { ax, az, bx, bz, h, low }; for (let i = Math.floor((Math.min(ax, bx) - 1) / BOX); i <= Math.floor((Math.max(ax, bx) + 1) / BOX); i++) for (let j = Math.floor((Math.min(az, bz) - 1) / BOX); j <= Math.floor((Math.max(az, bz) + 1) / BOX); j++) { const k = key(i + 1000, j + 1000); fences.has(k) ? fences.get(k).push(o) : fences.set(k, [o]); } }
+export function wall(ax, az, bx, bz, h, low) { const o = { ax, az, bx, bz, h, low }; for (let i = Math.floor((Math.min(ax, bx) - 1) / BOX); i <= Math.floor((Math.max(ax, bx) + 1) / BOX); i++) for (let j = Math.floor((Math.min(az, bz) - 1) / BOX); j <= Math.floor((Math.max(az, bz) + 1) / BOX); j++) { const k = key(i + 1000, j + 1000); fences.has(k) ? fences.get(k).push(o) : fences.set(k, [o]); } }
 export const buildingsNear = (x, z) => cells.get(key(Math.floor(x / BOX) + 1000, Math.floor(z / BOX) + 1000)) || none;
 export const trunkOf = t => (t.k === 3 ? 0.42 : t.k === 0 ? 0.36 : 0.26) * t.s;      // how thick a trunk is
 export function treesNear(x, z, visit) { const a = Math.floor(x / 8) + 1000, b = Math.floor(z / 8) + 1000; for (let i = a - 1; i <= a + 1; i++) for (let j = b - 1; j <= b + 1; j++) for (const t of trunks.get(key(i, j)) || none) visit(t); }
-export function kindAt(x, z) { const i = Math.floor(x - X0), j = Math.floor(z - Z0); return i < 0 || j < 0 || i >= X1 - X0 || j >= Z1 - Z0 ? 0 : ground[j * (X1 - X0) + i]; }
+export function kindAt(x, z) { if (here.room) return KIND.path; const i = Math.floor(x - X0), j = Math.floor(z - Z0); return i < 0 || j < 0 || i >= X1 - X0 || j >= Z1 - Z0 ? 0 : ground[j * (X1 - X0) + i]; }
 
 export function heightAt(x, z) {
+  if (here.room) return 0;
   const a = clamp((x - X0) / CELL, 0, NX - 1.001), b = clamp((z - Z0) / CELL, 0, NZ - 1.001), i = a | 0, j = b | 0, u = a - i, v = b - j, k = j * NX + i;
   return (land[k] * (1 - u) + land[k + 1] * u) * (1 - v) + (land[k + NX] * (1 - u) + land[k + NX + 1] * u) * v;
 }
-export function normalAt(x, z) { if (deckIn(x, z)) return [0, 1, 0]; const e = 1.6, a = heightAt(x - e, z) - heightAt(x + e, z), b = heightAt(x, z - e) - heightAt(x, z + e), l = Math.hypot(a, 2 * e, b); return [a / l, 2 * e / l, b / l]; }
-export function lakeAt(x, z) { for (const l of W.lakes) if (heightAt(x, z) < l.y - 0.02 && within(l.p, x, z)) return l; return null; }
+export function normalAt(x, z) { if (here.room || deckIn(x, z)) return [0, 1, 0]; const e = 1.6, a = heightAt(x - e, z) - heightAt(x + e, z), b = heightAt(x, z - e) - heightAt(x, z + e), l = Math.hypot(a, 2 * e, b); return [a / l, 2 * e / l, b / l]; }
+export function lakeAt(x, z) { if (here.room) return null; for (const l of W.lakes) if (heightAt(x, z) < l.y - 0.02 && within(l.p, x, z)) return l; return null; }
 
 // Is a point inside an outline? Count how many edges lie to its right: an odd number means inside.
 export function within(p, x, z) { let c = false; for (let i = 0, j = p.length - 1; i < p.length; j = i++) if ((p[i][1] > z) !== (p[j][1] > z) && x < (p[j][0] - p[i][0]) * (z - p[i][1]) / (p[j][1] - p[i][1]) + p[i][0]) c = !c; return c; }
@@ -113,7 +117,7 @@ function deckSolid(b, x, y, z) {      // is this point inside a slab, a ramp or 
 }
 
 // The parking deck around a spot, if there is one. Inside, its floors take the place of the ground.
-export const deckIn = (x, z) => { for (const b of buildingsNear(x, z)) if (b.k && inBuilding(b, x, z)) return b; return null; };
+export const deckIn = (x, z) => { if (here.room) return null; for (const b of buildingsNear(x, z)) if (b.k && inBuilding(b, x, z)) return b; return null; };
 
 // How high the roof is at a point inside a building's outline.
 export function roofAt(b, x, z) {
@@ -131,7 +135,7 @@ export function roofAt(b, x, z) {
 // t: how far along (metres). d: how far to the side. y: the walking surface there.
 const span = { t: 0, d: 0, y: 0 };
 export function onSpan(o, x, z) { const dx = x - o.a[0], dz = z - o.a[1]; span.t = dx * o.ux + dz * o.uz; span.d = dx * -o.uz + dz * o.ux; const u = clamp(span.t / o.l); span.y = o.ya + (o.yb - o.ya) * u + (o.up || 0) * 4 * u * (1 - u); return span; }
-export function tunnelAt(x, y, z) { for (const t of W.tunnels) { const s = onSpan(t, x, z); if (s.t > 0 && s.t < t.l && Math.abs(s.d) < t.w / 2 + 0.3 && y < s.y + 1.6) return t; } return null; }
+export function tunnelAt(x, y, z) { if (here.room) return null; for (const t of W.tunnels) { const s = onSpan(t, x, z); if (s.t > 0 && s.t < t.l && Math.abs(s.d) < t.w / 2 + 0.3 && y < s.y + 1.6) return t; } return null; }
 
 // The planted bank behind the front walls of a tunnel. js/tunnel.js draws it. d: metres to the side. q: metres behind the wall.
 // Returns the height there, or a very low number away from the bank.
@@ -154,9 +158,11 @@ export function porchAt(x, z) {
 export const kerb = (b, s) => b.walk && s.d > b.walk[0] && s.d < b.walk[1] ? b.walk[2] * clamp(Math.min(s.t, b.l - s.t) / 3) : 0;
 // The highest surface that someone at height y could be standing on.
 export function floorAt(x, y, z) {
+  if (here.room) return here.room.floorAt(x, y, z);
   const t = tunnelAt(x, y, z); if (t) return onSpan(t, x, z).y;
   const D = deckIn(x, z); let f = D ? deckFloor(D, x, y, z) : heightAt(x, z);
   for (const b of W.bridges) { const s = onSpan(b, x, z); if (s.t > -0.5 && s.t < b.l + 0.5 && Math.abs(s.d) < b.w / 2 && y > s.y - 0.9) f = Math.max(f, s.y + kerb(b, s)); }
+  const l = lakeAt(x, z); if (l && f < l.y - SWIM) f = l.y - SWIM;
   const p = porchAt(x, z); if (y > p - 0.9) f = Math.max(f, p); const k = bankAt(x, z); if (y > k - 0.9) f = Math.max(f, k);
   for (const b of buildingsNear(x, z)) if (!b.k && y > b.g && inBuilding(b, x, z)) { const r = roofAt(b, x, z); if (y > r - 0.75) f = Math.max(f, r); }
   return f;
@@ -167,7 +173,9 @@ const joined = (b, x, y, z, r) => { const { t, d, y: h } = span; const yes = W.b
 
 const push = { x: 0, z: 0, hit: null };
 // Slide a circle of radius r out of walls, trunks and railings. Changes and returns {x, z, hit}.
-export function slide(x, y, z, r) {
+// from: where it was before. Only rooms need it.
+export function slide(x, y, z, r, from) {
+  if (here.room) return here.room.slide(x, y, z, r, from);
   push.x = x; push.z = z; push.hit = null;
   const t = tunnelAt(x, y, z);
   if (t) { const s = onSpan(t, x, z), m = t.w / 2 - r; if (Math.abs(s.d) > m && s.t > 0.2 && s.t < t.l - 0.2) { const k = Math.sign(s.d) * m - s.d; push.x += -t.uz * k; push.z += t.ux * k; push.hit = t; } return push; }
@@ -203,6 +211,7 @@ export function slide(x, y, z, r) {
 }
 // What is solid at a point? Arrows and the sword use this. Returns 'ground', 'water', 'wall', 'tree' or null.
 export function hitAt(x, y, z) {
+  if (here.room) return here.room.hitAt(x, y, z);
   for (const t of W.tunnels) { const s = onSpan(t, x, z); if (s.t > -1 && s.t < t.l + 1 && Math.abs(s.d) < t.w / 2 && y < s.y + t.h) return y < s.y ? 'wall' : null; }
   const D = deckIn(x, z), g = D ? D.k.y : heightAt(x, z); if (y < g) return lakeAt(x, z) ? 'water' : 'ground'; const l = lakeAt(x, z); if (l && y < l.y) return 'water';
   if (y < porchAt(x, z)) return 'wall'; if (y < bankAt(x, z)) return 'ground';
@@ -214,6 +223,7 @@ export function hitAt(x, y, z) {
 }
 // Is this spot open air? The camera uses it to stay out of walls and hills.
 export function openAt(x, y, z, below = null) {
+  if (here.room) return here.room.openAt(x, y, z);
   if (below) { const s = onSpan(below, x, z); if (s.t > 0 && s.t < below.l) return Math.abs(s.d) < below.w / 2 - 0.12 && y > s.y + 0.15 && y < s.y + below.h - 0.12; }
   if (y < Math.max(deckIn(x, z)?.k.y ?? heightAt(x, z), porchAt(x, z), bankAt(x, z)) + 0.25) return false;
   for (const b of buildingsNear(x, z)) if (b.k) { if (y < b.top + 0.1 && inBuilding(b, x, z) && (deckSolid(b, x, y, z) || deckSolid(b, x, y - 0.2, z) || deckSolid(b, x, y + 0.2, z))) return false; } else if (y < b.top + 0.15 && !(b.u && y < b.b - 0.2) && inBuilding(b, x, z) && y < roofAt(b, x, z) + 0.2) return false;

@@ -6,7 +6,7 @@ const TURN = 1250;         // how fast the right stick turns the view, as mouse 
 const DEAD = 0.16;         // ignore this much stick, because worn sticks never quite rest at zero
 
 // Standard button numbers -> what they do in play. Triggers are 6 and 7.
-const PLAY = { 0: 'jump', 1: 'sprint', 2: 'read', 3: 'map', 4: 'aimHold', 5: 'lock', 6: 'aimHold', 7: 'attack', 8: 'map', 9: 'pause', 11: 'centre', 12: 'where', 13: 'time', 14: 'cancel', 15: 'where' };
+const PLAY = { 0: 'jump', 1: 'sprint', 2: 'read', 3: 'map', 4: 'aimHold', 5: 'lock', 6: 'aimHold', 7: 'attack', 8: 'map', 9: 'pause', 11: 'centre', 12: 'journal', 13: 'time', 14: 'cancel', 15: 'where' };
 
 // Some browsers hand over the raw buttons in the controller's own order. These lists put them back:
 // position = standard button, value = raw button.

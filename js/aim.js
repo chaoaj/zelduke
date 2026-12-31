@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { arrowMesh } from '../ranger/ranger.js';
 import { clamp, damp, dampAngle, wrapAngle } from './util.js';
-import { hitAt, heightAt, X0, X1, Z0, Z1 } from './world.js';
+import { hitAt, heightAt, here, X0, X1, Z0, Z1 } from './world.js';
 
 const SPEED = 64, DROP = 9.5, RANGE = 120, DOTS = 26, LITTER = 40;      // metres a second, how fast arrows fall, how far you can lock on
 const V3 = THREE.Vector3, a = new V3(), b = new V3(), n = new V3(), tmp = new V3(), tmp2 = new V3(), n2 = new V3(), Z = new V3(0, 0, 1), M = new THREE.Matrix4();

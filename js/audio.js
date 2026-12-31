@@ -32,6 +32,26 @@ export class Sound {
   land(v) { this.tone(110, 45, 0.18, Math.min(0.3, v * 0.03)); this.hiss(500, 0.12, 0.08, 'lowpass'); }
   jump() { this.hiss(700, 0.13, 0.05); }
   sail(on) { this.hiss(on ? 500 : 1000, 0.3, 0.12, 'bandpass', on ? 1400 : 300); }
+  // The story: blows, food, coins, finished jobs, and the creatures.
+  hurt() { this.tone(320, 120, 0.22, 0.16, 'sawtooth', 0.1); this.hiss(700, 0.14, 0.12, 'bandpass', 260); }
+  heal() { [60, 64, 67, 72].forEach((n, i) => this.piano(n, 0.07, i * 0.08)); }
+  coin() { this.tone(1319, 1319, 0.09, 0.07, 'triangle', 0.3); this.tone(1760, 1760, 0.24, 0.07, 'triangle', 0.4, 0.07); }
+  found() { [72, 76, 79, 84, 88].forEach((n, i) => this.piano(n, 0.06, i * 0.07)); }
+  triumph() { [[60, 0], [64, 0.16], [67, 0.32], [72, 0.5], [76, 0.5], [79, 0.5], [84, 0.95]].forEach(([n, t]) => this.piano(n, 0.11, t)); }
+  faint() { [64, 60, 57, 52].forEach((n, i) => this.piano(n, 0.08, i * 0.22)); }
+  pop() { this.tone(420, 60, 0.2, 0.2, 'triangle', 0.2); this.hiss(2400, 0.22, 0.14, 'bandpass', 500); }
+  honk() { for (const k of [0, 0.19]) { this.tone(330, 250, 0.15, 0.10, 'sawtooth', 0.15, k); this.tone(498, 390, 0.13, 0.04, 'square', 0.1, k); } }
+  click() { this.tone(2100, 1500, 0.03, 0.04, 'square'); this.tone(1700, 1200, 0.03, 0.04, 'square', 0, 0.07); }
+  roar(k = 1) { this.tone(95 * k, 42 * k, 1.3, 0.34, 'sawtooth', 0.6); this.hiss(240, 1.2, 0.3, 'lowpass', 90, 0.5); }
+  stomp() { this.tone(78, 32, 0.4, 0.4, 'sine', 0.4); this.hiss(300, 0.25, 0.2, 'lowpass', 90); }
+  splash(k = 1) { this.hiss(900, 0.5, 0.14 * k, 'bandpass', 2600, 0.4); this.tone(260, 90, 0.18, 0.08 * k); }
+  bite() { this.tone(880, 1320, 0.1, 0.12, 'square', 0.2); this.tone(880, 1320, 0.1, 0.12, 'square', 0.2, 0.16); this.splash(0.6); }
+  steam() { this.hiss(3800, 0.9, 0.09, 'highpass', 2600, 0.5); }
+  valve() { for (let i = 0; i < 5; i++) this.tone(300 + i * 24, 240 + i * 24, 0.12, 0.07, 'sawtooth', 0.4, i * 0.13); }
+  door() { this.tone(170, 90, 0.14, 0.18, 'triangle', 0.4); this.hiss(700, 0.35, 0.05, 'bandpass', 1500, 0.3); }
+  tower(n) { for (let i = 0; i < n; i++) for (const [m, v] of [[1, 0.11], [2.01, 0.06], [2.98, 0.03]]) this.tone(262 * m, 261 * m, 2.6, v, 'sine', 0.9, i * 1.4); }
+  // Something to listen for, to one side. pan: -1 left, 1 right.
+  cue(kind, pan, near) { if (!this.ctx) return; const c = this.ctx, q = c.createStereoPanner?.(), was = this.out; if (q) { q.pan.value = pan; q.connect(was); this.out = q; } const v = 0.02 + 0.10 * near; if (kind === 'giggle') for (let i = 0; i < 5; i++) this.tone(720 + (i % 2) * 160, 640 + (i % 2) * 140, 0.09, v, 'triangle', 0.3, i * 0.11); else this.tone(1568, 1568, 0.3, v * 0.7, 'sine', 0.7); this.out = was; }
   arrive() { [67, 74, 79, 83].forEach((n, i) => this.piano(n, 0.09, i * 0.14)); }
   open() { this.tone(660, 880, 0.09, 0.05, 'triangle', 0.2); }
   // A few loose piano notes with long rests, and birds by day or crickets by night.

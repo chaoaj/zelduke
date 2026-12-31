@@ -29,8 +29,8 @@ BASE = {
     # Village and Hillside
     'Potomac Hall': (5, 16.5, BRICK, SLATE, HIP), 'The Hub': (2, 10, METAL, LIGHT, HIP), 'Cardinal House': (1, 4, BRICK, SLATE, HIP),
     # Across I-81
-    'University Recreation Center (UREC)': (2, 11, TAN, FLAT, LEVEL), 'Convocation Center': (2, 9, BRICK, FLAT, LEVEL), 'Paul Jennings Hall': (5, 17, TAN, LIGHT, LEVEL), 'East Campus Power Plant': (2, 9, PALE, FLAT, LEVEL),
-    'Chandler Hall': (5, 16.5, PALE, FLAT, LEVEL), 'Chesapeake Hall': (5, 16.5, PALE, FLAT, LEVEL), 'Shenandoah Hall': (6, 19, PALE, FLAT, LEVEL), 'East Campus Dining Hall (E-Hall)': (2, 11, PALE, FLAT, LEVEL), 'Atlantic Union Bank Center': (3, 14, TAN, LIGHT, LEVEL),
+    'University Recreation Center (UREC)': (2, 11, TAN, FLAT, LEVEL), 'Convocation Center': (1, 6.6, PALE, FLAT, LEVEL), 'Paul Jennings Hall': (5, 17, TAN, LIGHT, LEVEL), 'East Campus Power Plant': (2, 9, PALE, FLAT, LEVEL),
+    'Chandler Hall': (5, 16.5, PALE, FLAT, LEVEL), 'Chesapeake Hall': (5, 16.5, PALE, FLAT, LEVEL), 'Shenandoah Hall': (6, 19, PALE, FLAT, LEVEL), 'East Campus Dining Hall (E-Hall)': (2, 11, PALE, FLAT, LEVEL), 'Atlantic Union Bank Center': (2, 9.5, TAN, LIGHT, LEVEL),
     'King Hall': (4, 17, PALE, FLAT, LEVEL), 'Engineering/Geosciences Building': (5, 21, PALE, FLAT, LEVEL), 'Physics/Chemistry Building': (5, 21, PALE, FLAT, LEVEL), 'Bioscience Building': (5, 20, PALE, FLAT, LEVEL), 'Rose Library': (2, 11, GLASS, GREY, LEVEL),
     'Festival Conference and Student Center': (2, 9, PALE, FLAT, LEVEL), 'Leeolou Alumni Center': (2, 9, PALE, FLAT, LEVEL),
     'Miller Hall': (3, 13, STONE, FLAT, LEVEL), 'Carrier Library': (4, 15, STONE, FLAT, LEVEL),
@@ -49,7 +49,7 @@ CUT = {
     'Chesapeake Hall': [([(578.4, 239), (618, 217.6), (620, 228), (609, 246), (595, 249), (588, 236)], 2, 7, PALE, FLAT, LEVEL)],
     'Shenandoah Hall': [([(518, 286.7), (524, 306), (517, 322), (499, 330), (492, 324), (500, 304), (502.5, 296.6), (513, 282.7)], 2, 7, PALE, FLAT, LEVEL)],
     'East Campus Dining Hall (E-Hall)': [([(585, 358.5), (613.6, 338), (623, 374), (608, 388)], 1, 7, PALE, FLAT, LEVEL)],
-    'Atlantic Union Bank Center': [([(786, 459), (840, 426), (845, 471), (816, 494)], 2, 12, BRICK, LIGHT, LEVEL)],
+    'Atlantic Union Bank Center': [([(786, 459), (840, 426), (845, 471), (816, 494)], 2, 8.5, TAN, LIGHT, LEVEL)],
     'Engineering/Geosciences Building': [([(557, 39), (591, 22), (589, 61), (569, 67)], 2, 13, METAL, LIGHT, LEVEL)],
     'Bioscience Building': [([(681, 89), (705, 80.5), (724, 81), (717, 109), (693, 108), (686, 97)], 1, 6, GLASS, SLATE, LEVEL)],
     'Rose Library': [([(869, -2), (919.5, -2), (919.5, 31), (869, 31)], 5, 21, BRICK, FLAT, LEVEL)],
@@ -66,6 +66,7 @@ def ring_box(x, z, a, b, turn):
 QUAD = 0.88                                                                         # the angle Grace Street runs at, in radians
 
 ADD = {
+    'Bookstore': [([(-203.4, -244.6), (-193.6, -247.2), (-191.0, -237.4), (-200.8, -234.8)], 0, 10.4, BRICK, SLATE, HIP)],
     'Dukes Dining': [([(-232, -472), (-213, -494), (-199, -481), (-217, -458)], 12, 15.4, 'metal', LIGHT, LEVEL)],
     'Grace Street Parking Deck': [(box(-146.8, -549.5, 7, 7, 0.76), 0, 27.5, DARK, FLAT, LEVEL)],
     'Health and Behavioral Studies': [([(-196, -704), (-178, -720), (-160, -702), (-178, -686)], 25, 29, WHITE, FLAT, LEVEL)],
@@ -78,20 +79,24 @@ ADD = {
     'Godwin Hall': [([(-277.4, -156.5), (-259, -161), (-246.5, -110), (-265, -102.5)], 12, 16, BRICK, FLAT, LEVEL)],
     'University Recreation Center (UREC)': [([(57, 75), (121, 53), (134, 90), (70, 112)], 5.8, 9.4, TAN, SLATE, HIP), ([(63, 119), (149, 90), (162, 127), (75, 153)], 5.8, 9.4, TAN, SLATE, HIP), (box(97, 71, 34, 5, -0.33), 9.4, 15.8, GLASS, LIGHT, GABLE), (box(114, 109, 44, 5, -0.33), 9.4, 16.3, GLASS, LIGHT, GABLE), (box(82, 62.5, 7, 7, -0.33), 1, 4, GLASS, LIGHT, HIP)],
     'East Campus Dining Hall (E-Hall)': [(ring(629, 324, 7.5), 0, 16, GLASS, FLAT, LEVEL)],
-    'Atlantic Union Bank Center': [([(781, 342.5), (804.4, 343.4), (825.4, 365.7), (826.7, 384), (813.7, 415), (785.8, 435), (748.7, 434.3), (730.7, 413.5), (730, 382.6), (747, 378.6), (776.5, 352.6)], 14, 21, METAL, LIGHT, LEVEL)],
+    'Atlantic Union Bank Center': [([(781, 342.5), (804.4, 343.4), (825.4, 365.7), (826.7, 384), (813.7, 415), (785.8, 435), (748.7, 434.3), (730.7, 413.5), (730, 382.6), (747, 378.6), (776.5, 352.6)], 9.5, 22, WHITE, 'white', LEVEL)],
     'King Hall': [([(431, -10), (438, -10), (438, -3), (431, -3)], 0, 24, PALE, FLAT, LEVEL), (box(462, -26, 14, 12), 17, 21, PALE, FLAT, LEVEL), (box(462, 17, 12, 18), 17, 20, PALE, FLAT, LEVEL)],
     'Engineering/Geosciences Building': [(box(552, -3, 9, 9), 21, 24, PALE, FLAT, LEVEL), (box(513, 14, 28, 8, 0.07), 21, 24, PALE, FLAT, LEVEL)],
     'Physics/Chemistry Building': [(box(617, -8, 8, 18), 21, 25, METAL, LIGHT, LEVEL), (box(615, 41, 11, 20), 21, 25, METAL, LIGHT, LEVEL)],
     'Bioscience Building': [(box(698, 34, 15, 56, 0.09), 20, 23.5, PALE, FLAT, LEVEL)],
     'Rose Library': [(box(890, -5, 28, 18), 21, 25, METAL, LIGHT, LEVEL)],
-    'Festival Conference and Student Center': [([(802, 133), (830, 137), (826, 174), (795, 172)], 9, 15, PALE, FLAT, LEVEL), (ring(757, 151, 14.5), 0, 11, PALE, FLAT, LEVEL)],
+    'Festival Conference and Student Center': [([(802, 133), (830, 137), (826, 174), (795, 172)], 9, 15, PALE, FLAT, LEVEL), (ring(757, 151, 14.5), 0, 13.5, PALE, FLAT, LEVEL)],
     'The Hub': [(box(197, -358, 48, 5, -0.24), 0, 8, METAL, SLATE, LEVEL)],
     'Burruss Hall': [(box(-325, -613, 11, 11, QUAD), 0, 14, STONE, FLAT, LEVEL)],
     'Warsaw Avenue Parking Deck': [(box(-745, -701, 8, 8, QUAD), 0, 23, STONE, FLAT, LEVEL), (box(-838, -702, 7, 7, QUAD), 0, 23, STONE, FLAT, LEVEL)],
 }
 
 # A big roof set in from the walls: (how far in, bottom, top, wall, roof, shape)
-INSET = {'Convocation Center': (9, 9, 11, BRICK, GREY, HIP)}
+INSET = {'Convocation Center': (9, 6.6, 10.4, BRICK, GREY, HIP)}
+# Added blocks that must stay inside the building's outline.
+CLIP = ['Health and Behavioral Studies']
+# Added blocks whose corners are rounded off, and by how much.
+ROUND = {'Atlantic Union Bank Center': 15}
 
 # Whole buildings the map data doesn't have yet. Roof corners as drawn: (name, section, corners, floors, bottom, top, wall, roof, shape)
 EXTRA = [
@@ -375,3 +380,10 @@ LAKEVIEW = {'y': 16.5, 'tall': [(-673.6, 243.8), (-659.6, 241.4), (-656.8, 250),
 # The Tree Houses and Greek Row: little clusters of steep-roofed units between tall brick walls. They are worked out from each outline.
 ROW_HOUSES = ['Cedar House', 'Dogwood House', 'Magnolia House', 'Oak House', 'Alpha Sigma Tau', 'Sigma Kappa', 'Tri-Delta', 'Delta Gamma', 'Kappa Alpha Theta', 'Alpha Sigma Alpha', 'Zeta Tau Alpha', 'Tri-Sigma', 'Alpha Phi', 'Phi Mu', 'Phi Sigma Sigma', 'Alpha Delta Pi']
 for _n in ('Showker Hall',): CUT.pop(_n, None)
+
+# The low terrace that joins Warren and Taylor Halls, where the market stands. (corners, height)
+TERRACE = ([(-179, -412.6), (-171, -420.6), (-163.4, -415.4), (-163.6, -399), (-170.6, -396), (-177, -399.6)], 27.15)
+# Massanutten Hall, from photos and an aerial view. a runs from its corner on South Main Street along the parking row, b comes out towards the cars. Each block: (a0, a1, b0, b1, height, style)
+MASSANUTTEN = {'mid': (-769.9, -497.1), 'axis': (-.764, -.645), 'y': 18.7, 'door': (27.7, 1.1), 'side': (0, -13.6),
+               'blocks': [(0, 32.6, -27, 0, 8.6, 'main'), (32.6, 51.6, -25.3, 0, 6.5, 'wing'), (-.5, 8.8, -7.6, .6, 10.2, 'corner'), (22.8, 32.6, -6, 1.1, 10.2, 'entry')],
+               'wells': [(15.2, -13.9, 12.4, 7.4, 8.6), (39.5, -15.8, 11.4, 7.4, 6.5)], 'step': (21.6, 33.0, 1.1, 4.2)}
