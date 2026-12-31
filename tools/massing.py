@@ -50,7 +50,7 @@ CUT = {
     'Shenandoah Hall': [([(518, 286.7), (524, 306), (517, 322), (499, 330), (492, 324), (500, 304), (502.5, 296.6), (513, 282.7)], 2, 7, PALE, FLAT, LEVEL)],
     'East Campus Dining Hall (E-Hall)': [([(585, 358.5), (613.6, 338), (623, 374), (608, 388)], 1, 7, PALE, FLAT, LEVEL)],
     'Atlantic Union Bank Center': [([(786, 459), (840, 426), (845, 471), (816, 494)], 2, 8.5, TAN, LIGHT, LEVEL)],
-    'Engineering/Geosciences Building': [([(557, 39), (591, 22), (589, 61), (569, 67)], 2, 13, METAL, LIGHT, LEVEL)],
+    'Engineering/Geosciences Building': [([(557, 39), (591, 22), (589, 61), (569, 67)], 2, 13, PALE, LIGHT, LEVEL), ([(480, 3), (509, 3), (509, 20), (480, 20)], 2, 9, PALE, FLAT, LEVEL)],
     'Bioscience Building': [([(681, 89), (705, 80.5), (724, 81), (717, 109), (693, 108), (686, 97)], 1, 6, GLASS, SLATE, LEVEL)],
     'Rose Library': [([(869, -2), (919.5, -2), (919.5, 31), (869, 31)], 5, 21, BRICK, FLAT, LEVEL)],
 }
@@ -80,7 +80,7 @@ ADD = {
     'University Recreation Center (UREC)': [([(57, 75), (121, 53), (134, 90), (70, 112)], 5.8, 9.4, TAN, SLATE, HIP), ([(63, 119), (149, 90), (162, 127), (75, 153)], 5.8, 9.4, TAN, SLATE, HIP), (box(97, 71, 34, 5, -0.33), 9.4, 15.8, GLASS, LIGHT, GABLE), (box(114, 109, 44, 5, -0.33), 9.4, 16.3, GLASS, LIGHT, GABLE), (box(82, 62.5, 7, 7, -0.33), 1, 4, GLASS, LIGHT, HIP)],
     'East Campus Dining Hall (E-Hall)': [(ring(629, 324, 7.5), 0, 16, GLASS, FLAT, LEVEL)],
     'Atlantic Union Bank Center': [([(781, 342.5), (804.4, 343.4), (825.4, 365.7), (826.7, 384), (813.7, 415), (785.8, 435), (748.7, 434.3), (730.7, 413.5), (730, 382.6), (747, 378.6), (776.5, 352.6)], 9.5, 22, WHITE, 'white', LEVEL)],
-    'King Hall': [([(431, -10), (438, -10), (438, -3), (431, -3)], 0, 24, PALE, FLAT, LEVEL), (box(462, -26, 14, 12), 17, 21, PALE, FLAT, LEVEL), (box(462, 17, 12, 18), 17, 20, PALE, FLAT, LEVEL)],
+    'King Hall': [(box(462, -26, 14, 12), 17, 21, PALE, FLAT, LEVEL), (box(462, 17, 12, 18), 17, 20, PALE, FLAT, LEVEL)],
     'Engineering/Geosciences Building': [(box(552, -3, 9, 9), 21, 24, PALE, FLAT, LEVEL), (box(513, 14, 28, 8, 0.07), 21, 24, PALE, FLAT, LEVEL)],
     'Physics/Chemistry Building': [(box(617, -8, 8, 18), 21, 25, METAL, LIGHT, LEVEL), (box(615, 41, 11, 20), 21, 25, METAL, LIGHT, LEVEL)],
     'Bioscience Building': [(box(698, 34, 15, 56, 0.09), 20, 23.5, PALE, FLAT, LEVEL)],
@@ -403,6 +403,18 @@ WHITESEL = {'mid': (-805.4, -1006.15), 'axis': (-.823, -.568), 'half': 9.6, 'dee
 USB = {'arc': [(-697.2, -776.5), (-711.5, -785.8), (-717.3, -788.1), (-724.4, -789.3), (-731.4, -789.1), (-737.5, -787.4), (-743.1, -784.6), (-749.0, -780.4), (-762.3, -760.8)], 'way': (-733.6, -788.6)}
 # The light sculpture on the lawn side of Duke Hall: x, z, how far the paving reaches each way, and which way it is turned.
 DUKE_LIGHTS = {'at': (-493.8, -694), 'half': 6.4, 'axis': (.766, .643), 'steps': (-486.4, -703.4)}
+# King Hall's front, from Street View and an aerial photo. a runs south along the front, b comes out towards Big Jimmy, from the middle of the tower's face.
+# The map data draws the tower as part of the hall. It really stands on four legs, with the doors behind it, a tall wing to the south and a portico to the north.
+KING = {'mid': (430.0, 15.6), 'axis': (-.087, .996), 'y': 52.45, 'back': -18.5, 'half': 3.5, 'wing': (6.4, 21.8, -3.2, 15.0), 'lobby': (-9.6, 6.4, -10.5, 12.2), 'open': 8.2, 'legs': 6.3, 'tower': 23.6, 'beam': (-6.4, -8.2), 'cols': (-15.9, -9.2),
+        'plaza': [(441, -4), (430.3, 3.2), (426.6, 6.4), (413, 3.6), (410.2, 10), (409, 17.6), (409.2, 25), (410.4, 31), (417, 33.8), (427.4, 38.4), (430, 37.6), (434, 22), (446, 20), (446, 5)],
+        'edge': [(412.0, 6.0), (410.2, 10), (409, 17.6), (409.2, 25), (410.2, 30.2)], 'seat': [(439.6, -3.2), (430.3, 3.2), (426.6, 6.4)], 'pines': [(447.6, -9.5, 1, .62), (441.8, -8.6, 1, .5), (446.4, -16.5, 1, .7)]}
 MASSANUTTEN = {'mid': (-769.9, -497.1), 'axis': (-.764, -.645), 'y': 18.7, 'door': (27.7, 1.1), 'side': (0, -14.1),
                'blocks': [(0, 32.6, -27, 0, 8.6, 'main'), (32.6, 51.6, -25.3, 0, 6.5, 'wing'), (-.5, 8.8, -7.6, .6, 10.2, 'corner'), (22.8, 32.6, -6, 1.1, 10.2, 'entry')],
                'wells': [(15.2, -13.9, 12.4, 7.4, 8.6), (39.5, -15.8, 11.4, 7.4, 6.5)], 'step': (21.6, 33.0, 1.1, 4.2)}
+
+# ---------- THE SCIENCE BUILDINGS' DOORS ----------
+# King Hall, EnGeo and Physics/Chemistry are one building with eight ways in. Each: where the door is on the wall, and which way it faces. King's front doors are in KING.
+SCIENCE = {'front': ('Engineering/Geosciences Building', (550.8, 33.35, -.09, .996)),
+           'doors': {'court': (491.3, 27.2, .09, .996), 'south': (550.8, 33.35, -.09, .996), 'lane': (582.9, 15.2, .998, .06), 'north': (616.2, -8.2, .09, -.996), 'dock': (496.6, 8.35, .087, -.996), 'dockk': (486.05, -2, .997, .075)},
+           # The loading dock: its floor, and steps down at the end by King Hall. x and z of the middle of the wall side, how wide, how deep, how high.
+           'dock': {'mid': (498.7, 8.5), 'w': 13.0, 'd': 3.0, 'up': 1.09}, 'alley': [(480, -21), (512, -24), (513, 12), (480, 12)]}

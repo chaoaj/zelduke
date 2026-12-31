@@ -83,7 +83,7 @@ LANDMARKS = [
     ('Astronomy Park', 38.43301, -78.86228, 'marker', 'Open lawn for looking at the night sky.'),
     ('Kids Castle', 38.428736, -78.881011, 'castle', 'The timber playground in Purcell Park. Go through the gate, up the steps, and round the walkways to the tower.'),
     ('Newman Lake', 38.43353, -78.87470, 'marker', 'The lake at the foot of Greek Row.'),
-    ('Duke Sculpture Garden', 38.440502, -78.8741556, 'cubes', 'Seventeen open bronze cubes, turned and stacked, on the lawn side of Duke Hall. Walk right through them. The lights come on at 5 in the evening and go off at sunrise. The sculpture is this game\'s own design.', 0.67),
+    ('Duke Sculpture Garden', 38.440502, -78.8741556, 'cubes', 'An even cube of open bronze chambers, three wide, three deep and three high, on the lawn side of Duke Hall. Walk right through it. The lights come on at 5 in the evening and go off at sunrise. The sculpture is this game\'s own design.', 0.67),
     ('Sibert Creek Rain Garden', 38.43809, -78.86724, 'marker', 'A garden that soaks up storm water below Hillside.'),
     ('Arboretum trails', 38.42927, -78.86214, 'marker', 'Paths through the oak and hickory woods start here.'),
     ('University Park', 38.42341, -78.86716, 'marker', 'Fields, courts and trails.'),

@@ -34,10 +34,10 @@ export class Room {
     this.spaces = plan.spaces.map(([x0, x1, z0, z1, h = 4.6, floor = 'wood', more = {}]) => ({ x0, x1, z0, z1, h, floor, ...more })); this.lifts = plan.lifts || []; this.ramps = plan.ramps || [];
     const quad = (ax, az, bx, bz, y0, y1, c) => { const l = Math.hypot(bx - ax, bz - az); if (l < 0.01 || y1 - y0 < 0.01) return; walls.push(paint(new THREE.PlaneGeometry(l, y1 - y0).rotateY(Math.atan2(-(bz - az), bx - ax)).translate((ax + bx) / 2, (y0 + y1) / 2, (az + bz) / 2), c)); };
     for (const s of this.spaces) {
-      const w = s.x1 - s.x0, d = s.z1 - s.z0, x = (s.x0 + s.x1) / 2, z = (s.z0 + s.z1) / 2, c = s.wall || wall, under = s.low || low; walls.push(paint(new THREE.PlaneGeometry(w, d).rotateX(-Math.PI / 2).translate(x, 0, z), FLOOR[s.floor] || s.floor), paint(new THREE.PlaneGeometry(w, d).rotateX(Math.PI / 2).translate(x, s.h, z), s.ceiling || top));
+      const near = this.spaces.filter(o => o !== s && o.x0 < s.x1 + 0.1 && o.x1 > s.x0 - 0.1 && o.z0 < s.z1 + 0.1 && o.z1 > s.z0 - 0.1), w = s.x1 - s.x0, d = s.z1 - s.z0, x = (s.x0 + s.x1) / 2, z = (s.z0 + s.z1) / 2, c = s.wall || wall, under = s.low || low; walls.push(paint(new THREE.PlaneGeometry(w, d).rotateX(-Math.PI / 2).translate(x, s.lay || 0, z), FLOOR[s.floor] || s.floor), paint(new THREE.PlaneGeometry(w, d).rotateX(Math.PI / 2).translate(x, s.h, z), s.ceiling || top));
       const side = (at, a0, a1, point, end) => {      // one wall, cut where another space opens on to it
-        const cuts = [a0, a1]; for (const o of this.spaces) if (o !== s) cuts.push(...end(o).filter(v => v > a0 && v < a1)); cuts.sort((p, q) => p - q);
-        for (let i = 1; i < cuts.length; i++) { const p = cuts[i - 1], q = cuts[i]; if (q - p < 0.01) continue; const [mx, mz] = point((p + q) / 2, at), o = this.spaces.find(o => o !== s && mx > o.x0 && mx < o.x1 && mz > o.z0 && mz < o.z1), [ax, az] = point(p, 0), [bx, bz] = point(q, 0); if (o) { if (o.h < s.h) quad(ax, az, bx, bz, o.h, s.h, c); continue; } if (c === BRICK || s.plain) quad(ax, az, bx, bz, 0, s.h, c); else { quad(ax, az, bx, bz, 0, 1.0, under); quad(ax, az, bx, bz, 1.0, s.h, c); walls.push(box(Math.abs(bx - ax) || 0.09, 0.09, Math.abs(bz - az) || 0.09, (ax + bx) / 2, 1.0, (az + bz) / 2, s.rail || '#6d5638')); } }
+        const cuts = [a0, a1]; for (const o of near) cuts.push(...end(o).filter(v => v > a0 && v < a1)); cuts.sort((p, q) => p - q);
+        for (let i = 1; i < cuts.length; i++) { const p = cuts[i - 1], q = cuts[i]; if (q - p < 0.01) continue; const [mx, mz] = point((p + q) / 2, at), o = near.find(o => mx > o.x0 && mx < o.x1 && mz > o.z0 && mz < o.z1), [ax, az] = point(p, 0), [bx, bz] = point(q, 0); if (o) { if (o.h < s.h) quad(ax, az, bx, bz, o.h, s.h, c); continue; } if (c === BRICK || s.plain) quad(ax, az, bx, bz, 0, s.h, c); else { quad(ax, az, bx, bz, 0, 1.0, under); quad(ax, az, bx, bz, 1.0, s.h, c); walls.push(box(Math.abs(bx - ax) || 0.09, 0.09, Math.abs(bz - az) || 0.09, (ax + bx) / 2, 1.0, (az + bz) / 2, s.rail || '#6d5638')); } }
       };
       const e = 0.05, ends = k => o => k === 'x' ? [o.x0, o.x1] : [o.z0, o.z1]; side(-e, s.x0, s.x1, (a, o) => [a, s.z0 + o], ends('x')); side(e, s.x0, s.x1, (a, o) => [a, s.z1 + o], ends('x')); side(-e, s.z0, s.z1, (a, o) => [s.x0 + o, a], ends('z')); side(e, s.z0, s.z1, (a, o) => [s.x1 + o, a], ends('z'));
     }
@@ -47,6 +47,8 @@ export class Room {
     const g = this.group = new THREE.Group(), mat = indoor(), shell = new THREE.Mesh(mergeGeometries(walls), mat); shell.receiveShadow = true; g.add(shell); if (stuff.length) { const m = new THREE.Mesh(mergeGeometries(stuff), mat); m.castShadow = m.receiveShadow = true; g.add(m); }
     g.position.set(this.ox, 0, this.oz); g.userData.inside = true;
   }
+  // Light the lamps nearest to someone. For floors with more lamps than can burn at once.
+  shine(x, z) { x -= this.ox; z -= this.oz; const d = l => (l[0] - x) ** 2 + (l[2] - z) ** 2; this.lamps.sort((a, b) => d(a) - d(b)); this.light(); }
   light() { for (let i = 0; i < LAMPS; i++) { const l = this.lamps[i]; l ? lamps.value[i].set(this.ox + l[0], l[1], this.oz + l[2], l[3] ?? 0.9) : lamps.value[i].set(0, -99, 0, 0); } lampCol.value.set(this.plan.glow || '#ffe0b8'); }
   add(...q) { this.stuff.push(...q); }
   // A block nobody can walk through. h: how tall, so low ones can be jumped on.

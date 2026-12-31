@@ -1,6 +1,6 @@
 # Building out campus
 
-Version 0.5.6 has the first five sections finished: the Quad, the Lake Area, Bridgeforth Stadium, Warner Commons and the Village. The other sections have their land, streets, grounds and detailed building outsides, but no rooms, people or quests of their own yet. One section at a time gets finished, and each one raises the middle number. Next is Hillside, 0.6.0.
+Version 0.5.10 has the first five sections finished: the Quad, the Lake Area, Bridgeforth Stadium, Warner Commons and the Village. The other sections have their land, streets, grounds and detailed building outsides, but no rooms, people or quests of their own yet. One section at a time gets finished, and each one raises the middle number. Next is Hillside, 0.6.0.
 
 Section names follow [JMU's campus map](https://map.jmu.edu) where it has them.
 
@@ -24,7 +24,7 @@ Section names follow [JMU's campus map](https://map.jmu.edu) where it has them.
 | 0.5.0 | **The Village** | 11 | Done | Done, see below |
 | 0.6.0 | **Hillside** | 3 | The slope, stairs and rain garden. (Outsides are done) | A glider course down the hill |
 | 0.7.0 | **Convocation and UREC** | 4 | UREC's lobby and climbing wall, Duke Dog Alley's murals, the turf fields. (Outsides are done) | Climbing practice, and a second glider course |
-| 0.8.0 | **East Campus** | 7 | Insides for King Hall, the EnGeo building and Rose Library. (Outsides are done) | Puzzle rooms run on code, circuits and light |
+| 0.8.0 | **East Campus** | 7 | Insides for Rose Library, the Bioscience Building and Festival. (Outsides are done, and so is the King, EnGeo and Physics/Chemistry dungeon) | The dungeon's quest, Debug the Building, is done |
 | 0.9.0 | **Skyline** | 6 | Insides for E-Hall and the Atlantic Union Bank Center, Spirit Rock. (Outsides are done) | Paint Spirit Rock and keep your design |
 | 0.10.0 | **The Arboretum** | 1 | Real trail woods, the pond, wildflowers | Bow and arrow targets, plant and bird spotting |
 | 0.11.0 | **Grace Street** | 15 | Insides for the Forbes Center and Hotel Madison. (All outsides, the three decks and the tunnel under Main Street are done) | A theater quest at Forbes |
@@ -82,6 +82,76 @@ Every section has one main quest, five small finds and people to talk to. Words,
 - **Insides:** one floor, reused for all eight halls.
 - **Grounds:** picnic tables and lawn chairs along the main walk.
 
+## The music quest: "The Lost Refrain" (first part done)
+
+Bowers gets the **Kalimba of History**, learns to play it, and uses it to open things. The quest runs through the Music Building, the Forbes Center and Wilson Hall, and it will give a **sixth part**: the gold acorn from the top of the mace. That puts it before the ending. The kalimba and the Music Building are in the game. The other two places are still to build.
+
+### The story
+
+The acorn is locked in an old music cabinet under Wilson Hall's stage. The cabinet has no key. It opens when it hears the right tune, and nobody has played that tune in years.
+
+| Step | Where | What you do | What you get | Built |
+|---|---|---|---|---|
+| 1. The Quiet Desk | Music Building, front hall | Meet Tilly, the band librarian. The cabinet's tune is torn in three, and she has the first piece. | The Kalimba of History | Yes |
+| 2. Echo | Music Building, three practice rooms | Someone behind each door plays a few notes, and you play them back: three notes, then four, then five. Each door slides open when you get it right. | Piece one of the tune, and 15 coins | Yes |
+| 3. In Tune | Forbes Center, Concert Hall | Four groups on stage are out of tune: strings, brass, woodwinds and bells. Match each one to the kalimba by turning a peg. | Piece two, tucked in the conductor's stand | No |
+| 4. The Refrain | Wilson Hall, on stage | Mr. Finch has piece three. Play the whole tune at the cabinet. | The gold acorn, a heart and 30 coins | No |
+
+### The Kalimba of History
+
+- **Eight metal prongs, played with the number keys 1 to 8.** Key 1 is the prong on the left and key 8 is the one on the right. Together they make one octave. The number pad works too.
+- **It is laid out like a real kalimba.** The longest, lowest prong is in the middle, and the notes climb outwards, right and left in turn:
+
+| Key | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 |
+|---|---|---|---|---|---|---|---|---|
+| Note | B | G | E | low C | D | F | A | high C |
+| Order, lowest first | 7th | 5th | 3rd | 1st | 2nd | 4th | 6th | 8th |
+
+- Once you have it, 1 to 8 play it anywhere, and K opens it. On a phone or with a controller, open it from the pause menu or the journal. Tap the prongs, or move with the D-pad and press A.
+- Tilly makes up new tunes to copy for as long as you like.
+- The code is in `js/kalimba.js`, and the sound is in `js/audio.js`. `PRONGS` sets the note of each prong, so the kalimba can be tuned to fit another tune.
+
+### The tune in step 4
+
+You asked for the notes of "Madison, James Madison" from the fight song. [JMU credits it to Dr. George West](https://www.jmu.edu/mrd/about), who taught there, so it is a modern song and someone very likely holds its copyright. I found no notice that lets other people use it. So:
+
+- The tune will be one line of data, `REFRAIN`, in `js/kalimba.js`: a list of prong numbers, and the note of each prong if it needs its own tuning. Nothing else in the quest will depend on which tune it is.
+- It will start out as the opening of [Alexander Reinagle's "Madison's March"](https://flutetunes.com/tunes.php?id=389), from the early 1800s. It is also named for James Madison, and it is old enough to be free to use.
+- [ ] **For you:** ask the School of Music or the Marching Royal Dukes if the game may use that one phrase. If they say yes, work out its prong numbers from the sheet music, type them into `REFRAIN`, and add a credit to `README.md`. The game's words won't quote the lyrics either way.
+
+### Everyone can finish it
+
+These hold for Echo now, and the next two steps should keep to them.
+
+- **Without hearing it:** each note lights its prong and shows its number in words. A prong's length shows how low it is.
+- **Without seeing it:** each note's number is announced, when it is played to you and when you play it. For In Tune, announce "too low", "close" and "in tune".
+- **No rhythm test and no clock.** Only the order of the notes counts.
+- **A wrong note costs nothing.** You carry on from the note you missed. After two misses, the next prong is marked and named.
+- **Hear it again** and **Show me each note** are always there. With **More time** on, tunes play more slowly and Show me each note starts switched on.
+- A marked prong has an arrow and a thick edge as well as a color. With **Less motion** on, prongs light up but don't move.
+
+### Rooms still to build
+
+| Room | What it needs |
+|---|---|
+| Forbes Center | A lobby, and the Concert Hall: stage, choir balcony behind it, side boxes, a conductor's stand and four groups of players. The real hall has [600 seats](https://www.jmu.edu/forbescenter/about/). Draw fewer on phones |
+| Wilson Hall | Already built. Add the music cabinet at the front of the stage, clear of the work table |
+
+The Forbes Center's other four theaters stay closed for now, so the theater quest planned for 0.11.0 still has room.
+
+### Changes still to come in the code
+
+- `js/tales.js`: the quest `music` says `built: 3`, which means it waits there. Raise that number, or take it out, as steps are added. Saved games then carry on from where they stopped.
+- `js/regalia.js`: the acorn becomes its own part, between the crown and the gold links, and the journal drawing gets it too. Every "five parts" in the game and in these pages becomes six.
+- **Saves:** anyone who has already taken the parts to Mr. Finch keeps the whole mace, and the music quest is then a bonus for the heart and coins. Anyone halfway through fitting the parts together starts that table again. `js/saves.js` goes to format 2, so an older copy of the game politely turns the file away.
+
+### Build it in this order
+
+- [x] **0.5.8, the Kalimba of History and the Music Building.** Still to check: a real screen reader, a real phone and a real controller.
+- [ ] **Next, the Forbes Center.** The lobby, the Concert Hall and In Tune. Finished when it runs as smoothly on a phone as D-Hall's dining room.
+- [ ] **Then, Wilson Hall.** The cabinet, the tune, the acorn, six parts and the change to old saves. Finished when a new game, a half-finished game and a finished game all reach the ending.
+- [ ] **Later, if you like it: tunes that do things anywhere.** One brings evening or morning, one takes you back to the Quad, and one calls Gerald.
+
 ## Small steps so far
 
 - **0.0.4: Bow and sword.** Done. Targets and straw dummies stand in for enemies. Anything added to the list in `js/yard.js` can be shot, cut and locked on to.
@@ -91,6 +161,10 @@ Every section has one main quest, five small finds and people to talk to. Words,
 - **0.0.8: Decks, tunnel and park.** Done. Seven parking decks you can walk through, the tunnel under South Main Street, new outsides for the Forbes Center, the Student Success Center and the last of Warner Commons, Kids Castle in Purcell Park, Kissing Rock, and no grass on the paths.
 - **0.0.9: Lake crossings and the Quad's details.** Done. The Newman Lake footbridge and road, the maple by Kissing Rock, the brick court with its seal, and porches you can walk end to end.
 - **0.0.10: The Lake Area's halls.** Done. Hartman Hall from photos, with its grounds, and true shapes and materials for Showker, Eagle, Shorts, Sonner, Lakeview, the Tree Houses and Greek Row.
+- **0.5.9: King Hall, the cube and the title.** Done. King Hall's front from Street View and an aerial photo, an even 3 x 3 x 3 cube at Duke Hall with a game of three in a row inside it, eight prongs on the kalimba, a new name, and a title picture that shows while the game loads.
+- **0.5.10: The King Hall dungeon and the walkthrough.** Done. Five floors: ground, first, second, and two third floors that do not meet, as in the real building. King Hall and EnGeo are traced from JMU's published plans. JMU publishes no plan of Physics/Chemistry, so its rooms use the registrar's list of numbers and sizes and their places are a guess: check them on foot, then change `js/kingplans.js`. The loading dock and the eight ways in are built outside. `walkthrough.html` covers every quest. When a quest changes, update the guide too.
+- **0.5.8: The Kalimba of History.** Done. An instrument played with the number keys, the Music Building with its practice rooms, and the first part of the music quest.
+- **0.5.7: Save files.** Done. Save a game to a JSON file and load it on another computer. The code is in `js/saves.js`.
 - **0.5.6: The mace and the chain.** Done. Five parts, one from each quest, and a sixth quest that ends the story. When a new section gets its quest, decide whether it comes before or after the ending.
 - **0.5.5: Monument Avenue, speed and the map on its own.** Done. Twenty-two houses from Street View, fewer shapes to draw, and `campus-map/` for other projects.
 - **0.5.4: West Campus and the courtyard.** Done. The smaller buildings on South Main Street and West Grace Street, the Student Success Center's courtyard, a bigger light sculpture, and the list of buildings below.
@@ -102,6 +176,7 @@ Still to do, in any order:
 
 - **Movement.** Stamina for running, climbing and gliding, and climbing walls and trees. Swimming is done.
 - **Finding your way without sight.** Follow a path automatically to any place, with sound cues for paths, walls and doors. The gold arrow, "Where am I" and chimes near small finds are done.
+- **The music quest.** The Forbes Center and Wilson Hall steps, described above.
 - **Saving the time of day.** Bowers's place, quests, bag and finds are saved. The clock is not.
 
 ## Buildings that still need detail

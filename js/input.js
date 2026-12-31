@@ -2,6 +2,7 @@
 const KEYS = {
   KeyW: 'up', KeyS: 'down', KeyA: 'left', KeyD: 'right', ArrowUp: 'lookUp', ArrowDown: 'lookDown', ArrowLeft: 'lookLeft', ArrowRight: 'lookRight',
   ShiftLeft: 'sprint', ShiftRight: 'sprint', Space: 'jump', KeyE: 'read', Enter: 'read', KeyM: 'map', KeyR: 'where', KeyT: 'time', KeyH: 'help', KeyP: 'pause', Escape: 'pause', KeyV: 'mute', KeyX: 'cancel', KeyC: 'centre', KeyB: 'eat', KeyJ: 'journal',
+  KeyK: 'kalimba', ...Object.fromEntries([1, 2, 3, 4, 5, 6, 7, 8].flatMap(n => [[`Digit${n}`, `n${n}`], [`Numpad${n}`, `n${n}`]])),
   KeyF: 'aim', KeyQ: 'lock', KeyG: 'attack', KeyZ: 'sword',
 };
 const BUTTONS = ['attack', 'lock', 'aimHold'];               // left, middle and right

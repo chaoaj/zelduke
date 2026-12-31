@@ -9,14 +9,22 @@
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="Zelduke">
-  <title>Zelduke</title>
+  <title>The Legend of Zelduke</title>
   <meta name="description" content="An open-world adventure in Three.js. Walk a life-size James Madison University campus as Bowers the ranger.">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23450084'/%3E%3Cpath d='M16 5l9 22-9-5-9 5z' fill='%23f0d48a'/%3E%3C/svg%3E">
   <link rel="stylesheet" href="style.css">
+  <!-- Ask for the big files now, all at once, so none of them waits for another. -->
+  <link rel="preload" href="fonts/marcellus-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="fonts/atkinson-hyperlegible-latin-700-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="data/world.json" as="fetch" crossorigin><link rel="preload" href="data/terrain.dat" as="fetch" crossorigin><link rel="preload" href="data/ground.dat" as="fetch" crossorigin><link rel="preload" href="data/trees.dat" as="fetch" crossorigin><link rel="preload" href="data/statues.dat" as="fetch" crossorigin>
   <script type="importmap">{ "imports": { "three": "./lib/three.module.js" } }</script>
+  <link rel="modulepreload" href="lib/three.core.js"><link rel="modulepreload" href="lib/three.module.js"><link rel="modulepreload" href="js/main.js">
 </head>
 <body>
 <canvas id="view" tabindex="-1" role="application" aria-label="3D view of campus. Press R to hear where you are, M for the map, H for the controls."></canvas>
+
+<!-- A picture of the title view stands in until the real one is ready. First a few blurred pixels, which are part of this page, then the sharp picture. -->
+<style>#poster { background-image: url(data:image/webp;base64,UklGRtAAAABXRUJQVlA4IMQAAABwBQCdASogABIAPu1kqU2ppaQiMAgBMB2JZAC7M3Pv/gNu2zUmBxUHUDZv5ZmGyZ27oUqwAPzL4gkbM0SmXNCj0U+PkyLKZybPAqUzBxL1uuedK1PV+wmOzXNE6NLfsHuF1nRtFAFQ8TH/TGub3kqHoLAOaCn7hgG9N2ukqE65Iz2n5AEoUx2Pb2sQ2d4UvjKT3n6nA1c2Yz6iAKsSMwDgB4oQRPG1HFBU0wl/JkRc7bk4BegBnhCPbebgkHmZ1K+u9YAA); } @media (max-aspect-ratio: 1/1) { #poster { background-image: url(data:image/webp;base64,UklGRroAAABXRUJQVlA4IK4AAADQBACdASoSACAAPu1iqE2ppaOiMAgBMB2JQBOmax5jBeKyGLvtyb+6f676vCV14ADWf31Ctf3cOISaB66M4b0CDwAVVvCqFmF/isFQpeucjksyN3RQgtMdwdIMA0pzsK4r9DDk80NTMvj7F8iA+WG9V6+xgO5Jq33sW8z+IO5vf3GE/poKxYZ1D/c51F9p8El/AdMSy4Bh+w56jv0FfdY7Nr4VxppKz9k1rWuAAAA=); } }</style>
+<div id="poster" aria-hidden="true"><picture><source media="(max-aspect-ratio: 1/1)" srcset="pictures/title-tall.webp"><img src="pictures/title-wide.webp" alt="" fetchpriority="high" onload="this.className='in'"></picture></div>
 
 <!-- Everything the game says is announced from here. -->
 <div id="live" class="sr" role="status" aria-live="polite" aria-atomic="true"></div>
@@ -56,18 +64,18 @@
 
 <main id="title" class="screen">
   <div class="titlebox">
-    <h1>Zelduke</h1>
+    <h1><small>The Legend of </small>Zelduke</h1>
     <div class="intro"><p class="lead">Explore a life-size JMU campus as Bowers the ranger. Explore the tunnels under the Quad, face the Turf Titan, and find out why the geese are angry.</p>
-    <p id="loading" role="status">Unrolling the map…</p>
-    <div class="row"><button id="start" class="big" disabled>Start walking</button><button id="again" hidden>Start again</button><button data-open="help">How to play</button><button data-open="options">Options</button><button data-full hidden>Full screen</button></div></div>
+    <p id="loading" role="status">Unrolling the map…</p><progress id="progress" max="7" value="0.4" aria-label="Loading campus"></progress>
+    <div class="row"><button id="start" class="big" disabled>Start walking</button><button id="again" hidden>Start again</button><button data-open="saves">Save and load</button><button data-open="help">How to play</button><button data-open="options">Options</button><button data-full hidden>Full screen</button></div></div>
     <div class="foot"><p>Play with a mouse and keyboard, the keyboard alone, a game controller, or touch.</p>
-      <p class="version"><span id="version"></span> <a href="release-notes.html">Release notes</a></p>
+      <p class="version"><span id="version"></span> <a href="walkthrough.html">Walkthrough</a> <a href="release-notes.html">Release notes</a></p>
       <p>Map data © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>. Elevation from the USGS. This is a fan project, not an official JMU game.</p></div>
   </div>
 </main>
 
 <dialog id="pause" aria-labelledby="pauseh"><button class="x" data-close aria-label="Close"></button><h2 id="pauseh">Paused</h2>
-  <div class="col"><button data-close class="big">Back to campus</button><button data-open="journal">Journal</button><button data-open="map">Map and places</button><button data-open="help">How to play</button><button data-open="options">Options</button><button data-full hidden>Full screen on or off</button><button id="home">Return to the Quad</button></div>
+  <div class="col"><button data-close class="big">Back to campus</button><button data-open="journal">Journal</button><button id="playkal" hidden>Play the kalimba</button><button data-open="map">Map and places</button><button data-open="saves">Save and load</button><button data-open="help">How to play</button><button data-open="options">Options</button><button data-full hidden>Full screen on or off</button><button id="home">Return to the Quad</button></div>
 </dialog>
 
 <dialog id="map" aria-labelledby="maph"><button class="x" data-close aria-label="Close the map"></button><h2 id="maph" tabindex="-1" autofocus>Map of campus</h2>
@@ -89,10 +97,35 @@
   <div class="cols"><section><h3>Quests</h3><ul id="j-quests" class="plain"></ul><h3 id="j-maceh">The mace and the chain</h3><div id="j-mace"></div></section>
   <section><h3>Your bag</h3><ul id="j-bag" class="plain"></ul><h3>Small finds</h3><p>Teal glints mark them. Listen for a chime when one is close.</p><div id="j-finds"></div><button data-close class="big">Close</button></section></div></dialog>
 
+<dialog id="kalimba" aria-labelledby="kaltitle" aria-describedby="kalwords"><button class="x" data-close aria-label="Close"></button><h2 id="kaltitle">The Kalimba of History</h2><p id="kalwords"></p>
+  <div class="box"><div id="prongs" role="application" aria-label="Eight prongs. Keys 1 to 8 play them. Left and right arrows move between them."></div></div>
+  <div id="kalfoot"><p id="kalsay" role="status"></p>
+  <div id="kaltune" hidden><button id="kalhear">Hear it again</button><label class="pick"><input type="checkbox" id="kalshow">Show me each note</label></div>
+  <button id="kaldone" data-close class="big">Close</button></div></dialog>
+
+<dialog id="cube" aria-labelledby="cubeh"><button class="x" data-close aria-label="Close"></button><h2 id="cubeh">Three in the Cube</h2>
+  <div id="cubeplay"><div id="cubeboards" role="application" aria-label="The cube, as three levels of nine chambers. Arrow keys move, Page Up and Page Down change level, Enter takes a chamber."></div><div id="cubepic"></div></div>
+  <p id="cubesay" role="status"></p><div class="row"><button id="cubeagain" class="big" hidden>Play again</button><button id="cubehint">Give me a hint</button><button data-close>Stop playing</button></div></dialog>
+
+<dialog id="lab" aria-labelledby="labh"><button class="x" data-close aria-label="Close"></button><h2 id="labh" tabindex="-1"></h2><p id="labwords"></p><div id="labpic"></div><div id="labside"><p id="labsay" role="status"></p><div id="labtools" role="group" aria-label="Controls"></div></div></dialog>
+
+<dialog id="floor" aria-labelledby="floorh"><button class="x" data-close aria-label="Close the floor plan"></button><h2 id="floorh" tabindex="-1" autofocus></h2><p id="floorgo"></p><div id="floorpic" tabindex="0" role="group" aria-label="Floor plan"></div>
+  <p class="key">Red arrow: you. Gold diamond: where to go next. White squares: stairs and elevators. Green dots: ways out.</p>
+  <div class="cols"><section><h3>Stairs and elevators</h3><ul id="floorups"></ul></section><section><details><summary>Rooms on this floor</summary><ul id="floorrooms"></ul></details></section></div><button data-close class="big">Close</button></dialog>
+
+<div id="dungeon" role="status" hidden><p class="big">King Hall</p><p>EnGeo and Physics/Chemistry are inside too.</p><p id="dungeonsay"></p><div class="bar" aria-hidden="true"><i></i></div></div>
+
 <dialog id="ending" aria-labelledby="endingh"><button class="x" data-close aria-label="Close"></button><h2 id="endingh" tabindex="-1" autofocus>Ranger of All Campus</h2>
   <div id="endpic"></div><p>The mace and the chain were lost in five parts. You found them under the Quad, beside the lake, in the turf, in a sack of flour and among eight look-alike halls. Now they are whole, and campus has a ranger again.</p><p id="endstats"></p><p>That is the end of the story for now. The mace and the chain are yours to keep. You can put them away, or take them out again, in the journal.</p><div class="col"><button data-close class="big">Keep exploring</button><button data-open="journal" data-close>Open the journal</button></div></dialog>
 
-<dialog id="restart" aria-labelledby="restarth"><button class="x" data-close aria-label="Close"></button><h2 id="restarth" tabindex="-1" autofocus>Start again?</h2><p>This clears your hearts, coins, quests and finds. It can’t be undone.</p><div class="col"><button data-close class="big">Keep my game</button><button id="reallyagain">Clear it and start again</button></div></dialog>
+<dialog id="restart" aria-labelledby="restarth"><button class="x" data-close aria-label="Close"></button><h2 id="restarth" tabindex="-1" autofocus>Start again?</h2><p>This clears your hearts, coins, quests and finds. It can’t be undone. If you might want this game back, save it to a file first.</p><div class="col"><button data-close class="big">Keep my game</button><button data-open="saves" data-close>Save and load</button><button id="reallyagain">Clear it and start again</button></div></dialog>
+
+<dialog id="saves" aria-labelledby="savesh"><button class="x" data-close aria-label="Close"></button><h2 id="savesh" tabindex="-1" autofocus>Save and load</h2>
+  <div id="savemain"><p>The game saves by itself in this browser. To carry on with it on another computer or phone, save it to a file here, move the file, and load it there.</p>
+    <div class="col"><button id="savenow" class="big">Save to a file</button><p id="savenone" hidden>There is no game to save yet. Start walking first.</p><button id="loadnow">Load from a file</button><input id="savefile" type="file" accept=".json,application/json" hidden aria-label="Save file"></div>
+    <p>The file holds your quests, hearts, coins, bag, finds and place on campus. Options, arrows and the time of day are not in it.</p></div>
+  <div id="loadask" hidden><h3 id="loadaskh" tabindex="-1">Load this game?</h3><p id="loadwhat"></p><p id="loadover"></p><div class="col"><button id="loadyes" class="big">Load this game</button><button id="loadno">Cancel</button></div></div>
+  <p id="savesay" role="status"></p></dialog>
 
 <dialog id="help" aria-labelledby="helph"><button class="x" data-close aria-label="Close"></button><h2 id="helph" tabindex="-1" autofocus>How to play</h2>
   <div class="cols"><section>
@@ -101,7 +134,7 @@
     <tr><td>Walk</td><td><kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd></td></tr><tr><td>Look</td><td>Mouse, or the arrow keys</td></tr><tr><td>Run</td><td>Hold <kbd>Shift</kbd></td></tr>
     <tr><td>Jump, then glide</td><td><kbd>Space</kbd>, then hold it in the air</td></tr><tr><td>Swing the sword</td><td>Left button, or <kbd>G</kbd>. Up to three in a row</td></tr><tr><td>Draw or put away the sword</td><td><kbd>Z</kbd></td></tr>
     <tr><td>Aim the bow</td><td>Hold the right button, or <kbd>F</kbd> on and off</td></tr><tr><td>Lock on, next target</td><td><kbd>Q</kbd>, then the wheel or <kbd>Q</kbd></td></tr><tr><td>Draw and shoot</td><td>Hold the left button or <kbd>E</kbd>, let go</td></tr><tr><td>Put the bow or sword away</td><td><kbd>X</kbd></td></tr>
-    <tr><td>Talk, open doors, read signs, fish</td><td><kbd>E</kbd> or <kbd>Enter</kbd></td></tr><tr><td>Journal: quests, bag and finds</td><td><kbd>J</kbd></td></tr><tr><td>Eat something</td><td><kbd>B</kbd></td></tr><tr><td>Map and travel</td><td><kbd>M</kbd></td></tr><tr><td>Say where I am</td><td><kbd>R</kbd></td></tr>
+    <tr><td>Talk, open doors, read signs, fish</td><td><kbd>E</kbd> or <kbd>Enter</kbd></td></tr><tr><td>Journal: quests, bag and finds</td><td><kbd>J</kbd></td></tr><tr><td>Play the kalimba, once you have it</td><td><kbd>1</kbd> to <kbd>8</kbd>, or <kbd>K</kbd> to open it</td></tr><tr><td>Eat something</td><td><kbd>B</kbd></td></tr><tr><td>Map and travel</td><td><kbd>M</kbd></td></tr><tr><td>Say where I am</td><td><kbd>R</kbd></td></tr>
     <tr><td>Turn the view the way Bowers faces</td><td><kbd>C</kbd></td></tr><tr><td>Time of day</td><td><kbd>T</kbd></td></tr><tr><td>Sound on or off</td><td><kbd>V</kbd></td></tr><tr><td>Pause</td><td><kbd>P</kbd> or <kbd>Esc</kbd></td></tr></tbody></table>
   </section><section>
   <h3>Touch</h3><p>Drag on the left side to walk, and push past the ring to run. Drag anywhere else to look. Tap <b>Jump</b>, then hold it in the air to glide. Tap the small map to open the big one.</p>
@@ -110,7 +143,8 @@
   <h3>Arrows</h3><p>You start with 12. Walk up to a spent arrow to take it back. The rack in the practice yard, beside your starting spot on the Quad, fills your quiver.</p>
   <h3>Hearts and quests</h3><p>Foes knock off hearts. Food mends them, and the market in Warner Commons sells it. If you run out, you wake up nearby and lose nothing. Gold markers float over people with something to say. In Options you can turn harm off, or ask for more time in fights and fishing.</p>
   <h3>Water</h3><p>Walk into deep water to swim. You can’t use weapons there.</p>
-  <h3>About campus</h3><p>The land, streets and buildings are life size, taken from real map and elevation data. Fifteen halls and the stadium have rooms you can enter. The rooms, people and stories are made up. Your game saves by itself in this browser.</p>
+  <h3>About campus</h3><p>The land, streets and buildings are life size, taken from real map and elevation data. Seventeen halls and the stadium have rooms you can enter. King Hall, EnGeo and Physics/Chemistry are one dungeon with five floors: press M inside, or tap the small map or the map button in the pause menu, for its floor plan. King Hall and EnGeo follow JMU’s own plans, and the layout inside Physics/Chemistry is a guess. The rooms, people and stories are made up. Your game saves by itself in this browser. To carry on with it on another computer or phone, use Save and load in the pause menu.</p>
+  <p>Stuck? The <a href="walkthrough.html" target="_blank">walkthrough (opens in a new tab)</a> has maps and every answer, and prints to PDF.</p>
   <button data-close class="big">Close</button>
   </section></div>
 </dialog>

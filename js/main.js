@@ -23,6 +23,7 @@ import { Atlas } from './map.js';
 import { Sound } from './audio.js';
 import { Fight } from './fight.js';
 import { Story } from './story.js';
+import { savesWindow } from './saves.js';
 import { clamp, lerp } from './util.js';
 
 const $ = id => document.getElementById(id), canvas = $('view');
@@ -42,13 +43,13 @@ let renderer;
 try { renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance', stencil: false }); }
 catch (e) { $('loading').textContent = 'This browser could not start WebGL 2. Try updating it, or turn on hardware acceleration.'; throw e; }
 renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap; renderer.shadowMap.autoUpdate = false; renderer.info.autoReset = false;
-const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(58, 1, 0.2, 7500), breathe = () => new Promise(r => setTimeout(r, 0));
+const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(58, 1, 0.2, 7500), breathe = () => new Promise(r => { const t = setTimeout(r, 60); requestAnimationFrame(() => setTimeout(() => { clearTimeout(t); r(); }, 0)); });
 const input = new Input(canvas), player = new Player(camera), sound = new Sound(), touch = new Touch(input), pad = new Pad(input, touch, { lost: () => { if (state === 'play') { openDialog('pause'); $('live').textContent = 'The controller was unplugged. The game is paused.'; } } });
-let ground, grass, sky, post, hero, atlas, fight, story, state = 'title', hour = +options.hour, hourTo = null, section = null, prompt = null, sayT = 0, bumpT = 0, titleT = 0, paused = false, frameNo = 0;
+let ground, grass, sky, post, hero, atlas, fight, story, saves, state = 'title', hour = +options.hour, hourTo = null, section = null, prompt = null, sayT = 0, bumpT = 0, titleT = 0, paused = false, frameNo = 0;
 W.time = G.uTime;
 
 async function build() {
-  const step = async (t, f) => { $('loading').textContent = t; await breathe(); await f(); };
+  let at = performance.now(); const step = async (t, f) => { $('loading').textContent = t; await breathe(); at = performance.now(); await f(); performance.measure(t, { start: at, end: performance.now() }); $('progress').value = Math.floor($('progress').value) + 1; };
   await step('Unrolling the map…', loadWorld);
   W.halls = W.buildings.filter(b => b.s); W.named = W.roads.filter(r => r.n && ['street', 'freeway'].includes(r.k));
   for (const m of W.marks) m.s = sectionAt(m.x, m.z) || 'The Quad';
@@ -65,6 +66,7 @@ async function build() {
     player.onJump = () => sound.jump(); player.onGlide = on => sound.sail(on); player.onLand = v => { sound.land(v); if (v > 12) player.shake = clamp(v / 40); };
     fight = new Fight(scene, player, camera, hero, sound, pad, say); player.onSwim = on => { sound.splash(on ? 1 : 0.5); if (on) { fight.rest(); say('You start to swim. Head for the bank to climb out.', 3.5); } };
     story = new Story({ scene, player, camera, fight, sound, pad, sky, hero, options, phone: PHONE, say, card, fade, put, fading: () => !!fading, open: openDialog, where: () => section, keep: new Set([hero.group, hero.cloak]) }); $('start').textContent = story.saved ? 'Carry on' : 'Start walking'; $('again').hidden = !story.saved; home(); applyOptions();
+    saves = savesWindow({ story, playing: () => state !== 'title', use: loadGame });
   });
 }
 // Stand on the Quad, looking at Wilson Hall.
@@ -112,7 +114,7 @@ function hud(dt) {
 
 // ---------- MENUS ----------
 const dialogs = [...document.querySelectorAll('dialog')];
-function openDialog(id) { const d = $(id); if (d.open) return; if (state === 'play') { state = 'paused'; input.active = false; input.clear(); input.release(); touch.reset(); } sound.open(); d.showModal(); d.scrollTop = 0; if (id === 'map') atlas.open(); if (id === 'options') fillOptions(); if (id === 'journal') story.journal(); if (id === 'talk') $('talkgo').querySelector('button:not(:disabled)')?.focus(); }
+function openDialog(id) { if (id === 'map' && story?.room?.plan.king) id = 'floor'; const d = $(id); if (d.open) return; if (state === 'play') { state = 'paused'; input.active = false; input.clear(); input.release(); touch.reset(); } sound.open(); d.showModal(); d.scrollTop = 0; if (id === 'map') atlas.open(); if (id === 'options') fillOptions(); if (id === 'journal') story.journal(); if (id === 'saves') saves.open(); if (id === 'floor') { const k = story.king, g = story.pin(), L = k.list(); $('floorh').textContent = L.name; $('floorpic').innerHTML = k.map(g && { x: g.x - story.room.ox, z: g.z - story.room.oz }); $('floorgo').textContent = g ? `Next: ${g.n}, ${feet(Math.hypot(g.x - player.pos.x, g.z - player.pos.z))} ${compass(g.x - player.pos.x, g.z - player.pos.z)}.` : ''; requestAnimationFrame(() => { const b = $('floorpic'), m = b.querySelector('svg > path:last-child')?.getBoundingClientRect(), r = b.getBoundingClientRect(); if (m) b.scrollLeft += m.left - r.left - r.width / 2; }); for (const [i, l] of [['floorups', L.ups], ['floorrooms', L.rooms]]) $(i).replaceChildren(...l.map(t => Object.assign(document.createElement('li'), { textContent: t }))); } if (id === 'talk') $('talkgo').querySelector('button:not(:disabled)')?.focus(); }
 function closed() { if (dialogs.some(d => d.open)) return; if (state === 'paused') { state = 'play'; input.active = true; canvas.focus({ preventScroll: true }); input.grab(); last = performance.now(); } }
 for (const d of dialogs) {
   d.addEventListener('close', closed);
@@ -123,6 +125,7 @@ document.addEventListener('click', e => { const o = e.target.closest('[data-open
 if (document.fullscreenEnabled) document.querySelectorAll('[data-full]').forEach(b => { b.hidden = false; });
 const shut = () => dialogs.forEach(d => d.open && d.close());
 $('travel').onclick = () => { const p = atlas.picked; shut(); go(p); }; $('guide').onclick = () => { const p = atlas.picked, on = atlas.goal !== p; atlas.goal = on ? p : null; shut(); if (state === 'title') begin(); say(on ? `Follow the gold arrow to ${p.n}.` : 'Stopped pointing the way.'); };
+$('playkal').onclick = () => { $('pause').close(); story.kalimba.free(); };
 $('home').onclick = () => { shut(); fade(home); };
 function go(p) { if (state === 'title') begin(); fade(() => { put(...atlas.arrive(p)); if (atlas.goal === p) atlas.goal = null; sound.arrive(); say(`You arrive at ${p.n}.`); }); }
 let fading = null; function fade(then) { fading = { t: 0, then }; }
@@ -131,13 +134,16 @@ for (const k of ['quality', 'sens', 'vol', 'invert', 'calm', 'clock', 'music', '
 $('o-hour').addEventListener('input', e => { hourTo = null; hour = options.hour = +e.target.value; applyOptions(); });
 input.onUnlock = () => { if (state === 'play') openDialog('pause'); };
 document.addEventListener('visibilitychange', () => { if (document.hidden) { if (state !== 'title') story?.save(); if (state === 'play') openDialog('pause'); } }); addEventListener('pagehide', () => { if (state !== 'title') story?.save(); });
-function begin() { state = 'play'; canvas.tabIndex = 0; $('title').hidden = true; $('hud').hidden = false; input.active = true; sound.start(); canvas.focus({ preventScroll: true }); input.grab(); const at = story.s.pos; at ? put(...at) : home(); player.follow(1); if (!shown) { shown = true; say(story.saved ? 'Welcome back.' : input.touch ? 'Drag on the left to walk. Follow the gold arrow to Warden Opal.' : 'Follow the gold arrow to Warden Opal. Press J for your journal.', 9); } }
+// The live view takes over from the picture once it has been drawn a few times, so there is never a blank or half-built frame.
+let revealed = false; function reveal(now) { if (revealed && !now) return; revealed = true; const p = $('poster'); if (!p) return; if (now) return p.remove(); p.classList.add('gone'); setTimeout(() => p.remove(), 1900); }
+function begin() { reveal(true); state = 'play'; canvas.tabIndex = 0; $('title').hidden = true; $('hud').hidden = false; input.active = true; sound.start(); canvas.focus({ preventScroll: true }); input.grab(); const at = story.s.pos; at ? put(...at) : home(); player.follow(1); if (!shown) { shown = true; say(story.saved ? 'Welcome back.' : input.touch ? 'Drag on the left to walk. Follow the gold arrow to Warden Opal.' : 'Follow the gold arrow to Warden Opal. Press J for your journal.', 9); } }
+function loadGame(s, words) { shut(); story.load(s); $('again').hidden = false; $('start').textContent = 'Carry on'; const at = story.s.pos, there = () => { at ? put(...at) : home(); say(words, 7); }; if (state === 'title') { shown = true; begin(); there(); } else fade(there); }
 let shown = false; $('start').onclick = begin; $('again').onclick = () => openDialog('restart'); $('reallyagain').onclick = () => { shut(); story.restart(); $('again').hidden = true; if (state === 'title') begin(); else fade(home); };
 
 // ---------- EVERY FRAME ----------
 let last = performance.now();
 function frame(now) {
-  requestAnimationFrame(frame); const ms = now - last; if (ms < 7) return; last = now; const dt = Math.min(ms / 1000, 0.05); pad.poll(dt, !!fight?.bow.lock); tick(dt, ms);
+  requestAnimationFrame(frame); const ms = now - last; if (ms < 7) return; last = now; const dt = Math.min(ms / 1000, 0.05); pad.poll(dt, !!fight?.bow.lock); tick(dt, ms); if (!revealed && frameNo > 5) reveal();
 }
 export function tick(dt, ms = 16) {
   const playing = state === 'play', still = state === 'paused'; if (still && frameNo % 6) { frameNo++; return; }      // rest while a menu is open
@@ -166,7 +172,7 @@ for (const c of [canvas, $('mini'), $('bigmap')]) fit.observe(c);
 new ResizeObserver(() => document.body.style.setProperty('--under', `${Math.ceil($('section').parentElement.getBoundingClientRect().bottom) + 8}px`)).observe($('section').parentElement);
 canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); $('live').textContent = 'The graphics stopped. Reload the page to carry on.'; });
 
-build().then(() => { $('loading').textContent = 'Campus is ready.'; $('start').disabled = false; if (!location.hash.includes('hold')) requestAnimationFrame(frame); })
-  .catch(e => { console.error(e); $('loading').textContent = location.protocol === 'file:' ? 'Open this page through a local web server. The README shows how.' : `Campus could not load. ${e.message}`; });
+build().then(() => { $('loading').textContent = 'Campus is ready.'; $('progress').hidden = true; $('start').disabled = false; if (!location.hash.includes('hold')) requestAnimationFrame(frame); })
+  .catch(e => { console.error(e); $('progress').hidden = true; $('loading').textContent = location.protocol === 'file:' ? 'Open this page through a local web server. The README shows how.' : `Campus could not load. ${e.message}`; });
 // For testing from the browser's console: zelduke.go('Rose Library')
 window.zelduke = { player, input, W, tick, options, renderer, scene, camera, put, get ready() { return !$('start').disabled; }, get atlas() { return atlas; }, get fight() { return fight; }, get story() { return story; }, get hero() { return hero; }, get state() { return state; }, begin, hour: h => { hour = h; hourTo = null; }, go: n => go(atlas.places.find(p => p.n === n)) };

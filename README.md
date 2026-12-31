@@ -1,8 +1,8 @@
-# Zelduke
+# The Legend of Zelduke
 
 An open-world adventure across a life-size James Madison University campus, made with [Three.js](https://threejs.org/) r188. You play Bowers, the ranger from [Hunt the Wumpus 3D](https://github.com/chaoaj/hunt-the-wumpus-2d).
 
-**Version 0.5.6.** The first five sections are finished: the Quad, the Lake Area, Bridgeforth Stadium, Warner Commons and the Village. Each has rooms to enter, people to talk to, a quest and five small finds. Every named JMU building now has a detailed outside.
+**Version 0.5.10.** The first five sections are finished: the Quad, the Lake Area, Bridgeforth Stadium, Warner Commons and the Village. Each has rooms to enter, people to talk to, a quest and five small finds. Every named JMU building now has a detailed outside.
 
 - **Play it:** <https://chaoaj.github.io/zelduke/> (once GitHub Pages is on for this repo)
 - **What comes next:** [PLAN.md](PLAN.md) builds campus out one section at a time
@@ -38,6 +38,7 @@ To try it on a phone, open `http://YOUR-COMPUTER-IP:8000/` while both are on the
 | Put the bow or sword away | X | D-pad left | Put away |
 | Talk, open a door, read a sign, fish | E or Enter | X | The button names what it does |
 | Journal: quests, bag and finds | J | D-pad up | Journal button |
+| Play the kalimba, once you have it | 1 to 8, or K to open it | Pause menu, then D-pad and A | Pause menu, then tap a prong |
 | Eat something | B | From the journal | From the journal |
 | Map and travel | M | Y | Tap the small map |
 | Say where I am | R | D-pad right | |
@@ -49,6 +50,8 @@ Bowers starts with 12 arrows. Walk up to a spent arrow to take it back, or fill 
 
 Foes knock off hearts, and food mends them. If you run out, you wake up nearby and lose nothing. The game saves by itself in the browser, and **Start again** on the title screen clears it.
 
+To carry on with a game on another computer or phone, choose **Save and load** on the title screen or in the pause menu. **Save to a file** downloads a small JSON file. Move it over, then choose **Load from a file** there. The game says what is in the file before anything is replaced. Options, arrows and the time of day are not in it.
+
 Every window closes with its × button, Esc, or a click outside it.
 
 ## Accessibility
@@ -59,6 +62,7 @@ The game aims for WCAG 2.1 AA and Section 508.
 - Everything works from the keyboard alone, and focus is always visible.
 - Section changes, arrivals, hits, locked targets and "where am I" are announced to screen readers. The list of places does everything the picture map does.
 - **Nothing can hurt me** and **More time in fights and fishing** are in Options, so every quest can be finished without fast reactions.
+- The kalimba shows and announces every note by number. There is no rhythm to keep and no clock, and a wrong note costs nothing.
 - Foes say in words what they are about to do. Small finds chime when they are near, hiders giggle from the side they are on, and each find has a text description.
 - **Less motion** in Options calms the wind and the camera. It turns on by itself if your device asks for reduced motion.
 
@@ -96,6 +100,12 @@ The 3D view is still mostly visual. Finding your way through it without sight is
 | `js/shrubs.js` | Bushes and flower beds |
 | `js/far.js` | Decides what is near enough, and in view, to be worth drawing |
 | `js/story.js` | Quests, hearts, coins, talking, doors, fishing, the big fight, the journal and saving |
+| `js/saves.js` | Saving a game to a JSON file, checking one, and loading it |
+| `js/king.js`, `js/kingplans.js` | The dungeon inside King Hall, EnGeo and Physics/Chemistry: five floors, stairs, furniture, bugs and the floor plan window. Only downloaded when you go in |
+| `js/labs.js` | Its three puzzles: the robot, the switchboard and the laser table |
+| `walkthrough.html`, `pictures/guide/` | A guide to every quest, made to print or save as a PDF |
+| `js/three.js`, `js/rows.js` | Three in a row inside the cube at Duke Hall: the window, and the rules with the computer's moves |
+| `js/kalimba.js` | The Kalimba of History: its notes, its window, and copying a tune |
 | `js/regalia.js` | The mace and the chain: their five parts, and the drawing in the journal |
 | `js/tales.js` | The words and places: people, quests, finds, hiders and food. Start here to add a quest |
 | `js/places.js` | Spots that both the scenery and the story use |
@@ -113,6 +123,7 @@ The 3D view is still mostly visual. Finding your way through it without sight is
 | `js/version.js` | The version number |
 | `ranger/` | Bowers, from Hunt the Wumpus 3D, with a sword added |
 | `data/` | The finished world, written by `tools/build_world.py` and `tools/bake_statues.mjs` |
+| `pictures/` | The title view as pictures, shown while the game loads |
 | `campus-map/` | The map on its own, for other projects. Made by `tools/pack_map.py` |
 
 ## Changing campus
@@ -140,7 +151,7 @@ To test in the browser's console, try `zelduke.go('Rose Library')` or `zelduke.h
 
 1. Change `VERSION` in `js/version.js`.
 2. Add what changed to the top of `release-notes.html`, and to the list below.
-3. Commit, then tag it: `git tag v0.5.6 && git push --tags`.
+3. Commit, then tag it: `git tag v0.5.10 && git push --tags`.
 
 | Number | When it goes up |
 | --- | --- |
@@ -157,6 +168,10 @@ To test in the browser's console, try `zelduke.go('Rose Library')` or `zelduke.h
 
 ## Release history
 
+- **0.5.10** (December 31, 2026): King Hall, EnGeo and Physics/Chemistry are one dungeon with five floors, a floor plan, three puzzles, a boss and a new quest, Debug the Building. King Hall and EnGeo follow JMU's floor plans. Outside, the loading dock and all eight ways in are built. `walkthrough.html` is a printable guide to every quest.
+- **0.5.9** (December 31, 2026): The game is now called The Legend of Zelduke. The title picture shows at once and fades into the live view. King Hall's front is rebuilt from Street View, with its open tower, portico, glass lobby and plaza. The light sculpture at Duke Hall is an even cube, three chambers each way, and Vera will play you at three in a row inside it. The kalimba has eight prongs.
+- **0.5.8** (December 31, 2026): The Kalimba of History, played with number keys. Tilly in the Music Building gives it to you, and you use it to open three practice rooms. This is the first part of a music quest.
+- **0.5.7** (December 31, 2026): Save your game to a file and load it on another computer or phone. `PLAN.md` has a plan for a music quest in the Music Building, the Forbes Center and Wilson Hall.
 - **0.5.6** (December 31, 2026): The story has an ending. Each of the five quests now gives one part of an old mace or chain of office. Bring all five to Mr. Finch in Wilson Hall, put them together on the stage, and carry the mace to Warden Opal.
 - **0.5.5** (December 31, 2026): Twenty-two houses on Monument Avenue follow Street View, with porches you can climb. Phones have about a third less to draw, and the game starts faster. The map is also packed on its own in `campus-map/`, for other projects.
 - **0.5.4** (December 31, 2026): The Student Success Center's courtyard has its terrace, lawn, stone circle and beds, and you can climb to the tables. University Services, the Artworks Gallery, the Studio Center, JMAC 1, 2 and 5, Taaza 2.0 and the houses on South Main Street follow Street View. The sculpture at Duke Hall is a walk-through cluster of 17 lit cubes. `PLAN.md` lists every building that still needs work.

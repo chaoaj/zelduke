@@ -704,7 +704,20 @@ def hartman():
     cols = [[round(p.x, 2), round(p.y, 2), .34, 7] for p in (line['SW'].buffer(.01).exterior.interpolate(0) and line['SW'].interpolate(d) for d in np.arange(2.2, line['SW'].length, 4.6))]; cols = [[round(q.x, 2), round(q.y, 2), .34, 7] for q in (min((Point(c[0] + dx, c[1] + dz) for dx in (-.7, 0, .7) for dz in (-.7, 0, .7)), key=lambda p: core.distance(p)) for c in cols)]
     X, Z, r = H['plaza']; arc = [(X + (r + .9) * math.cos(a), Z + (r + .9) * math.sin(a)) for a in np.linspace(3.5, 6.0, 15)]; yp = round(height(X, Z), 2)
     note(n, (0, 0), (1, 0), y, cols=cols, walls=[[*map(lambda v: round(v, 2), (*p, *q)), yp, .55] for p, q in zip(arc, arc[1:])], west=[round(v, 3) for v in west], lake=H['lake'], top=H['top'], wing=H['wing'], base=H['base'], plaza=[X, Z, r, yp], garden=list(H['garden']), lawn=list(H['lawn']))
-HALLS = {**{n: quad for n in M.QUADS}, 'Warren Hall': warren, 'Taylor Hall': taylor, 'D-Hall': dhall, 'Holland Yates Hall': holland, 'Showker Hall': showker, 'Sonner Admissions Hall': sonner, 'Lakeview Hall': lakeview, 'Massanutten Hall': massanutten, 'JMAC 4': jmac4, 'JMAC 2': jmac2, 'JMAC 5': jmac5, 'Taaza 2.0': taaza, 'Studio Center': studio, 'Artworks Gallery': whitesel, 'University Services Building': usb, **{n: home for n in M.HOMES}, **{n: tower_hall for n in M.TOWERS}, **{n: row_house for n in M.ROW_HOUSES}}
+def king(f, n, sec, ref, bottom, door):
+    """King Hall: four storeys, with a three-storey wing, an open tower on four legs, a glass lobby and a portico along the front."""
+    H = M.KING; at, box = framed(H['mid'], H['axis']); nx, nz = -H['axis'][1], H['axis'][0]; y, h, legs, up, low, back = H['y'], H['half'], H['legs'], H['open'], low_of(f), H['back']; level(Polygon(H['plaza']).buffer(-1), y - .03, 5)
+    a0, a1, b, wing = H['wing']; l0, l1, lb, top = H['lobby']; b0, b1 = H['beam']; c0, c1 = H['cols']; body = clean(sorted(parts(f.difference(box(-60, 60, back, 30))), key=lambda g: -g.area)[0])
+    lobby = clean(sorted(parts(box(l0, l1, -30, lb).difference(body.buffer(.02))), key=lambda g: -g.area)[0]); side = [*door[:4], round(height(door[0] + door[2] * 2, door[1] + door[3] * 2) + .05, 2)]
+    put = lambda g, y0, y1, style, **k: emit(clean(g), y, y0, y1, 5, 'tan', 'flat', 'level', blank=True, **{'owner': n, **k}).update(style=style)
+    emit(body, y, low, y + 17, 4.25, 'tan', 'flat', 'level', name=n, sec=sec, door=(*at(0, lb + 1.7), nx, nz, y)); put(box(a0, a1, back + .02, b), low, y + wing, 'wing'); put(lobby, low, y + top, 'lobby')
+    put(box(c0 - .9, c1 - .1, b1, b0), y + up, y + top, 'beam', under=True); put(box(c1 - .1, -h, lb, b0), y + up, y + top, 'beam', under=True); put(box(h, a0, lb, b0), y + up, y + top, 'beam', under=True); put(box(-h, h, lb, -2 * h), y + up, y + top, 'beam', under=True)
+    for a in (c0, c1 - 1): put(box(a - .9, a + .9, b1, b0), y - 1.5, y + up, 'column')
+    for s, t in ((-1, 0), (1, 0), (-1, 1), (1, 1)): put(box(*sorted((s * h, s * (h - 1.35))), *sorted((-t * 2 * h, -t * 2 * h + (1.35 if t else -1.35)))), y - 1.5, y + legs, 'leg')
+    put(box(-h, h, -2 * h, 0), y + legs, y + H['tower'], 'tower', under=True); king_late.update(blocks=[body, clean(box(a0, a1, back, b)), lobby], old=f, ghost=drawn([(431, -10), (438, -10), (438, -3), (431, -3)], 24), bed=clean(box(a0 + 1.2, a1 + .4, b, b + 2.6)))
+    taken.append(king_late['ghost']); note(n, H['mid'], H['axis'], y, run=list(H['axis']), half=h, legs=legs, tower=H['tower'], lobby=list(H['lobby']), wing=list(H['wing']), side=[round(v, 2) for v in side], edge=H['edge'], seat=H['seat'])
+king_late = {}
+HALLS = {**{n: quad for n in M.QUADS}, 'Warren Hall': warren, 'Taylor Hall': taylor, 'D-Hall': dhall, 'Holland Yates Hall': holland, 'Showker Hall': showker, 'Sonner Admissions Hall': sonner, 'Lakeview Hall': lakeview, 'Massanutten Hall': massanutten, 'King Hall': king, 'JMAC 4': jmac4, 'JMAC 2': jmac2, 'JMAC 5': jmac5, 'Taaza 2.0': taaza, 'Studio Center': studio, 'Artworks Gallery': whitesel, 'University Services Building': usb, **{n: home for n in M.HOMES}, **{n: tower_hall for n in M.TOWERS}, **{n: row_house for n in M.ROW_HOUSES}}
 HALLS.update({n: avenue_house for n in AV.AVENUE})
 small = [(Point(x, z), *rest) for x, z, *rest in M.SMALL]
 urec_front = {}
@@ -761,6 +774,7 @@ for i, t, p in raw:
     if wall in ('brick', 'pale', 'tan') and lv == 1 and not sec: lh = 5.0
     if eave: lh = eave / lv
     door = front_door(f, hs); ref = door[4] if door else float(np.median(hs)); top = max(ref + lv * lh, high + max(1, lv - 1) * lh * 0.8); taken.append(f); bottom = low - 1.2
+    if n == M.SCIENCE['front'][0]: door = (*M.SCIENCE['front'][1], round(height(550.9, 35) + .05, 2))
     if n in M.PORCH and n not in M.QUADS: f, door = porch(n, f, ref, top, bottom, lh)
     if n: used_names[n] = used_names.get(n, 0) + 1
     if wall == 'stand':
@@ -963,6 +977,33 @@ for _ in range(210000):
     pine = rnd.random() < (0.22 if g == WOOD else 0.10); gold = not pine and rnd.random() < 0.13
     plant(x, z, 1 if pine else 2 if gold else 0, rnd.uniform(0.75, 1.3) * (1.12 if g == WOOD else 1))
 trees.append((*M.MAPLE, 3, 1))      # last, so the others keep their places in the list
+# King Hall's plaza is laid after the trees are planted, so no tree anywhere else moves.
+K = M.KING; plaza = Polygon(K['plaza']); trees = [t for t in trees if plaza.buffer(1.6).distance(Point(t[0], t[1])) > 0 and not (396 < t[0] < 412 and 5 < t[1] < 29)]; trees[-1:-1] = K['pines']
+im2 = Image.new('L', (W, H)); d2 = ImageDraw.Draw(im2); cells2 = lambda g, v: [d2.polygon([(x - X0, z - Z0) for x, z in q.exterior.coords], fill=v) for q in parts(g)]
+cells2(plaza, 1); cells2(king_late['bed'], 2); [cells2(b.buffer(.5), 3) for b in king_late['blocks']]; im2 = np.array(im2); ground = ground.copy(); [ground.__setitem__(im2 == v, k) for v, k in ((1, PATH), (2, BED), (3, HOUSE))]
+taken = [t for t in taken if t is not king_late['ghost'] and not (t.contains(Point(465, 5)))] + king_late['blocks']; areas.append(('plaza', K['plaza'])); beds.append(list(king_late['bed'].exterior.coords)[:-1]); paved.append(plaza)
+for k in ('lamp', 'bench', 'rack'): props[k] = [q for q in props[k] if not plaza.contains(Point(q[0], q[1]))]
+props['lamp'] += [[414.2, 9.0], [414.6, 27.6]]; props['rack'].append([441.2, 1.6, 3.05])
+# The loading dock between King Hall and EnGeo, and the ways in to the science buildings, laid late for the same reason.
+S = M.SCIENCE; D0 = S['dock']; halls3 = unary_union([f for f in taken if f.distance(Point(500, 0)) < 170]); alley = max(parts(clean(Polygon(S['alley'])).difference(halls3)), key=lambda q: q.area); walls3 = [(q, r) for f in halls3.geoms if halls3.geom_type != 'Polygon' for ring in [list(orient(f, 1.0).exterior.coords)] for q, r in zip(ring, ring[1:]) if math.dist(q, r) > 2] if halls3.geom_type != 'Polygon' else [(q, r) for ring in [list(halls3.exterior.coords)] for q, r in zip(ring, ring[1:]) if math.dist(q, r) > 2]
+def on_wall(d):      # move a door on to the wall nearest to it that faces the same way, and square it up
+    best = None
+    for a, c in walls3:
+        l = math.dist(a, c); ux, uz = (c[0] - a[0]) / l, (c[1] - a[1]) / l; nx, nz = -uz, ux
+        if nx * d[2] + nz * d[3] < 0: nx, nz = -nx, -nz
+        if nx * d[2] + nz * d[3] < .9: continue
+        q = LineString([a, c]); p = q.interpolate(q.project(Point(d[:2]))); far = p.distance(Point(d[:2]))
+        if best is None or far < best[0]: best = (far, (round(p.x, 2), round(p.y, 2), round(nx, 4), round(nz, 4)))
+    print('  door', d, '->', best); return best[1]
+S = {**S, 'doors': {k: on_wall(d) for k, d in S['doors'].items()}}; nx, nz = S['doors']['dock'][2:]; tx, tz = nz, -nx; D0 = {**D0, 'mid': on_wall((*D0['mid'], nx, nz))[:2]}
+doors3 = {k: [*d, round(height(d[0] + d[2] * 1.5, d[1] + d[3] * 1.5) + .06, 2)] for k, d in S['doors'].items()}; dy = round(height(D0['mid'][0] + nx * 4, D0['mid'][1] + nz * 4) + D0['up'], 2); doors3['dock'][4] = dy; ny = round(height(616.6, -12) + .62, 2); doors3['north'][4] = ny
+slab3 = lambda x, z, nx, nz, w, d, y, run, r: porches.append(['dock', *(round(v, 2) for v in (x, z)), nx, nz, w, d, y, run, r, 0]); slab3(*D0['mid'], nx, nz, D0['w'], D0['d'], dy, .01, 7)
+W2 = D0['w'] / 2; side = 1 if (tx * W2 < 0) else -1; ex, ez = D0['mid'][0] + tx * W2 * side + nx * 2.1, D0['mid'][1] + tz * W2 * side + nz * 2.1; slab3(ex, ez, round(tx * side, 4), round(tz * side, 4), 1.8, .01, dy, 2.1, 7); slab3(*S['doors']['north'], 6.4, 2.6, ny, 1.3, 4)
+pads = [clean(box) for box in [Polygon([(d[0] + d[3] * a + d[2] * b, d[1] - d[2] * a + d[3] * b) for a, b in ((-w, -.3), (w, -.3), (w, out), (-w, out))]) for k, w, out in (('court', 4.4, 4.5), ('south', 4.6, 4.5), ('lane', 2.6, 11), ('north', 4.4, 9)) for d in [S['doors'][k]]]]
+areas.append(('drive', list(alley.exterior.coords))); paved.append(alley); [(areas.append(('plaza', list(p.exterior.coords))), paved.append(p)) for p in pads]; trees = [t for t in trees[:-1] if min(alley.distance(Point(t[0], t[1])), *(p.distance(Point(t[0], t[1])) for p in pads)) > 1.2] + trees[-1:]
+im3 = Image.new('L', (W, H)); d3 = ImageDraw.Draw(im3); [d3.polygon([(x - X0, z - Z0) for x, z in p.exterior.coords], fill=1) for p in (alley, *pads)]; im3 = np.array(im3); ground[(im3 == 1) & (ground != HOUSE)] = PATH; props['lamp'] = [q for q in props['lamp'] if not alley.contains(Point(q[0], q[1])) and all(not p.contains(Point(q[0], q[1])) for p in pads)]
+fronts['Engineering/Geosciences Building'] = {'doors': doors3, 'dock': [*D0['mid'], nx, nz, D0['w'], D0['d'], dy, round(dy - D0['up'], 2)], 'steps': [round(ex, 2), round(ez, 2), round(tx * side, 4), round(tz * side, 4)]}
+next(b for b in blds if b.get('n') == M.SCIENCE['front'][0])['d'] = tuple(doors3['south'])
 print('trees', len(trees))
 
 # ---------- WRITE ----------
