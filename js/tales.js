@@ -1,4 +1,4 @@
-// The words and places of the story: who is where, the five quests, the small finds and what the market sells. js/story.js makes it all happen.
+// The words and places of the story: who is where, the quests, the small finds and what the market sells. js/story.js makes it all happen.
 // Everyone here is made up. Positions are metres on the map (x east, z south), or metres from the middle of a room.
 import { PLACES } from './places.js';
 export const FOOD = { apple: { n: 'Apple', hearts: 1, cost: 3, t: 'Mends 1 heart.' }, biscuit: { n: 'Warm biscuit', hearts: 2, cost: 5, t: 'Mends 2 hearts.' }, cider: { n: 'Hot cider', hearts: 99, cost: 9, t: 'Mends every heart.' } };
@@ -10,7 +10,7 @@ export const PEOPLE = {
   // The Quad
   opal: { n: 'Warden Opal', s: 'The Quad', at: [-453.6, -463], yaw: -2.2, look: { skin: '#9c6440', hair: '#8c8a88', style: 'bun', top: '#3f7d56', legs: '#3d3a36', gear: 'vest' } },
   theo: { n: 'Theo', s: 'The Quad', at: [-503.5, -506.5], yaw: 2.6, look: { skin: '#f1cfb0', hair: '#7c2f22', style: 'curls', top: '#5a2a9c', gear: 'pack' }, says: ['The straw dummies never win. They never quit, either.', 'If you run out of arrows, walk up to the rack. It fills your quiver for free.'] },
-  finch: { n: 'Mr. Finch', room: 'wilson', at: [-3.4, 3], yaw: 0.6, look: { skin: '#e0ac82', hair: '#8c8a88', style: 'short', top: '#23262b', legs: '#23262b' }, says: ['Welcome to the auditorium. Take any seat. They are all quiet today.', 'When this place is empty you can hear pipes knocking under the floor. Warden Opal says it is the tunnels.'] },
+  finch: { n: 'Mr. Finch', room: 'wilson', at: [-3.4, 3], yaw: 0.6, look: { skin: '#e0ac82', hair: '#8c8a88', style: 'short', top: '#23262b', legs: '#23262b' }, says: ['Welcome to the auditorium. Take any seat. They are all quiet today.', 'A mace and a chain of office belong up on that stage. They went missing years ago, in five parts. If you ever come across a piece, bring it here.', 'When this place is empty you can hear pipes knocking under the floor. Warden Opal says it is the tunnels.'] },
   adeyemi: { n: 'Ms. Adeyemi', room: 'library', at: [-6, 3.4], yaw: Math.PI, look: { skin: '#4a2d1c', hair: '#1d1613', style: 'bun', top: '#c9713a', legs: '#2c3550' }, says: ['Reading room, first floor. Please keep your sword to a whisper.', 'The old maps show three valves under the Quad. Turn all three and the last gate opens.'] },
   // The Lake Area
   nell: { n: 'Nell the angler', s: 'The Lake Area', at: [-508.4, 96], yaw: -1.4, look: { skin: '#c68a5c', hair: '#3a2417', style: 'cap', cloth: '#d8b64a', top: '#2f6f8f', legs: '#6b5a43', gear: 'vest' } },
@@ -51,13 +51,17 @@ export const FINDS = [
   ['v1', 'The Village', 'Friendship knot', [-14, -178], null, 'On the grass south of the main walk, near Chappelear Hall.', 'Six colors of thread in a knot nobody can untie.'], ['v2', 'The Village', 'Paper crane', [21, -270], null, 'By the walk between Huffman and Garber Halls.', 'A crane folded from a parking ticket.'], ['v3', 'The Village', 'Laundry token', [6.4, -21], 'village', 'In the last room on the right, in any Village hall.', 'Good for one wash. Dryers not included.'], ['v4', 'The Village', 'Volleyball bracelet', [-52, -160], null, 'Beside the sand court.', 'A bracelet of white beads, full of sand.'], ['v5', 'The Village', 'Little gold key', [127, -181], null, 'Near the walk to White Hall.', 'A gold key no longer than a fingernail. It opens nothing here.'],
 ].map(([id, s, n, at, room, hint, t]) => ({ id, s, n, at, room, hint, t }));
 
-// The five quests. step 0 is always "talk to someone". js/story.js moves them on.
+// The quests: five, and one to finish. step 0 is always "talk to someone". js/story.js moves them on.
 export const QUESTS = {
   quad: { s: 'The Quad', v: '0.1.0', n: 'Under the Quad', by: 'opal', steps: ['Talk to Warden Opal at the round plaza on the Quad.', 'Light the three old lanterns', 'Climb down the hatch in the middle of the Quad.', 'Turn the three valves in the tunnels', 'Open the chest in the last chamber.', 'Tell Warden Opal what you found.'], end: 'You opened the tunnels under the Quad.' },
   lake: { s: 'The Lake Area', v: '0.2.0', n: 'The Goose’s Grudge', by: 'nell', steps: ['Talk to Nell the angler on the east bank of Newman Lake.', 'Catch three kinds of fish', 'Take your three fish to Nell.', 'Give the corn to Gerald, the goose with the white cap.', 'Bring the reel back to Nell.'], end: 'Nell has her reel, and the geese have forgiven everyone.' },
   stadium: { s: 'Bridgeforth Stadium', v: '0.3.0', n: 'The Turf Titan', by: 'dara', steps: ['Talk to Coach Dara outside Gate A of the stadium.', 'Find the field key in the locker room.', 'Go to the middle of the field.', 'Beat the Turf Titan.', 'Tell Coach Dara the field is safe.'], end: 'You beat the Turf Titan. The field is safe again.' },
   commons: { s: 'Warner Commons', v: '0.4.0', n: 'Market Day', by: 'rosa', steps: ['Talk to Rosa the baker at the market between Warren and Taylor Halls.', 'Finish three jobs for the market', 'Go back to Rosa.'], end: 'The market is open, and everyone is fed.' },
   village: { s: 'The Village', v: '0.5.0', n: 'Hide and Seek', by: 'juno', steps: ['Talk to Juno on the main walk through the Village.', 'Find the eight hiders', 'Go back to Juno.'], end: 'You found all eight hiders among the look-alike halls.' },
+  // The last one opens when the other five are finished. Each of those gives one part: see js/regalia.js.
+  mace: { s: 'All of campus', v: '0.5.6', n: 'The Mace and the Chain', by: 'finch', steps: ['Take the five parts to Mr. Finch in Wilson Hall.', 'Put the parts together at the table on the stage.', 'Carry the mace to Warden Opal on the Quad.'], end: 'The mace and the chain are whole, and you are Ranger of all campus.' },
 };
+// Who comes to the Quad for the ending, and where they stand round Warden Opal.
+export const GUESTS = { nell: [-456.9, -465.6], dara: [-458.6, -462.2], rosa: [-450.4, -466.3], juno: [-457.6, -458.8], finch: [-449.4, -462.2] };
 // The stall-holders stand behind their counters and face the middle of the market.
 for (const [x, z, who] of PLACES.stalls) { const [mx, mz] = PLACES.market, l = Math.hypot(mx - x, mz - z), ux = (mx - x) / l, uz = (mz - z) / l; Object.assign(PEOPLE[who], { at: [x - ux * 1.0, z - uz * 1.0], yaw: Math.atan2(ux, uz) }); }

@@ -30,7 +30,7 @@ export class Sword {
     if (this.swing < 0) return;
     this.swing += dt / LONG[this.cut]; const p = this.player;
     if (this.swing > FROM + 0.06 && this.swing < TO + 0.05) for (const t of this.targets) if (t.cut && !t.down && !this.done.has(t)) {
-      const dx = t.pos.x - p.pos.x, dz = t.pos.z - p.pos.z, d = Math.hypot(dx, dz); if (d < REACH + t.size && Math.abs(t.pos.y - p.pos.y - 1.1) < 1.6 && Math.abs(wrapAngle(Math.atan2(dx, dz) - p.strike.yaw)) < WIDE[this.cut]) { this.done.add(t); this.on.hit(t, t.cut(Math.atan2(dx, dz), this.cut === 2 ? 1.5 : 1)); }
+      const dx = t.pos.x - p.pos.x, dz = t.pos.z - p.pos.z, d = Math.hypot(dx, dz); if (d < REACH + t.size && Math.abs(t.pos.y - p.pos.y - 1.1) < 1.6 && Math.abs(wrapAngle(Math.atan2(dx, dz) - p.strike.yaw)) < WIDE[this.cut]) { this.done.add(t); this.on.hit(t, t.cut(Math.atan2(dx, dz), this.cut === 2 || this.heavy ? 1.5 : 1)); }
     }
     if (this.next && this.swing > 0.74) this.start((this.cut + 1) % 3); else if (this.swing >= 1) { this.stop(); this.rest = 0.45; }
   }

@@ -86,8 +86,11 @@
 <dialog id="talk" aria-labelledby="talkh"><button class="x" data-close aria-label="Close"></button><h2 id="talkh" tabindex="-1"></h2><p id="talktext" aria-live="polite"></p><div id="talkgo" class="col"></div></dialog>
 
 <dialog id="journal" aria-labelledby="journalh"><button class="x" data-close aria-label="Close the journal"></button><h2 id="journalh" tabindex="-1" autofocus>Journal</h2>
-  <div class="cols"><section><h3>Quests</h3><ul id="j-quests" class="plain"></ul></section>
+  <div class="cols"><section><h3>Quests</h3><ul id="j-quests" class="plain"></ul><h3 id="j-maceh">The mace and the chain</h3><div id="j-mace"></div></section>
   <section><h3>Your bag</h3><ul id="j-bag" class="plain"></ul><h3>Small finds</h3><p>Teal glints mark them. Listen for a chime when one is close.</p><div id="j-finds"></div><button data-close class="big">Close</button></section></div></dialog>
+
+<dialog id="ending" aria-labelledby="endingh"><button class="x" data-close aria-label="Close"></button><h2 id="endingh" tabindex="-1" autofocus>Ranger of All Campus</h2>
+  <div id="endpic"></div><p>The mace and the chain were lost in five parts. You found them under the Quad, beside the lake, in the turf, in a sack of flour and among eight look-alike halls. Now they are whole, and campus has a ranger again.</p><p id="endstats"></p><p>That is the end of the story for now. The mace and the chain are yours to keep. You can put them away, or take them out again, in the journal.</p><div class="col"><button data-close class="big">Keep exploring</button><button data-open="journal" data-close>Open the journal</button></div></dialog>
 
 <dialog id="restart" aria-labelledby="restarth"><button class="x" data-close aria-label="Close"></button><h2 id="restarth" tabindex="-1" autofocus>Start again?</h2><p>This clears your hearts, coins, quests and finds. It can’t be undone.</p><div class="col"><button data-close class="big">Keep my game</button><button id="reallyagain">Clear it and start again</button></div></dialog>
 

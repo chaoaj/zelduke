@@ -1,6 +1,6 @@
 # Building out campus
 
-Version 0.5.2 has the first five sections finished: the Quad, the Lake Area, Bridgeforth Stadium, Warner Commons and the Village. The other sections have their land, streets, grounds and detailed building outsides, but no rooms, people or quests of their own yet. One section at a time gets finished, and each one raises the middle number. Next is Hillside, 0.6.0.
+Version 0.5.6 has the first five sections finished: the Quad, the Lake Area, Bridgeforth Stadium, Warner Commons and the Village. The other sections have their land, streets, grounds and detailed building outsides, but no rooms, people or quests of their own yet. One section at a time gets finished, and each one raises the middle number. Next is Hillside, 0.6.0.
 
 Section names follow [JMU's campus map](https://map.jmu.edu) where it has them.
 
@@ -91,6 +91,7 @@ Every section has one main quest, five small finds and people to talk to. Words,
 - **0.0.8: Decks, tunnel and park.** Done. Seven parking decks you can walk through, the tunnel under South Main Street, new outsides for the Forbes Center, the Student Success Center and the last of Warner Commons, Kids Castle in Purcell Park, Kissing Rock, and no grass on the paths.
 - **0.0.9: Lake crossings and the Quad's details.** Done. The Newman Lake footbridge and road, the maple by Kissing Rock, the brick court with its seal, and porches you can walk end to end.
 - **0.0.10: The Lake Area's halls.** Done. Hartman Hall from photos, with its grounds, and true shapes and materials for Showker, Eagle, Shorts, Sonner, Lakeview, the Tree Houses and Greek Row.
+- **0.5.6: The mace and the chain.** Done. Five parts, one from each quest, and a sixth quest that ends the story. When a new section gets its quest, decide whether it comes before or after the ending.
 - **0.5.5: Monument Avenue, speed and the map on its own.** Done. Twenty-two houses from Street View, fewer shapes to draw, and `campus-map/` for other projects.
 - **0.5.4: West Campus and the courtyard.** Done. The smaller buildings on South Main Street and West Grace Street, the Student Success Center's courtyard, a bigger light sculpture, and the list of buildings below.
 - **0.5.3: Street View fixes and statues.** Done. Massanutten Hall and JMAC 4 from Street View, the light sculpture outside Duke Hall, the stadium bulldog, and Shmosby's move to Mason Street.

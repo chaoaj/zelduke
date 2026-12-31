@@ -2,7 +2,7 @@
 
 An open-world adventure across a life-size James Madison University campus, made with [Three.js](https://threejs.org/) r188. You play Bowers, the ranger from [Hunt the Wumpus 3D](https://github.com/chaoaj/hunt-the-wumpus-2d).
 
-**Version 0.5.2.** The first five sections are finished: the Quad, the Lake Area, Bridgeforth Stadium, Warner Commons and the Village. Each has rooms to enter, people to talk to, a quest and five small finds. Every named JMU building now has a detailed outside.
+**Version 0.5.6.** The first five sections are finished: the Quad, the Lake Area, Bridgeforth Stadium, Warner Commons and the Village. Each has rooms to enter, people to talk to, a quest and five small finds. Every named JMU building now has a detailed outside.
 
 - **Play it:** <https://chaoaj.github.io/zelduke/> (once GitHub Pages is on for this repo)
 - **What comes next:** [PLAN.md](PLAN.md) builds campus out one section at a time
@@ -96,6 +96,7 @@ The 3D view is still mostly visual. Finding your way through it without sight is
 | `js/shrubs.js` | Bushes and flower beds |
 | `js/far.js` | Decides what is near enough, and in view, to be worth drawing |
 | `js/story.js` | Quests, hearts, coins, talking, doors, fishing, the big fight, the journal and saving |
+| `js/regalia.js` | The mace and the chain: their five parts, and the drawing in the journal |
 | `js/tales.js` | The words and places: people, quests, finds, hiders and food. Start here to add a quest |
 | `js/places.js` | Spots that both the scenery and the story use |
 | `js/rooms.js`, `js/insides.js` | How a room works, and the plan of each one |
@@ -139,7 +140,7 @@ To test in the browser's console, try `zelduke.go('Rose Library')` or `zelduke.h
 
 1. Change `VERSION` in `js/version.js`.
 2. Add what changed to the top of `release-notes.html`, and to the list below.
-3. Commit, then tag it: `git tag v0.5.5 && git push --tags`.
+3. Commit, then tag it: `git tag v0.5.6 && git push --tags`.
 
 | Number | When it goes up |
 | --- | --- |
@@ -156,6 +157,7 @@ To test in the browser's console, try `zelduke.go('Rose Library')` or `zelduke.h
 
 ## Release history
 
+- **0.5.6** (December 31, 2026): The story has an ending. Each of the five quests now gives one part of an old mace or chain of office. Bring all five to Mr. Finch in Wilson Hall, put them together on the stage, and carry the mace to Warden Opal.
 - **0.5.5** (December 31, 2026): Twenty-two houses on Monument Avenue follow Street View, with porches you can climb. Phones have about a third less to draw, and the game starts faster. The map is also packed on its own in `campus-map/`, for other projects.
 - **0.5.4** (December 31, 2026): The Student Success Center's courtyard has its terrace, lawn, stone circle and beds, and you can climb to the tables. University Services, the Artworks Gallery, the Studio Center, JMAC 1, 2 and 5, Taaza 2.0 and the houses on South Main Street follow Street View. The sculpture at Duke Hall is a walk-through cluster of 17 lit cubes. `PLAN.md` lists every building that still needs work.
 - **0.5.3** (December 31, 2026): Massanutten Hall matches Street View on three sides, and JMAC 4 is rebuilt from a photo. A sculpture outside Duke Hall lights up at 5 in the evening. A big bronze bulldog stands outside the stadium, and Shmosby has moved to his own back yard on Mason Street.
