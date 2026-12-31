@@ -66,9 +66,12 @@ export async function loadWorld() {
     for (const [t, n] of C.posts) W.round.push(((p) => ({ x: p[0], z: p[1], r: 0.27, h: 4 }))(at(t, n))); for (const a of [-2.55, 2.55]) for (const b of [-2.55, 2.55]) { const p = at(a, b); W.round.push({ x: p[0], z: p[1], r: 1.0, h: 6 }); } for (let i = 0; i < 8; i++) { const a = (i + 0.5) * Math.PI / 4, p = at(l + Math.cos(a) * 4.95, Math.sin(a) * 4.95); W.round.push({ x: p[0], z: p[1], r: 0.85, h: 5 }); } }
   W.sand = W.fields.filter(f => f.k === 'sand').map(({ a: [x, z, ux, uz, L, B] }) => { const w = Math.min(8, B - 1.2), l = Math.min(16, L - 1.6), p = Math.max(w / 2 + 0.55, B / 2 + 0.3 < w / 2 + 1 ? B / 2 + 0.3 : w / 2 + 1); wall(x + uz * p, z - ux * p, x - uz * p, z + ux * p, 2.45); return { x, z, ux, uz, L, B, w, l, p }; });
   for (const t of W.trees) put(trunks, 8, t.x, t.z, t);
+  // The round court with the seal: low curved walls between the paths. W.arcs: the angles where each one starts and stops.
+  { const [x, z, r] = W.court; W.arcs = [[0.98, 2.04], [2.62, 3.56], [4.18, 5.14], [5.78, 6.62]]; for (const [a, b] of W.arcs) for (let i = 0; i < 6; i++) { const p = a + (b - a) * i / 6, q = a + (b - a) * (i + 1) / 6, R = r + 0.3; wall(x + Math.cos(p) * R, z + Math.sin(p) * R, x + Math.cos(q) * R, z + Math.sin(q) * R, 0.62); } }
+  { const { wall: [p, q], top } = W.lakeside; wall(...p, ...q, 3.4, top - 2.4); }      // the wall where the road's fill meets Newman Lake
   // Kissing Rock: a long outcrop, low at its north end and tallest at the south. js/marks.js draws it.
-  for (const m of W.marks) if (m.k === 'rock') for (const [a, r, h] of [[-3.0, 0.7, 0.5], [-1.9, 1.05, 1.0], [-0.6, 1.4, 1.5], [0.9, 1.6, 2.0], [2.3, 1.5, 2.2]]) W.round.push({ x: m.x + 0.5 * a, z: m.z + 0.866 * a, r, h });
-  for (const m of W.marks) if (!['marker', 'tunnel', 'castle', 'rock'].includes(m.k)) put(trunks, 8, m.x, m.z, { x: m.x, z: m.z, r: m.k === 'fountain' ? 4.2 : m.k === 'spirit' ? 1.7 : m.k === 'jimmy' ? 0.8 : m.k === 'dog' ? 1.05 : 1.2, ...(m.bed ? { x: m.bed[0], z: m.bed[1], r: m.bed[2] } : {}) });
+  for (const m of W.marks) if (m.k === 'rock') for (const [a, r, h] of [[-3.0, 0.7, 0.5], [-1.9, 1.05, 1.0], [-0.6, 1.4, 1.3], [0.9, 1.6, 1.7], [2.3, 1.5, 1.9]]) W.round.push({ x: m.x - 0.06 * a, z: m.z + 0.998 * a, r, h });
+  for (const m of W.marks) if (!['marker', 'tunnel', 'castle', 'rock', 'seal'].includes(m.k)) put(trunks, 8, m.x, m.z, { x: m.x, z: m.z, r: m.k === 'fountain' ? 4.2 : m.k === 'spirit' ? 1.7 : m.k === 'jimmy' ? 0.8 : m.k === 'dog' ? 1.05 : 1.2, ...(m.bed ? { x: m.bed[0], z: m.bed[1], r: m.bed[2] } : {}) });
 }
 
 // ---------- LOOKING THINGS UP ----------
@@ -79,6 +82,7 @@ function index(b) { for (let i = Math.floor((b.x0 - 1) / BOX); i <= Math.floor((
 // low: for a railing up on a deck, the height of the floor it stands on.
 function wall(ax, az, bx, bz, h, low) { const o = { ax, az, bx, bz, h, low }; for (let i = Math.floor((Math.min(ax, bx) - 1) / BOX); i <= Math.floor((Math.max(ax, bx) + 1) / BOX); i++) for (let j = Math.floor((Math.min(az, bz) - 1) / BOX); j <= Math.floor((Math.max(az, bz) + 1) / BOX); j++) { const k = key(i + 1000, j + 1000); fences.has(k) ? fences.get(k).push(o) : fences.set(k, [o]); } }
 export const buildingsNear = (x, z) => cells.get(key(Math.floor(x / BOX) + 1000, Math.floor(z / BOX) + 1000)) || none;
+export const trunkOf = t => (t.k === 3 ? 0.42 : t.k === 0 ? 0.36 : 0.26) * t.s;      // how thick a trunk is
 export function treesNear(x, z, visit) { const a = Math.floor(x / 8) + 1000, b = Math.floor(z / 8) + 1000; for (let i = a - 1; i <= a + 1; i++) for (let j = b - 1; j <= b + 1; j++) for (const t of trunks.get(key(i, j)) || none) visit(t); }
 export function kindAt(x, z) { const i = Math.floor(x - X0), j = Math.floor(z - Z0); return i < 0 || j < 0 || i >= X1 - X0 || j >= Z1 - Z0 ? 0 : ground[j * (X1 - X0) + i]; }
 
@@ -126,7 +130,7 @@ export function roofAt(b, x, z) {
 // ---------- BRIDGES AND TUNNELS ----------
 // t: how far along (metres). d: how far to the side. y: the walking surface there.
 const span = { t: 0, d: 0, y: 0 };
-export function onSpan(o, x, z) { const dx = x - o.a[0], dz = z - o.a[1]; span.t = dx * o.ux + dz * o.uz; span.d = dx * -o.uz + dz * o.ux; span.y = o.ya + (o.yb - o.ya) * clamp(span.t / o.l); return span; }
+export function onSpan(o, x, z) { const dx = x - o.a[0], dz = z - o.a[1]; span.t = dx * o.ux + dz * o.uz; span.d = dx * -o.uz + dz * o.ux; const u = clamp(span.t / o.l); span.y = o.ya + (o.yb - o.ya) * u + (o.up || 0) * 4 * u * (1 - u); return span; }
 export function tunnelAt(x, y, z) { for (const t of W.tunnels) { const s = onSpan(t, x, z); if (s.t > 0 && s.t < t.l && Math.abs(s.d) < t.w / 2 + 0.3 && y < s.y + 1.6) return t; } return null; }
 
 // The planted bank behind the front walls of a tunnel. js/tunnel.js draws it. d: metres to the side. q: metres behind the wall.
@@ -182,13 +186,18 @@ export function slide(x, y, z, r) {
       const d = Math.sqrt(bd); if (!inn && d >= r) continue;
       const nx = d > 1e-4 ? (push.x - bx) / d : 1, nz = d > 1e-4 ? (push.z - bz) / d : 0, s = inn ? -1 : 1; push.x = bx + nx * s * (r + 0.001); push.z = bz + nz * s * (r + 0.001); push.hit = b; moved = true;
     }
-    treesNear(push.x, push.z, t => { const m = r + (t.r || (t.k === 0 ? 0.36 : 0.26) * t.s), dx = push.x - t.x, dz = push.z - t.z, d = Math.hypot(dx, dz); if (d < m && y < heightAt(t.x, t.z) + (t.h || (t.r ? 1.3 : 6)) - (t.h ? 0.15 : 0)) { push.x = t.x + dx / (d || 1) * m; push.z = t.z + dz / (d || 1) * m; push.hit = t; moved = true; } });
+    treesNear(push.x, push.z, t => { const m = r + (t.r || trunkOf(t)), dx = push.x - t.x, dz = push.z - t.z, d = Math.hypot(dx, dz); if (d < m && y < heightAt(t.x, t.z) + (t.h || (t.r ? 1.3 : 6)) - (t.h ? 0.15 : 0)) { push.x = t.x + dx / (d || 1) * m; push.z = t.z + dz / (d || 1) * m; push.hit = t; moved = true; } });
     for (const o of W.round) { const m = r + o.r, dx = push.x - o.x, dz = push.z - o.z, d = Math.hypot(dx, dz); if (d < m && y < heightAt(o.x, o.z) + o.h) { push.x = o.x + dx / (d || 1) * m; push.z = o.z + dz / (d || 1) * m; push.hit = o; moved = true; } }
     for (const o of fences.get(key(Math.floor(push.x / BOX) + 1000, Math.floor(push.z / BOX) + 1000)) || none) { const ex = o.bx - o.ax, ez = o.bz - o.az, u = clamp(((push.x - o.ax) * ex + (push.z - o.az) * ez) / (ex * ex + ez * ez || 1)), qx = o.ax + ex * u, qz = o.az + ez * u, dx = push.x - qx, dz = push.z - qz, d = Math.hypot(dx, dz), m = r * 0.8; if (d < m && (o.low === undefined ? y < heightAt(qx, qz) + o.h - 0.12 : y > o.low - 0.6 && y < o.low + o.h - 0.12)) { push.x = qx + (d > 1e-4 ? dx / d : 1) * m; push.z = qz + (d > 1e-4 ? dz / d : 0) * m; push.hit = o; moved = true; } }
     if (!moved) break;
   }
   for (const b of W.bridges) { const s = onSpan(b, push.x, push.z), m = b.w / 2 - r; if (s.t > 1.5 && s.t < b.l - 1.5 && Math.abs(s.d) > m && Math.abs(s.d) < b.w / 2 + r && y > s.y - 0.9 && y < s.y + (b.walk ? 2.9 : 0.95) && y - heightAt(push.x, push.z) > 0.8 && !(b.k === 'castle' && joined(b, push.x, y, push.z, r))) { const k = Math.sign(s.d) * (Math.abs(s.d) < b.w / 2 ? m : b.w / 2 + r) - s.d; push.x += -b.uz * k; push.z += b.ux * k; } }
-  if (y < porchAt(push.x, push.z) - 0.75) for (const o of W.porches) { const t = (push.x - o.x) * o.nz - (push.z - o.z) * o.nx, s = (push.x - o.x) * o.nx + (push.z - o.z) * o.nz, k = Math.sign(t) * (o.w / 2 + r) - t; if (Math.abs(k) < 1.3 && Math.abs(t) < o.w / 2 && s > -0.5 && s < o.d + o.run && y < o.y - Math.max(0, s - o.d) / o.run * o.risers * 0.155 - 0.75) { push.x += o.nz * k; push.z -= o.nx * k; push.hit = o; } }      // the porch's sides
+  // Too low to step up onto a porch or its stairs: back out by the nearest side.
+  if (y < porchAt(push.x, push.z) - 0.75) for (const o of W.porches) {
+    const t = (push.x - o.x) * o.nz - (push.z - o.z) * o.nx, s = (push.x - o.x) * o.nx + (push.z - o.z) * o.nz, tall = o.risers * 0.155; if (Math.abs(t) >= o.w / 2 || s <= -0.5 || s >= o.d + o.run || y >= o.y - Math.max(0, s - o.d) / o.run * tall - 0.75 || o.n === 'walk1' || o.n === 'bank1') continue;      // walls already guard the sidewalks over the tunnel's mouths
+    const side = o.w / 2 + r - Math.abs(t), out = o.d + (tall ? o.run * clamp((o.y - y - 0.74) / tall) : 0) + r - s, k = Math.min(side, out); if (k > 1.5) continue;
+    if (k === side) { push.x += o.nz * Math.sign(t) * k; push.z -= o.nx * Math.sign(t) * k; } else { push.x += o.nx * k; push.z += o.nz * k; } push.hit = o; break;
+  }
   push.x = clamp(push.x, X0 + EDGE, X1 - EDGE); push.z = clamp(push.z, Z0 + EDGE, Z1 - EDGE); if (push.x !== x && (push.x === X0 + EDGE || push.x === X1 - EDGE) || push.z !== z && (push.z === Z0 + EDGE || push.z === Z1 - EDGE)) push.hit = 'edge';
   return push;
 }
@@ -199,7 +208,7 @@ export function hitAt(x, y, z) {
   if (y < porchAt(x, z)) return 'wall'; if (y < bankAt(x, z)) return 'ground';
   for (const b of buildingsNear(x, z)) if (b.k) { if (y < b.top && inBuilding(b, x, z) && deckSolid(b, x, y, z)) return 'wall'; } else if (y < b.top && !(b.u && y < b.b) && inBuilding(b, x, z) && y < roofAt(b, x, z)) return 'wall';
   for (const b of W.bridges) { const s = onSpan(b, x, z); if (s.t > 0 && s.t < b.l && Math.abs(s.d) < b.w / 2 && y < s.y && y > s.y - 0.9) return 'wall'; }
-  let hit = null; treesNear(x, z, t => { if (!hit && Math.hypot(x - t.x, z - t.z) < (t.r || (t.k === 0 ? 0.36 : 0.26) * t.s) && y < (t.r ? heightAt(t.x, t.z) + (t.h || 1.3) : t.h + 6 * t.s)) hit = t.r ? 'wall' : 'tree'; }); if (hit) return hit;
+  let hit = null; treesNear(x, z, t => { if (!hit && Math.hypot(x - t.x, z - t.z) < (t.r || trunkOf(t)) && y < (t.r ? heightAt(t.x, t.z) + (t.h || 1.3) : t.h + 6 * t.s)) hit = t.r ? 'wall' : 'tree'; }); if (hit) return hit;
   for (const o of W.round) if (!o.soft && Math.abs(x - o.x) < o.r && Math.abs(z - o.z) < o.r && Math.hypot(x - o.x, z - o.z) < o.r && y < heightAt(o.x, o.z) + o.h) return 'wall';
   return null;
 }

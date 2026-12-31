@@ -149,7 +149,7 @@ export function makeSpans() {
     for (let i = 0; i < p.count; i++) { const s = p.getZ(i) + (s0 + s1) / 2, d = p.getX(i) + (d0 + d1) / 2, h = p.getY(i) + (h0 + h1) / 2, y = o.ya + (o.yb - o.ya) * s / o.l; p.setXYZ(i, o.a[0] + o.ux * s - o.uz * d, y + h, o.a[1] + o.uz * s + o.ux * d); }
     g.computeVertexNormals(); g.scale(1, 1, 1); if (true) { const x = g.index.array; for (let i = 0; i < x.length; i += 3) { const t = x[i]; x[i] = x[i + 1]; x[i + 1] = t; } g.computeVertexNormals(); } parts.push(tint(g, c));
   };
-  for (const b of W.bridges) if (b.k !== 'carrier' && b.k !== 'castle') {      // those are in overpass.js and castle.js
+  for (const b of W.bridges) if (b.k !== 'carrier' && b.k !== 'castle' && b.k !== 'lake') {      // those are in overpass.js, castle.js and lake.js
     const w = b.w / 2, top = b.k === 'road' ? '#54565a' : b.k === 'rail' ? '#7b746b' : '#b9b2a4', deck = b.k === 'walk' ? 0.35 : 0.95;
     box(b, 0, b.l, -w, w, -deck, 0, '#a7a196'); box(b, 0, b.l, -w + 0.3, w - 0.3, -0.05, 0.02, top);
     if (b.k === 'road' && b.w > 13) for (const d of [-0.14, 0.14]) box(b, 0, b.l, d - 0.05, d + 0.05, 0, 0.03, '#d9a92e');

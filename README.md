@@ -2,7 +2,7 @@
 
 An open-world adventure across a life-size James Madison University campus, made with [Three.js](https://threejs.org/) r188. You play Bowers, the ranger from [Hunt the Wumpus 3D](https://github.com/chaoaj/hunt-the-wumpus-2d).
 
-**Version 0.0.8.** Every section of campus has its building exteriors and grounds at real scale, and Bowers now has his bow and a sword. Doors stay closed for now.
+**Version 0.0.10.** Every section of campus has its building exteriors and grounds at real scale, and Bowers now has his bow and a sword. Doors stay closed for now.
 
 - **Play it:** <https://chaoaj.github.io/zelduke/> (once GitHub Pages is on for this repo)
 - **What comes next:** [PLAN.md](PLAN.md) builds campus out one section at a time
@@ -78,6 +78,8 @@ The 3D view is still mostly visual. Finding your way through it without sight is
 | `js/decks.js` | Parking decks: floors, ramps, stalls, lights and outside walls |
 | `js/underpass.js` | The walking tunnel under South Main Street and the court in front of Forbes |
 | `js/castle.js` | Kids Castle and the picnic shelters in Purcell Park |
+| `js/lakehalls.js` | Up-close outsides of the Lake Area's halls: Hartman, Showker, Eagle, Shorts, Sonner, Lakeview, the Tree Houses and Greek Row |
+| `js/lake.js` | The footbridge, the culvert wall and the stone banks at the north end of Newman Lake |
 | `js/village.js`, `js/sand.js` | The Village's main walk, and the sand volleyball courts |
 | `js/shapes.js` | Arches, kerbs, stonework and other shapes those files share |
 | `js/shrubs.js` | Bushes and flower beds |
@@ -112,7 +114,7 @@ To test in the browser's console, try `zelduke.go('Rose Library')` or `zelduke.h
 
 1. Change `VERSION` in `js/version.js`.
 2. Add what changed to the top of `release-notes.html`, and to the list below.
-3. Commit, then tag it: `git tag v0.0.9 && git push --tags`.
+3. Commit, then tag it: `git tag v0.0.11 && git push --tags`.
 
 | Number | When it goes up |
 | --- | --- |
@@ -129,6 +131,8 @@ To test in the browser's console, try `zelduke.go('Rose Library')` or `zelduke.h
 
 ## Release history
 
+- **0.0.10** (December 31, 2026): Hartman Hall is rebuilt from photos, with its curved glass wings, brick arms, oval drum and grounds. Showker, Eagle, Shorts, Sonner, Lakeview, the Tree Houses and Greek Row have their real shapes and materials. Sunlight now falls on the correct side of every wall and roof on campus.
+- **0.0.9** (December 31, 2026): Both crossings at the stadium end of Newman Lake meet their banks. The big maple stands beside Kissing Rock. The round brick court between the Quad and the tunnel has a seal. Every porch on the Quad can be walked end to end, and the skywalk has a solid underside.
 - **0.0.8** (December 31, 2026): Every parking deck can be walked from the ground to the roof. The tunnel under South Main Street is open. The Forbes Center, the Student Success Center and the rest of Warner Commons follow photos. Purcell Park has Kids Castle. Kissing Rock has its real shape, and grass stays off the paths.
 - **0.0.7** (December 30, 2026): All 26 buildings on the Quad have their real shapes, materials, windows, porches, front steps and roof details, from photos. You can walk up every flight of front steps and along the long porches.
 - **0.0.6** (December 30, 2026): Carrier Drive crosses I-81 on one bridge with a raised sidewalk. The Union, D-Hall, Dukes Dining and the parking decks have their real materials. Holland Yates Hall has its bell tower, colonnade and pavilion. The Village's main walk has twin concrete lanes, kerbs, trees and lamps. Eight sand volleyball courts have nets. The stairs between the stadium and D-Hall are rebuilt.

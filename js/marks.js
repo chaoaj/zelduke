@@ -5,6 +5,7 @@ import { W, heightAt } from './world.js';
 import { mergeGeometries } from './merge.js';
 import { noise3 } from './util.js';
 import { makeStatues } from './statues.js';
+import { stoneWork, STONE } from './shapes.js';
 
 const paint = (g, c) => { const n = g.attributes.position.count, a = new Float32Array(n * 3), k = new THREE.Color(c); for (let i = 0; i < n; i++) k.toArray(a, i * 3); g.setAttribute('color', new THREE.BufferAttribute(a, 3)); g.deleteAttribute('uv'); if (!g.index) g.setIndex([...Array(n).keys()]); return g; };
 // A fountain: drops that rise and fall along simple arcs. size 1 is about two metres tall.
@@ -12,11 +13,30 @@ export function spray(x, y, z, size) {
   const n = Math.round(260 * Math.min(4, size)), a = new Float32Array(n * 3); for (let i = 0; i < n * 3; i++) a[i] = Math.random(); const d = new THREE.BufferGeometry(); d.setAttribute('position', new THREE.BufferAttribute(a, 3)); d.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 9);
   const p = new THREE.Points(d, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { uTime: W.time, col: { value: new THREE.Color('#dff1f6') }, big: { value: size } }, vertexShader: 'uniform float uTime, big; varying float vA, vN; void main(){ float t=fract(uTime*.8/sqrt(big)+position.x), a=position.y*6.283, s=.6+position.z*.9; vec3 p=vec3(cos(a)*s*t*1.9,1.5/big+3.6*t-5.2*t*t,sin(a)*s*t*1.9)*big; p.y+=max(0.,big-1.)*t*1.6; vA=1.-t; vec4 v=modelViewMatrix*vec4(p,1.); vN=-v.z; gl_Position=projectionMatrix*v; gl_PointSize=min(34.*sqrt(big)/max(1.,-v.z),9.); }', fragmentShader: 'uniform vec3 col; varying float vA, vN; void main(){ float fade=.42*smoothstep(1.5,9.,vN); float d=length(gl_PointCoord-.5)*2.; if(d>1.) discard; gl_FragColor=vec4(col,(1.-d)*vA*fade); }' })); p.position.set(x, y, z); return p;
 }
+// The round brick court at the tunnel end of the Quad: rings of brick, a red band and a pale border, four low curved stone walls, and a bronze medallion in the
+// middle. The medallion is an original design: a compass over a ridge line, not the university's own seal.
+function court() {
+  const [X, Z, R] = W.court, y = heightAt(X, Z), group = new THREE.Group(), g = []; group.position.set(X, y, Z);
+  const disc = (size, draw, r, h, sharp) => { const c = document.createElement('canvas'); c.width = c.height = size; const x = c.getContext('2d'); x.translate(size / 2, size / 2); x.scale(size / 2 / r, size / 2 / r); draw(x); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; const o = new THREE.Mesh(new THREE.CircleGeometry(r, 72).rotateX(-Math.PI / 2).translate(0, h, 0), toon({ map: t }, sharp ? { shine: 0.35, fLight: 'outgoingLight+=diffuseColor.rgb*.10;' } : {})); o.receiveShadow = true; group.add(o); };
+  disc(2048, x => {
+    let seed = 9; const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647, tones = ['#6d5750', '#7a5f56', '#645451', '#83675c', '#5c4f4e'], reds = ['#8f4a3c', '#9a5545', '#84443a']; x.fillStyle = '#4c423f'; x.beginPath(); x.arc(0, 0, R, 0, 7); x.fill();
+    for (let r = 1.75; r < 5.55; r += 0.125) { const n = Math.round(2 * Math.PI * r / 0.24), off = rnd(); for (let i = 0; i < n; i++) { const a = (i + off) / n * Math.PI * 2, b = (i + 1 + off) / n * Math.PI * 2 - 0.012 / r; x.fillStyle = (r > 4.85 ? reds : tones)[Math.floor(rnd() * (r > 4.85 ? 3 : 5))]; x.beginPath(); x.arc(0, 0, r + 0.113, a, b); x.arc(0, 0, r, b, a, true); x.fill(); } }
+    x.lineWidth = R - 5.56; x.strokeStyle = '#c3bcad'; x.beginPath(); x.arc(0, 0, (R + 5.56) / 2, 0, 7); x.stroke(); x.lineWidth = 0.02; x.strokeStyle = '#8f897c'; for (let i = 0; i < 24; i++) { const a = i / 24 * Math.PI * 2; x.beginPath(); x.moveTo(Math.cos(a) * 5.56, Math.sin(a) * 5.56); x.lineTo(Math.cos(a) * R, Math.sin(a) * R); x.stroke(); }
+    x.lineWidth = 0.16; x.strokeStyle = '#c3bcad'; x.beginPath(); x.arc(0, 0, 1.68, 0, 7); x.stroke(); }, R, 0.035);
+  disc(1024, x => {
+    const BRONZE = '#d3ad62', DARK = '#2a2333', ring = (r, w, c) => { x.lineWidth = w; x.strokeStyle = c; x.beginPath(); x.arc(0, 0, r, 0, 7); x.stroke(); }; x.fillStyle = DARK; x.beginPath(); x.arc(0, 0, 1.6, 0, 7); x.fill(); ring(1.55, 0.07, BRONZE); ring(1.12, 0.035, BRONZE);
+    x.save(); x.beginPath(); x.arc(0, 0, 1.08, 0, 7); x.clip(); x.fillStyle = '#5b4a72'; for (const [h, c] of [[0.30, '#4b3f63'], [0.52, '#6a5a3a']]) { x.fillStyle = c; x.beginPath(); x.moveTo(-1.2, 1.2); for (let i = 0; i <= 24; i++) x.lineTo(-1.2 + i * 0.1, h + 0.10 * Math.sin(i * 0.9 + h * 9) + 0.06 * Math.sin(i * 2.1)); x.lineTo(1.2, 1.2); x.fill(); } x.restore();
+    for (let i = 0; i < 16; i++) { const long = i % 4 === 0 ? 1.0 : i % 2 === 0 ? 0.72 : 0.46, w = i % 4 === 0 ? 0.15 : 0.10; x.save(); x.rotate(i * Math.PI / 8); for (const s of [-1, 1]) { x.fillStyle = s > 0 ? BRONZE : '#8a6a34'; x.beginPath(); x.moveTo(0, -long); x.lineTo(s * w, -w); x.lineTo(0, 0); x.fill(); } x.restore(); } x.fillStyle = DARK; x.beginPath(); x.arc(0, 0, 0.13, 0, 7); x.fill(); ring(0.13, 0.03, BRONZE);
+    const words = 'MEET ME ON THE QUAD  \u2022  FOLLOW THE BRICK HOME  \u2022  '; x.fillStyle = '#f0d9a0'; x.textAlign = 'center'; x.textBaseline = 'middle'; [...words].forEach((c, i) => { x.save(); x.rotate((i / words.length) * Math.PI * 2 - 1.05); x.translate(0, -1.335); x.scale(0.01, 0.01); x.font = '700 24px "Marcellus", serif'; x.fillText(c, 0, 0); x.restore(); }); }, 1.6, 0.05, true);
+  for (const [a, b] of W.arcs) for (const [r0, r1, y0, y1, c] of [[R + 0.06, R + 0.56, -0.7, 0.5, STONE], [R - 0.02, R + 0.64, 0.5, 0.63, '#e2dccd']]) { const s = new THREE.Shape(); s.absarc(0, 0, r1, -b, -a); s.absarc(0, 0, r0, -a, -b, true); g.push(paint(new THREE.ExtrudeGeometry(s, { depth: y1 - y0, bevelEnabled: false, curveSegments: 18 }).rotateX(-Math.PI / 2).translate(0, y0, 0), c)); }
+  const o = new THREE.Mesh(mergeGeometries(g), stoneWork()); o.castShadow = o.receiveShadow = true; group.add(o); return group;
+}
+
 // Kissing Rock, from photos: a long limestone outcrop, about 8 metres by 3. Its layers lean, so it rises out of the grass at one end and breaks off
 // steeply at the other. Deep cracks split it into blocks, and a smaller boulder sits in front. x runs along it, and z faces the open lawn.
 function kissingRock(m) {
   const NX = 150, NZ = 70, P = [], I = [], group = new THREE.Group(), bump = (a, b) => 1 / (1 + ((a - b) * 9) ** 2);
-  const tall = x => { const t = (x + 4.0) / 7.7; return t < 0 || t > 1 ? -1 : 2.35 * Math.min(1, 0.10 + 1.22 * t ** 0.85) * (1 - Math.max(0, (t - 0.93) / 0.07) ** 2) * (1 - 0.10 * Math.max(0, t - 0.75) * 4); };
+  const tall = x => { const t = (x + 4.0) / 7.7; return t < 0 || t > 1 ? -1 : 1.95 * Math.min(1, 0.10 + 1.22 * t ** 0.85) * (1 - Math.max(0, (t - 0.93) / 0.07) ** 2) * (1 - 0.10 * Math.max(0, t - 0.75) * 4); };
   for (let i = 0; i <= NX; i++) for (let j = 0; j <= NZ; j++) {
     let x = -4.3 + 8.4 * i / NX, z = -2.1 + 4.2 * j / NZ; const wide = 0.75 + 1.15 * Math.sin(Math.min(1, Math.max(0, (x + 4.2) / 6)) * 1.5) + 0.18 * noise3(x * 0.9, 2, 7), h = tall(x), e = Math.min(1, Math.abs(z + 0.1) / wide);
     let y = h < 0 ? -0.6 : h * (1 - e ** 3.2) ** 0.55 * (z > 0 ? 1 - 0.22 * e : 1); if (y > 0.02) {
@@ -27,7 +47,7 @@ function kissingRock(m) {
   const outcrop = new THREE.BufferGeometry(); outcrop.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); outcrop.setIndex(I); outcrop.computeVertexNormals();
   const lump = (x, z, r, sx, sy, sz, seed) => { const g = new THREE.IcosahedronGeometry(1, 9), p = g.attributes.position; g.deleteAttribute('uv'); g.deleteAttribute('normal'); for (let i = 0; i < p.count; i++) { const a = p.getX(i), b = p.getY(i), c = p.getZ(i), q = Math.max(Math.abs(a), Math.abs(b), Math.abs(c)), n = r * (1 + (1 / q - 1) * 0.45 + noise3(a * 1.6 + seed, b * 1.6, c * 1.6) * 0.22 + noise3(a * 4, b * 4 + seed, c * 4) * 0.07); p.setXYZ(i, x + a * n * sx, b * n * sy + r * 0.12, z + c * n * sz); } g.computeVertexNormals(); return g; };
   const mat = toon({ color: '#7f868d' }, { relief: 'world', vPars: 'varying vec3 vN2, vP2;', vPos: 'vN2=normal; vP2=position;', fPars: 'varying vec3 vN2, vP2;', fColor: 'vec2 r=rockTx(vW,normalize(vN2),.30,1.); float la=(vP2.y*.92-vP2.x*.36+vP2.z*.22+.10*vnoise(vP2.xz*.9))/.23, line=smoothstep(.16,.0,abs(fract(la)-.12))*(.35+.65*vnoise(vec2(floor(la),vP2.x*1.1))); vec3 c=diffuseColor.rgb*r.y*1.2; c=mix(c,vec3(.40,.35,.27)*r.y,.55*smoothstep(.52,.8,vnoise(vP2.xz*1.1+vP2.y*1.7))); c=mix(c,vec3(.62,.62,.58)*r.y,.45*smoothstep(.55,.75,vnoise(vP2.xz*3.1+7.))*smoothstep(.2,.8,vN2.y)); diffuseColor.rgb=c*(1.-.62*line)*mix(.62,1.,smoothstep(-.05,.35,vP2.y));' });
-  group.position.set(m.x, heightAt(m.x, m.z) - 0.04, m.z); group.rotation.y = Math.atan2(-0.866, 0.5); for (const g of [outcrop, lump(2.6, 2.35, 0.62, 1.25, 0.75, 0.85, 3), lump(3.5, 1.9, 0.5, 0.9, 0.9, 0.9, 8), lump(-3.6, 1.5, 0.3, 1.4, 0.5, 0.8, 12)]) { const o = new THREE.Mesh(g, mat); o.castShadow = o.receiveShadow = true; group.add(o); } return group;
+  group.position.set(m.x, heightAt(m.x, m.z) - 0.04, m.z); group.rotation.y = Math.atan2(-0.998, -0.06); for (const g of [outcrop, lump(3.55, 1.5, 0.62, 1.15, 0.8, 0.85, 3), lump(4.2, 0.7, 0.5, 0.9, 0.9, 0.9, 8), lump(-3.6, 1.5, 0.3, 1.4, 0.5, 0.8, 12)]) { const o = new THREE.Mesh(g, mat); o.castShadow = o.receiveShadow = true; group.add(o); } return group;
 }
 
 export function makeMarks() {
@@ -36,6 +56,7 @@ export function makeMarks() {
   for (const m of W.marks) {
     if (statues.includes(m) || m.k === 'yard' || m.k === 'tunnel' || m.k === 'castle') continue;      // these are built in yard.js, tunnel.js and castle.js
     if (m.k === 'rock') { group.add(kissingRock(m)); continue; }
+    if (m.k === 'seal') { group.add(court()); continue; }
     const y = heightAt(m.x, m.z);
     if (m.k === 'rock' || m.k === 'spirit') {
       const big = m.k === 'spirit' ? 1.75 : 1.25, g = new THREE.IcosahedronGeometry(1, 5), p = g.attributes.position; g.deleteAttribute('uv'); g.deleteAttribute('normal');

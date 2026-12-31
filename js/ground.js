@@ -16,7 +16,7 @@ function line(x, p, w, c, dash, cap = 'butt') { path(x, p); x.lineWidth = w; x.s
 // Everything that touches a square, found once and remembered.
 function gather() {
   const box = (p, m) => { let a = 1e9, b = -1e9, c = 1e9, d = -1e9; for (const [x, z] of p) { a = Math.min(a, x); b = Math.max(b, x); c = Math.min(c, z); d = Math.max(d, z); } return [a - m, b + m, c - m, d + m]; };
-  boxes = { areas: W.areas.map(o => [box(o.p, 1), o]), roads: W.roads.map(o => [box(o.p, o.w), o]), houses: W.buildings.map(o => [[o.x0 - 3, o.x1 + 3, o.z0 - 3, o.z1 + 3], o]), cross: W.crossings.map(o => [box(o, 3), o]), fields: W.fields.map(f => { const a = f.a, m = f.k === 'diamond' ? 130 : Math.hypot(a[4], a[5]) / 2 + 4; return [[a[0] - m, a[0] + m, a[1] - m, a[1] + m], f]; }) };
+  boxes = { areas: W.areas.map(o => [box(o.p, 1), o]), roads: W.roads.map(o => [box(o.p, o.w), o]), houses: W.buildings.filter(o => !o.u).map(o => [[o.x0 - 3, o.x1 + 3, o.z0 - 3, o.z1 + 3], o]), cross: W.crossings.map(o => [box(o, 3), o]), fields: W.fields.map(f => { const a = f.a, m = f.k === 'diamond' ? 130 : Math.hypot(a[4], a[5]) / 2 + 4; return [[a[0] - m, a[0] + m, a[1] - m, a[1] + m], f]; }) };
 }
 
 /** Paint the square from (x0, z0), size metres wide and deep metres long, onto a canvas. fine: draw small things like parking lines. */

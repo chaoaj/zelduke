@@ -69,9 +69,9 @@ GROUNDS = {'The Quad': [(-520, -525, 150)], 'The Lake Area': [(-560, 90, 140), (
 LANDMARKS = [
     ('Practice Yard', 38.43886, -78.87436, 'yard', 'Four targets for the bow and three straw dummies for the sword. Step up to the rack to fill your quiver.'),
     ('Duke Dog Alley', 38.43425, -78.86921, 'tunnel', 'The walking tunnel under Interstate 81. It began as a storm drain, so it can flood in heavy rain.'),
-    ('Kissing Rock', 38.438792, -78.873697, 'rock', 'A big outcrop of limestone, uncovered when the Quad was being leveled in the early 1920s and left where it lay.'),
+    ('Kissing Rock', 38.438787, -78.873734, 'rock', 'A big outcrop of limestone, uncovered when the Quad was being leveled in the early 1920s and left where it lay.'),
     ('Centennial Fountain', 38.43909, -78.87257, 'fountain', 'The fountain between Wilson Hall and Carrier Library.'),
-    ('Alma Mater Seal', 38.43957, -78.87537, 'marker', 'The seal at the South Main Street end of the Quad.'),
+    ('Alma Mater Seal', 38.439562, -78.875351, 'seal', 'The round brick court between the Quad and the tunnel to Forbes, with the seal in the middle. The medallion here is this game\'s own design.'),
     ('Little Jimmy', 38.4372, -78.87462, 'jimmy', 'A life-size James Madison in bronze, 5 feet 4 inches tall. Students dress him up for holidays.'),
     ('Big Jimmy', 38.434097, -78.863724, 'bigjimmy', 'A bronze James Madison about 10 feet tall, among the flagpoles in front of King Hall. He arrived for the university\'s 100th birthday in 2008.'),
     ('Shmosby', 38.43434, -78.87267, 'dog', 'Shmosby, a 14-pound Jack Russell and Chihuahua mix, guards the stadium gates in bronze. The statue is life size.'),

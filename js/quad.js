@@ -29,7 +29,7 @@ const LOOKS = {
 };
 
 // Collects flat pieces into one shape. o: where the piece starts. r: the way to its right. n: the way it faces.
-class Sheet {
+export class Sheet {
   constructor() { this.p = []; this.n = []; this.c = []; this.i = []; }
   face(o, r, n) { this.o = o; this.r = r; this.f = n; return this; }
   at(x, y, z) { const { o, r, f } = this; return [o[0] + r[0] * x + f[0] * z, y, o[1] + r[1] * x + f[1] * z]; }

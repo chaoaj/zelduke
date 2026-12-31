@@ -95,9 +95,6 @@ INSET = {'Convocation Center': (9, 9, 11, BRICK, GREY, HIP)}
 
 # Whole buildings the map data doesn't have yet. Roof corners as drawn: (name, section, corners, floors, bottom, top, wall, roof, shape)
 EXTRA = [
-    ('Hartman Hall', 'The Lake Area', [(-453.2, 92.6), (-437.8, 96.3), (-422.3, 93.8), (-408.5, 82.4), (-399.8, 67.9), (-389.3, 72.2), (-394.6, 87), (-394.3, 100.9), (-385.3, 114.8), (-374.5, 121), (-375.1, 138), (-386.9, 130.9), (-399.2, 130.2), (-411.5, 135.5), (-423.3, 150.9), (-437.8, 142.6), (-434.7, 130.2), (-438.4, 114.8), (-444.6, 104), (-454.1, 100.9)], 4, 0, 16, 'cobrick', LIGHT, LEVEL),
-    (None, 'Hartman Hall', ring(-415.6, 108.6, 21.6, 16, 28, -0.1), 1, 0, 20.5, GLASS, LIGHT, LEVEL),
-    (None, 'Hartman Hall', ring(-415.6, 106.5, 5.6, 4.2, 18), 1, 20.5, 22, GLASS, LIGHT, LEVEL),
     # The new east side of Carrier Library
     (None, 'Carrier Library', [(-302, -534), (-286, -552), (-252, -524), (-258, -497), (-268, -490), (-292, -524)], 3, 0, 14, GLASS, FLAT, LEVEL),
     (None, 'Carrier Library', [(-286, -552), (-275, -562), (-242, -535), (-252, -524)], 3, 0, 13, STONE, TILE, HIP),
@@ -228,7 +225,8 @@ BENCHES = [(-9.4, -203.4, 1.3), (19.5, -199.4, 0.2), (4.6, -186.6, 3.1), (-47.6,
 def blob(x, z, a, b, turn=0): return ring(x, z, a, b, 12, turn)
 BEDS = [blob(13.2, -226.5, 3.2, 1.9, -0.5), blob(14.0, -236.5, 3.6, 2.0, -0.4), blob(-52, -236.6, 2.6, 1.6, 0.2), blob(-13.4, -178.4, 3.0, 1.5, -1.1), blob(-7.6, -158.4, 3.6, 2.1, 0.6), blob(-61.2, -152.8, 3.0, 1.8, 0.7)]
 SHRUBS = [(k, round(x + a * r, 1), round(z + b * r, 1), s) for (x, z), k, r in [((13.2, -226.5), 'low', 1), ((14, -236.5), 'juniper', 1), ((-52, -236.6), 'round', .8), ((-13.4, -178.4), 'low', .8), ((-7.6, -158.4), 'plum', 1.1), ((-61.2, -152.8), 'low', .9)] for a, b, s in [(-1.6, .4, .9), (-.4, -.5, 1.1), (.7, .5, .95), (1.7, -.4, 1.0)]]
-TREES = [(-370.6, -705.4, 2, .5), (-364.6, -698.5, 2, .5), (-357.6, -693.8, 0, .5), (-352.2, -685.1, 0, .5), (-346.2, -679.7, 2, .5), (-340.1, -673.9, 0, .5)]      # small trees on Holland Yates Hall's lawn. (x, z, kind, size)
+TREES = [(-370.6, -705.4, 2, .5), (-364.6, -698.5, 2, .5), (-357.6, -693.8, 0, .5), (-352.2, -685.1, 0, .5), (-346.2, -679.7, 2, .5), (-340.1, -673.9, 0, .5),      # small trees on Holland Yates Hall's lawn. (x, z, kind, size)
+    (-478.6, 131, 0, .5), (-474.5, 126.6, 2, .45), (-479.8, 147.5, 0, .5), (-474, 156.8, 2, .5), (-466, 161.4, 0, .5), (-424.3, 82.6, 0, .55), (-389.5, 163.5, 0, .6), (-380.6, 156.5, 0, .55), (-402, 172.5, 0, .6), (-411, 170, 2, .55)]      # and round Hartman Hall's lawn, plaza and garden
 LAMPS = [(-367.6, -701.6), (-354.4, -690.0), (-343.0, -679.4), (-333.6, -668.4)]
 # Sand volleyball courts that the map data leaves out, measured on an aerial photo: the middle, which way it runs, length, width.
 SAND = [(-455.6, 70.3, -0.433, 0.901, 18.4, 9.4), (543.6, 390.9, 0.2395, 0.971, 19.1, 9.2)]
@@ -273,6 +271,19 @@ QUADS = {
 }
 for _n in QUADS: BASE.pop(_n, None); CUT.pop(_n, None)
 ADD.pop('Burruss Hall'); ADD['Miller Hall'] = [(ADD['Miller Hall'][0][0], 13, 15.5, AGGREGATE, SLATE, LEVEL)]
+# ---------- THE MAPLE BY KISSING ROCK ----------
+# Placed from two Street View spots whose lines of sight cross at the trunk. It stands about 7 metres east of the rock's tall end, and is about 19 metres tall. js/plants.js draws it.
+MAPLE = (-449.3, -498.9)
+
+# The round brick court where the walk from the Main Street tunnel meets the Quad's paths: the middle, and how far out the paving goes.
+COURT = (-597.4, -589.6, 6.2)
+
+# ---------- THE TWO CROSSINGS AT THE NORTH END OF NEWMAN LAKE ----------
+# From an aerial photo. foot: a gently arched footbridge, (x, z, height) at each end, how much higher the middle is, and how wide. Its banks are level with it.
+# road: not a bridge but a road on fill, (x, z, height) along it. wall: where the fill stops at the water. stones: how far the stone-lined banks reach, north to south.
+LAKE = {'foot': dict(id=336019928, a=(-541.2, -108.2, 15.2), b=(-517.4, -110.1, 15.1), up=.55, w=2.6), 'road': dict(id=981255403, path=[(-513.6, -180.0, None), (-509.8, -173.6, 17.1), (-503.2, -167.0, 16.3), (-497.2, -160.8, 15.5), (-497.4, -154.0, 15.3), (-499.5, -146.4, None)]),
+        'wall': ((-510.2, -163.2), (-499.6, -158.6)), 'top': 15.2, 'stones': (-160, -72)}
+
 # ---------- PURCELL PARK ----------
 # Houses on the south side of Monument Avenue that the map data leaves out, read off an aerial photo, and the restrooms by the park's parking lot.
 def plain(x, z, w, d, h, turn): return box(x, z - .75 * h, w, d, turn)      # drawn() slides corners south by 0.75 of the height, so undo that
@@ -335,3 +346,32 @@ DECKS = {
     'Ballard Parking Deck': dict(y=59.3, h=3.1, n=7, style='grey', ins=[(923.3, 338.3, 7, 1), (932.6, 418.0, 7, 1), (905.0, 509.5, 6, 0)]),
 }
 for _n in DECKS: ADD.pop(_n, None)
+
+# ---------- THE LAKE AREA'S HALLS ----------
+# From aerial photos, Google Street View (2019 and 2026) and JMU's own photos. js/lakehalls.js draws windows, fins, bands, porches and grounds on these blocks.
+# Hartman Hall: four brick arms round an oval drum, with a lower curved wing of glass between each pair. Corners are roof edges in the photo, in pixels: x = -480 + (px - 151) * .1762, z = 30 + py * .1762,
+# moved a little east and south, because the photo was taken from that side. y: the floor at the front door. lake: the ground on the lake side, a storey lower.
+HARTMAN = {
+    'y': 21.0, 'lake': 18.9, 'top': 16.2, 'wing': 12.2, 'base': 4.3, 'lean': (2.4, 1.3), 'drum': ((512, 529), 22, 14.6, -.14, 20.0), 'eye': (5.6, 3.7, 21.8),
+    'arms': {'N': [(610, 287), (672, 312)], 'E': [(755, 590), (737, 648)], 'S': [(437, 738), (382, 712)], 'W': [(290, 480), (318, 420)]},
+    'curves': {'NE': [(672, 312), (640, 372), (618, 435), (615, 482), (632, 540), (690, 566), (755, 590)], 'SE': [(737, 648), (680, 622), (620, 610), (560, 622), (510, 650), (470, 690), (437, 738)],
+               'SW': [(382, 712), (395, 650), (390, 600), (375, 555), (340, 510), (290, 480)], 'NW': [(318, 420), (375, 440), (430, 447), (490, 432), (545, 395), (585, 345), (610, 287)]},
+    'wings': {'SE': [(710, 664), (660, 645), (600, 640), (540, 655), (500, 690), (453, 731)], 'SW': [(376, 696), (374, 645), (366, 590), (343, 540), (302, 500)], 'NW': [(343, 404), (385, 418), (430, 425), (480, 420), (530, 400), (572, 360), (597, 308)]},
+    'link': [([(-394, 73.4), (-371.6, 83), (-375.8, 91), (-395.8, 80.6)], 10.4), ([(-386.5, 86.2), (-373.2, 90.7), (-377, 98.8), (-388.2, 94.4)], 7.4)],      # the glass way through to Showker Hall
+    'lawn': (-460.6, 141, 14.4, 12.6), 'garden': (-396.5, 158.8, 11.5, 5.2, -.62), 'plaza': (-424.3, 82.6, 6.8),
+    'west': [(-484.4, 122), (-485.3, 140), (-486.2, 156), (-487, 171), (-476.5, 184.6), (-470.3, 179.3), (-463.3, 172), (-440.4, 168), (-430.5, 160.5), (-438, 150), (-440, 136), (-448, 120), (-455, 112)]}
+# Showker Hall: a tall cross, a three-storey block to the north-east, and low floors between. a runs along the axis (towards Bluestone Drive), b across it. (corners, metres up, style)
+SHOWKER = {'mid': (-366, 104), 'axis': (.904, .427), 'y': 22.3, 'door': (14, -14.4),
+    'blocks': [([(-25.7, .3), (-13.6, .3), (-13.6, -19.5), (-2.4, -19.5), (-2.4, -6.9), (18.8, -6.9), (18.8, 5.1), (7.3, 5.1), (7.3, 24.1), (-4.3, 24.1), (-4.3, 12.5), (-25.7, 12.5)], 26.4, 'tower'),
+               ([(-13.6, -51.5), (-7.8, -62.1), (1.1, -61.6), (7.2, -50.3), (19.3, -50.3), (19.3, -27.7), (4, -27.7), (4, -45.5), (-13.6, -45.5)], 15.2, 'block'),
+               ([(-13.6, -45.5), (4, -45.5), (4, -27.7), (14, -27.7), (14, -6.9), (-2.4, -6.9), (-2.4, -19.5), (-13.6, -19.5)], 9.6, 'low'), ([(-19.2, -46.4), (-13.6, -46.4), (-13.6, -37), (-19.2, -37)], 11, 'plain')]}
+# Eagle and Shorts: the same plan turned the same way, eight floors and five. door: a point near the inside corner with the way in.
+TOWERS = {'Eagle Hall': {'floors': 8, 'lh': 3.12, 'door': (-388, 57)}, 'Shorts Hall': {'floors': 5, 'lh': 3.12, 'door': (-449, 26)}}
+# Sonner Admissions Hall: one tall white gable that faces the drive, between two low wings with metal roofs. (corners)
+SONNER = {'y': 18.75, 'eave': 4.7, 'pitch': .56, 'hall': [(-521.1, 214.3), (-489.2, 222.0), (-486.0, 209.4), (-517.8, 201.6)], 'wings': [[(-511.6, 203.2), (-508.5, 191.5), (-492.5, 195.7), (-495.5, 207.2)], [(-521.4, 235.4), (-516.2, 215.6), (-499.3, 219.2), (-504.7, 239.8)]]}
+# Lakeview Hall: brick below and ribbed cream metal above, a taller block to the west, a plain square tower, and a curved brick front with a porch.
+LAKEVIEW = {'y': 16.5, 'tall': [(-673.6, 243.8), (-659.6, 241.4), (-656.8, 250), (-644.6, 248.4), (-642.6, 264.8), (-656.4, 266.6), (-655.4, 277.4), (-667.6, 279.4)], 'tower': [(-646.8, 268.4), (-638.6, 267.4), (-637.2, 278), (-645.4, 279)],
+    'front': [(-637.2, 272.4), (-623.7, 273.5), (-624.2, 291.4), (-630.6, 290.8), (-637.6, 287.9), (-646.3, 283), (-645.2, 279.2), (-637.2, 278)], 'porch': [(-631.2, 291.2), (-637.6, 288.2), (-646.9, 283), (-645.2, 279.2), (-637.2, 278), (-630.2, 281)], 'posts': [(-633.2, 289.6), (-638.4, 287.2), (-643, 284.6)], 'door': (-634, 279.4)}
+# The Tree Houses and Greek Row: little clusters of steep-roofed units between tall brick walls. They are worked out from each outline.
+ROW_HOUSES = ['Cedar House', 'Dogwood House', 'Magnolia House', 'Oak House', 'Alpha Sigma Tau', 'Sigma Kappa', 'Tri-Delta', 'Delta Gamma', 'Kappa Alpha Theta', 'Alpha Sigma Alpha', 'Zeta Tau Alpha', 'Tri-Sigma', 'Alpha Phi', 'Phi Mu', 'Phi Sigma Sigma', 'Alpha Delta Pi']
+for _n in ('Showker Hall',): CUT.pop(_n, None)
