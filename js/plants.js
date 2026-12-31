@@ -5,27 +5,20 @@ import { W, heightAt } from './world.js';
 import { GLOW, GRASS, L, landCode } from './land.js';
 import { mergeGeometries } from './merge.js';
 import { clamp, rng } from './util.js';
+import { onMove, sees } from './far.js';
 
 const V3 = THREE.Vector3;
 const geo = (p, n, idx, more = {}) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(n, 3)); for (const [k, [a, s]] of Object.entries(more)) g.setAttribute(k, new THREE.Float32BufferAttribute(a, s)); g.setIndex(idx); return g; };
 
 // ---------- ONLY DRAW WHAT CAN BE SEEN ----------
-const view = new THREE.Matrix4(), frustum = new THREE.Frustum(), ball = new THREE.Sphere(), jobs = [];
-const last = { x: 1e9, z: 0, a: 0, p: 0 };
-// Trees are sorted again only after the camera has moved or turned a little. A slightly wider view hides the wait.
-export function sortTrees(camera, force) {
-  const e = camera.matrixWorld.elements, yaw = Math.atan2(e[8], e[10]), pitch = e[9]; if (!force && Math.hypot(e[12] - last.x, e[14] - last.z) < 2.5 && Math.abs(Math.atan2(Math.sin(yaw - last.a), Math.cos(yaw - last.a))) < 0.07 && Math.abs(pitch - last.p) < 0.07) return;
-  Object.assign(last, { x: e[12], z: e[14], a: yaw, p: pitch }); const f = camera.fov, asp = camera.aspect; camera.fov = Math.min(110, f * 1.16 + 5); camera.updateProjectionMatrix(); view.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse); frustum.setFromProjectionMatrix(view); camera.fov = f; camera.aspect = asp; camera.updateProjectionMatrix();
-  for (const j of jobs) j(e[12], e[14]);
-}
 // tiers: how far each level of detail reaches. parts: [{ geos: one shape per tier (or null), mat, tint, shadow }]
-function crowd(parts, spots, tiers) {
+export function crowd(parts, spots, tiers) {
   const group = new THREE.Group(), n = spots.length, col = new THREE.Color();
   for (const p of parts) { if (p.tint) { p.colors = new Float32Array(n * 3); spots.forEach((s, i) => p.tint(col, s).toArray(p.colors, i * 3)); } p.meshes = p.geos.map((g, k) => { if (!g) return null; const m = new THREE.InstancedMesh(g, p.mat, n); if (p.tint) m.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(n * 3), 3); m.castShadow = k === 0; m.receiveShadow = k < 2; m.frustumCulled = false; m.count = 0; group.add(m); return m; }); }
-  jobs.push((x, z) => {
+  onMove((x, z) => {
     const count = tiers.map(() => 0);
     for (let i = 0; i < n; i++) {
-      const s = spots[i], d = Math.hypot(s.x - x, s.z - z); let k = 0; if (d > tiers[0]) { ball.center.set(s.x, s.y, s.z); ball.radius = s.r; if (!frustum.intersectsSphere(ball)) continue; k = 1; while (k < tiers.length && d > tiers[k]) k++; if (k === tiers.length) continue; }
+      const s = spots[i], d = Math.hypot(s.x - x, s.z - z); let k = 0; if (d > tiers[0]) { if (!sees(s.x, s.y, s.z, s.r)) continue; k = 1; while (k < tiers.length && d > tiers[k]) k++; if (k === tiers.length) continue; }
       const c = count[k]++; for (const p of parts) { const m = p.meshes[k]; if (!m) continue; m.instanceMatrix.array.set(s.matrix, c * 16); if (p.colors) { const C = m.instanceColor.array; C[c * 3] = p.colors[i * 3]; C[c * 3 + 1] = p.colors[i * 3 + 1]; C[c * 3 + 2] = p.colors[i * 3 + 2]; } }
     }
     for (const p of parts) p.meshes.forEach((m, k) => { if (!m) return; m.count = count[k]; m.visible = count[k] > 0; if (!count[k]) return; for (const a of [m.instanceMatrix, m.instanceColor]) if (a) { a.clearUpdateRanges(); a.addUpdateRange(0, count[k] * a.itemSize); a.needsUpdate = true; } });

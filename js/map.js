@@ -41,7 +41,7 @@ export class Atlas {
   pick(p) { this.picked = p; const d = Math.hypot(p.x - this.player.pos.x, p.z - this.player.pos.z); $('placeh').textContent = p.n; $('placetext').textContent = `${p.s}. ${p.t ? p.t + ' ' : ''}${feet(d)} ${compass(p.x - this.player.pos.x, p.z - this.player.pos.z)} of you.`; $('guide').textContent = this.goal === p ? 'Stop pointing the way' : 'Point the way'; this.on.pick(p); }
   // A clear spot to stand in front of a place, and which way to face.
   arrive(p) {
-    if (p.m?.k === 'dog') return [p.x + 1.7, p.z + 3.6, Math.PI];      // stand to one side, or Bowers would hide him
+    if (['dog', 'bulldog', 'cubes'].includes(p.m?.k)) { const t = p.m.turn, [a, b] = { dog: [1.7, 3.6], bulldog: [3, 8.5], cubes: [2, 12] }[p.m.k]; return [p.x + Math.sin(t) * b + Math.cos(t) * a, p.z + Math.cos(t) * b - Math.sin(t) * a, t + Math.PI]; }      // stand to one side, or Bowers would hide him
     let sx = p.x, sz = p.z; if (p.b?.d) { const out = p.n.includes('UREC)') ? 21 : 11; sx += p.b.d[2] * out; sz += p.b.d[3] * out; } else if (p.m) { sz += p.m.k === 'tunnel' ? -9 : 6; }
     const ok = (x, z) => x > X0 + 30 && x < X1 - 30 && z > Z0 + 30 && z < Z1 - 30 && !lakeAt(x, z) && kindAt(x, z) !== 7 && !buildingsNear(x, z).some(b => inBuilding(b, x, z)) && Math.hypot(heightAt(x + 1, z) - heightAt(x - 1, z), heightAt(x, z + 1) - heightAt(x, z - 1)) < 1.1;
     for (let k = 0; k < 160; k++) { const a = k * 2.4, r = k * 0.45, x = sx + Math.cos(a) * r, z = sz + Math.sin(a) * r; if (ok(x, z) && (k < 1 || Math.hypot(x - p.x, z - p.z) > 3.5)) return [x, z, Math.atan2(p.x - x, p.z - z)]; } return [sx, sz, 0];

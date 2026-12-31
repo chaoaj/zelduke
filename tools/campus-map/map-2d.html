@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Campus Map in p5.js</title>
+  <script src="https://cdn.jsdelivr.net/npm/p5@1.11.10/lib/p5.min.js"></script>
+  <style>
+    body { margin: 0; font: 17px/1.5 system-ui, sans-serif; background: #f4f0e6; color: #1d1a24; } header { padding: 10px 16px; } h1 { font-size: 1.2rem; margin: 0 0 6px; }
+    select, button { font: inherit; min-height: 44px; padding: 0 12px; border: 1px solid #5b5268; border-radius: 8px; background: #fff; color: #1d1a24; } :focus-visible { outline: 3px solid #450084; outline-offset: 2px; }
+    canvas { display: block; touch-action: none; } p { margin: 6px 0 0; } a { color: #450084; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Campus Map in p5.js</h1>
+    <label for="place">Go to a building </label><select id="place"><option value="">Choose a building</option></select>
+    <button id="in" type="button">Zoom in</button> <button id="out" type="button">Zoom out</button>
+    <p id="told" role="status">Loading…</p>
+  </header>
+  <main id="map"></main>
+  <footer style="padding: 6px 16px">Map data © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>, ODbL. Not an official JMU map.</footer>
+  <script>
+    // Draws campus.geojson from above with p5.js. metres() turns longitude and latitude into metres, so the same numbers work for a game.
+    const LAT = 38.43425, LON = -78.8685, KX = 87312.09, KY = 111004.68, metres = ([lon, lat]) => [(lon - LON) * KX, (LAT - lat) * KY], $ = id => document.getElementById(id);
+    const FILL = { stone: '#9fa5a6', brick: '#8d5a4c', other: '#b7ab97' }; let shapes = [], view = { x: -400, z: -450, k: 0.8 }, picked = null, data;
+    function preload() { data = loadJSON('campus.geojson'); }
+    function setup() {
+      createCanvas(windowWidth, tall()).parent('map'); describe('A map of campus from above: buildings, streets, paths and lakes. The list above it names every building.'); noLoop();
+      shapes = data.features.map(f => { const g = f.geometry, p = f.properties, line = g.type === 'LineString', pts = g.type === 'Point' ? [g.coordinates] : line ? g.coordinates : g.coordinates[0]; return { ...p, line, pts: pts.map(metres) }; });
+      shapes.filter(s => s.kind === 'building' && s.name).sort((a, b) => a.name.localeCompare(b.name)).forEach(s => $('place').append(new Option(s.name, s.name)));
+      $('place').onchange = e => { picked = shapes.find(s => s.name === e.target.value && s.kind === 'building'); if (!picked) return; [view.x, view.z] = picked.pts[0]; view.k = 3; $('told').textContent = `${picked.name}, ${picked.section}. About ${Math.round(picked.height)} metres tall.`; redraw(); };
+      $('in').onclick = () => zoom(1.5); $('out').onclick = () => zoom(1 / 1.5); $('told').textContent = 'Ready. Drag to move the map.';
+    }
+    const tall = () => Math.max(320, windowHeight - 190), zoom = q => { view.k = constrain(view.k * q, 0.2, 14); redraw(); };
+    function windowResized() { resizeCanvas(windowWidth, tall()); }
+    function mouseDragged(e) { if (e.target.tagName !== 'CANVAS') return; view.x -= (mouseX - pmouseX) / view.k; view.z -= (mouseY - pmouseY) / view.k; redraw(); return false; }
+    function mouseWheel(e) { if (e.target.tagName !== 'CANVAS') return; zoom(e.delta < 0 ? 1.12 : 1 / 1.12); return false; }
+    function draw() {
+      background('#cfdcb4'); translate(width / 2, height / 2); scale(view.k); translate(-view.x, -view.z);
+      const trace = (s, close) => { beginShape(); for (const q of s.pts) vertex(...q); endShape(close ? CLOSE : undefined); }, of = k => shapes.filter(s => s.kind === k);
+      noStroke(); fill('#7fb0c9'); of('lake').forEach(s => trace(s, true)); noFill(); strokeCap(ROUND);
+      for (const s of of('path')) { stroke('#f2ead8'); strokeWeight(s.width); trace(s); } for (const s of of('road')) { stroke('#8b8d92'); strokeWeight(s.width); trace(s); } noStroke();
+      for (const s of of('building')) { fill(s === picked ? '#450084' : FILL[s.wall] || FILL.other); trace(s, true); }
+      textAlign(CENTER, CENTER); textSize(13 / view.k); if (view.k > 1.6) for (const s of of('building')) if (s.name) { const x = s.pts.reduce((a, q) => a + q[0], 0) / s.pts.length, z = s.pts.reduce((a, q) => a + q[1], 0) / s.pts.length; fill('#fffdf6'); rectMode(CENTER); rect(x, z, textWidth(s.name) + 8 / view.k, 18 / view.k, 3 / view.k); fill('#1d1a24'); text(s.name, x, z); }
+    }
+  </script>
+</body>
+</html>

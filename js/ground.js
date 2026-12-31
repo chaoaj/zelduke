@@ -25,7 +25,8 @@ export function paint(cv, x0, z0, size, deep, fine) {
   const x = cv.getContext('2d'), k = cv.width / size, hit = ([[a, b, c, d]]) => a < x0 + size && b > x0 && c < z0 + deep && d > z0, get = n => boxes[n].filter(hit).map(b => b[1]);
   x.setTransform(1, 0, 0, 1, 0, 0); x.clearRect(0, 0, cv.width, cv.height); x.setTransform(k, 0, 0, cv.height / deep, -x0 * k, -z0 * cv.height / deep);
   const roads = get('roads'), of = (...n) => roads.filter(r => n.includes(r.k)), areas = get('areas');
-  for (const a of areas) { path(x, a.p, true); x.fillStyle = FILL[a.k]; x.fill(); if (a.k === 'track') lanes(x, a.p); }
+  const over = areas.filter(a => ['apron', 'gravel', 'drive', 'pavers', 'green'].includes(a.k));      // laid on top of lanes and parking, so these are painted last
+  for (const a of areas) { if (over.includes(a)) continue; path(x, a.p, true); x.fillStyle = FILL[a.k]; x.fill(); if (a.k === 'track') lanes(x, a.p); }
   for (const f of boxes.fields.filter(hit).map(b => b[1])) field(x, f);
   for (const r of of('stream')) { line(x, r.p, r.w + 1.6, 'rgba(96,84,58,.7)', null, 'round'); line(x, r.p, r.w, C.wet, null, 'round'); }
   for (const r of of('rail')) { line(x, r.p, 4.4, C.bed, null, 'round'); if (fine) { line(x, r.p, 2.5, '#4d3f33', [0.24, 0.34]); for (const d of [-0.72, 0.72]) line(x, side(r.p, d), 0.13, '#c9c4bd'); } else line(x, r.p, 1.6, '#574c42'); }
@@ -51,9 +52,12 @@ export function paint(cv, x0, z0, size, deep, fine) {
     for (const r of of('freeway')) { line(x, side(r.p, 1.2), 0.14, C.line, [3, 9]); line(x, side(r.p, -r.w / 2 + 1.4), 0.14, C.yellow); line(x, side(r.p, r.w / 2 - 2.6), 0.14, C.line); }
     for (const c of get('cross')) { const l = Math.hypot(c[1][0] - c[0][0], c[1][1] - c[0][1]) || 1, u = [(c[1][0] - c[0][0]) / l, (c[1][1] - c[0][1]) / l]; for (let t = 0.7; t < l - 0.5; t += 1.15) { const m = [c[0][0] + u[0] * t, c[0][1] + u[1] * t]; line(x, [[m[0] - u[1] * 1.4, m[1] + u[0] * 1.4], [m[0] + u[1] * 1.4, m[1] - u[0] * 1.4]], 0.6, C.line); } }
   }
-  x.setLineDash([]); for (const b of get('houses')) { path(x, b.p, true); for (const [w, a] of fine ? [[2.6, 0.10], [1.4, 0.14], [0.6, 0.2]] : [[1.6, 0.2]]) { x.lineWidth = w; x.strokeStyle = `rgba(38,34,26,${a})`; x.stroke(); } x.fillStyle = '#6b675f'; x.fill(); }
+  x.setLineDash([]); for (const a of over) { path(x, a.p, true); if (a.k === 'green') { x.globalCompositeOperation = 'destination-out'; x.fillStyle = '#000'; x.fill(); x.globalCompositeOperation = 'source-over'; continue; } x.fillStyle = { gravel: '#a89f8d', drive: '#6a6b6d', pavers: '#84878a' }[a.k] || C.walk; x.fill(); if (a.k === 'pavers') slabs(x); if (fine && a.k === 'apron') { x.lineWidth = 0.12; x.strokeStyle = C.curb; x.stroke(); } }
+  for (const b of get('houses')) { path(x, b.p, true); for (const [w, a] of fine ? [[2.6, 0.10], [1.4, 0.14], [0.6, 0.2]] : [[1.6, 0.2]]) { x.lineWidth = w; x.strokeStyle = `rgba(38,34,26,${a})`; x.stroke(); } x.fillStyle = '#6b675f'; x.fill(); }
 }
 
+// The courtyard's paving: dark squares in a net of pale bands, lined up with the building.
+function slabs(x) { const { mid, run } = W.fronts['the courtyard'], at = (a, b) => [mid[0] + run[0] * a - run[1] * b, mid[1] + run[1] * a + run[0] * b]; x.save(); x.clip(); for (let i = -10; i <= 11; i++) line(x, [at(i * 3.3, -24), at(i * 3.3, 16)], 0.42, C.walk); for (let i = -7; i <= 4; i++) line(x, [at(-34, i * 3.3 + 0.3), at(37, i * 3.3 + 0.3)], 0.42, C.walk); x.restore(); }
 function lanes(x, p) { for (let i = 1; i < 7; i++) line(x, side([p[p.length - 2], ...p, p[1]], -i * 1.1).slice(1, -1), 0.07, C.line); }
 // The lines on a sports field. at(s, t): s metres along the field and t metres across it, from the middle.
 function field(x, { k, a, blue }) {

@@ -6,6 +6,7 @@ Heights, wall materials and roofs are first guesses. Fix them here, then run bui
 
 # Older names in OpenStreetMap -> what JMU's map calls the building now.
 RENAME = {
+    'Tequila Taco Bar': 'Taaza 2.0',
     'Spotswood Hall': 'Alger Hall', 'Johnson Hall': 'Johnston Hall', 'Hillcrest House': 'Hillcrest Hall', 'Madison Hall': 'Holland Yates Hall',
     'EnGeo': 'Engineering/Geosciences Building', 'PhysChem': 'Physics/Chemistry Building', 'Bioscience': 'Bioscience Building',
     'UREC': 'University Recreation Center (UREC)', 'East Campus Dining': 'East Campus Dining Hall (E-Hall)', 'JMU Convocation Center': 'Convocation Center',
@@ -35,10 +36,10 @@ SECTIONS = {
     'Grace Street': ('Arts, health and student services on the north side of campus.', {
         'Duke Hall': (3, BRICK, FLAT), 'Forbes Center for the Performing Arts': (3, TAN, TILE), 'Holland Yates Hall': (4, BRICK, TILE), 'Student Success Center': (5, BRICK, FLAT), 'Health and Behavioral Studies': (4, BRICK, FLAT),
         'Hotel Madison': (7, BRICK, FLAT), 'Mason Street Parking Deck': (5, DECK, FLAT), 'Anthony Seeger Hall': (2, BRICK, FLAT), 'University Services Building': (2, BRICK, FLAT), 'University Services Building Annex': (1, BRICK, FLAT),
-        'Apartments on Grace': (5, BRICK, FLAT), 'Warsaw Avenue Parking Deck': (6, DECK, FLAT), 'Chesapeake Avenue Deck': (6, DECK, FLAT), 'Studio Center': (2, BRICK, FLAT), 'Artworks Gallery': (2, BRICK, FLAT)}),
+        'Apartments on Grace': (5, BRICK, FLAT), 'Warsaw Avenue Parking Deck': (6, DECK, FLAT), 'Chesapeake Avenue Deck': (6, DECK, FLAT), 'Studio Center': (2, BRICK, FLAT), 'Artworks Gallery': (2, BRICK, FLAT), 'Grace Street Modular': (1, TAN, FLAT)}),
     'West Campus': ('Memorial Hall, Veterans Memorial Park and the buildings west of South Main Street.', {
         'Memorial Hall': (3, BRICK, FLAT), 'Memorial Hall Arts Complex': (1, BRICK, FLAT), 'Massanutten Hall': (3, BRICK, FLAT), 'Foundation Hall': (4, BRICK, TILE), 'Services Annex': (1, TAN, FLAT),
-        'JMAC 1': (1, BRICK, FLAT), 'JMAC 2': (2, BRICK, SLATE), 'JMAC 4': (2, BRICK, SLATE), 'JMAC 5': (2, BRICK, SLATE), 'Campus Catholic Ministries': (2, BRICK, SLATE)}),
+        'JMAC 1': (1, BRICK, FLAT), 'JMAC 2': (1, BRICK, SLATE), 'JMAC 4': (1, BRICK, SLATE), 'JMAC 5': (1, BRICK, SLATE), '1077 South Main': (1, BRICK, SLATE), 'Campus Catholic Ministries': (2, BRICK, SLATE)}),
     'Hillside': ('Three halls on the slope above the train tracks.', {
         'Bell Hall': (4, TAN, BROWN), 'Hillside Hall': (4, TAN, BROWN), 'McGraw-Long Hall': (4, TAN, BROWN)}),
     'Bridgeforth Stadium': ('The football bowl, Godwin Hall and the bookstore.', {
@@ -74,14 +75,15 @@ LANDMARKS = [
     ('Alma Mater Seal', 38.439562, -78.875351, 'seal', 'The round brick court between the Quad and the tunnel to Forbes, with the seal in the middle. The medallion here is this game\'s own design.'),
     ('Little Jimmy', 38.4372, -78.87462, 'jimmy', 'A life-size James Madison in bronze, 5 feet 4 inches tall. Students dress him up for holidays.'),
     ('Big Jimmy', 38.434097, -78.863724, 'bigjimmy', 'A bronze James Madison about 10 feet tall, among the flagpoles in front of King Hall. He arrived for the university\'s 100th birthday in 2008.'),
-    ('Shmosby', 38.43434, -78.87267, 'dog', 'Shmosby, a 14-pound Jack Russell and Chihuahua mix, guards the stadium gates in bronze. The statue is life size.'),
+    ('Shmosby', 38.4437323, -78.8679557, 'dog', 'Shmosby, a 14-pound Jack Russell and Chihuahua mix, in bronze at life size. He keeps watch over his own back yard, behind the house with the star on Mason Street.', 1.135),
+    ('Stadium Bulldog', 38.43434, -78.87267, 'bulldog', 'A bronze bulldog more than 10 feet long, standing guard outside the stadium. The sculpture is this game\'s own design.', 0.35),
     ('Warren Hall Duke Dog', 38.43783, -78.87074, 'marker', 'Another Duke Dog, outside the Union.'),
     ('Spirit Rock', 38.43293, -78.86112, 'spirit', 'Student groups paint this rock again and again.'),
     ('JMU Letters', 38.43757, -78.87032, 'marker', 'The big letters above the train tracks stand here.'),
     ('Astronomy Park', 38.43301, -78.86228, 'marker', 'Open lawn for looking at the night sky.'),
     ('Kids Castle', 38.428736, -78.881011, 'castle', 'The timber playground in Purcell Park. Go through the gate, up the steps, and round the walkways to the tower.'),
     ('Newman Lake', 38.43353, -78.87470, 'marker', 'The lake at the foot of Greek Row.'),
-    ('Duke Sculpture Garden', 38.44047, -78.87434, 'marker', 'Sculptures outside Duke Hall.'),
+    ('Duke Sculpture Garden', 38.440502, -78.8741556, 'cubes', 'Seventeen open bronze cubes, turned and stacked, on the lawn side of Duke Hall. Walk right through them. The lights come on at 5 in the evening and go off at sunrise. The sculpture is this game\'s own design.', 0.67),
     ('Sibert Creek Rain Garden', 38.43809, -78.86724, 'marker', 'A garden that soaks up storm water below Hillside.'),
     ('Arboretum trails', 38.42927, -78.86214, 'marker', 'Paths through the oak and hickory woods start here.'),
     ('University Park', 38.42341, -78.86716, 'marker', 'Fields, courts and trails.'),

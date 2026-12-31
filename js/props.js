@@ -19,6 +19,11 @@ import { makeCastle } from './castle.js';
 import { makeGrounds } from './grounds.js';
 import { makeLakeHalls } from './lakehalls.js';
 import { makeFacades } from './facades.js';
+import { makeCubes } from './cubes.js';
+import { makeWestside } from './westside.js';
+import { keepNear } from './far.js';
+import { makeAvenue } from './avenue.js';
+import { makeCourtyard } from './courtyard.js';
 import { makeLakeside } from './lake.js';
 import { makeQuad } from './quad.js';
 
@@ -56,10 +61,10 @@ export function makeGlow() {
 export function makeProps() {
   const group = new THREE.Group(), P = W.props, o = new THREE.Object3D(), solid = toon({ vertexColors: true }, { fLight: 'if(diffuseColor.r>.96&&diffuseColor.b>.45&&diffuseColor.b<.86) outgoingLight=mix(outgoingLight,vec3(2.4,1.75,.95),smoothstep(.2,.8,uNight));' });      // cream-coloured parts are lamps, and glow at night
   const add = (geo, mat = solid, shade = true) => { const m = new THREE.Mesh(geo, mat); m.castShadow = shade; m.receiveShadow = true; group.add(m); return m; };
-  // The same shape many times. Cut into groups by place, so the ones behind you are skipped.
+  // The same shape many times. Only the ones near you are drawn: bigger things reach farther.
   for (const [k, make] of Object.entries(SHAPES)) {
-    const g = mergeGeometries(make()), cells = new Map(); for (const q of P[k]) { const c = `${Math.floor(q[0] / 420)},${Math.floor(q[1] / 420)}`; cells.has(c) ? cells.get(c).push(q) : cells.set(c, [q]); }
-    for (const list of cells.values()) { const m = new THREE.InstancedMesh(g, solid, list.length); list.forEach(([x, z, yaw = 0], i) => { o.position.set(x, Math.max(heightAt(x, z), porchAt(x, z)) - 0.03, z); o.rotation.set(0, yaw, 0); o.updateMatrix(); m.setMatrixAt(i, o.matrix); }); m.castShadow = m.receiveShadow = true; m.computeBoundingSphere(); group.add(m); }
+    const g = mergeGeometries(make()), list = P[k]; if (!list.length) continue; const m = new THREE.InstancedMesh(g, solid, list.length); list.forEach(([x, z, yaw = 0], i) => { o.position.set(x, Math.max(heightAt(x, z), porchAt(x, z)) - 0.03, z); o.rotation.set(0, yaw, 0); o.updateMatrix(); m.setMatrixAt(i, o.matrix); });
+    m.castShadow = m.receiveShadow = true; g.computeBoundingSphere(); m.name = k; group.add(keepNear(m, Math.min(900, Math.max(110, g.boundingSphere.radius * 130))));
   }
   // Fences and nets are see-through: a picture of wires, repeated.
   const mesh = (step, w, col) => { const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d'); x.strokeStyle = col; x.lineWidth = w; x.beginPath(); if (step) { x.moveTo(0, 0); x.lineTo(64, 64); x.moveTo(64, 0); x.lineTo(0, 64); } else x.rect(0, 0, 64, 64); x.stroke(); const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return toon({ map: t, transparent: true, side: THREE.DoubleSide, depthWrite: false }); };
@@ -84,7 +89,7 @@ export function makeProps() {
     const [ax, az] = line[i - 1], [bx, bz] = line[i], n = Math.max(1, Math.round(Math.hypot(bx - ax, bz - az) / 1.8)), at = k => [ax + (bx - ax) * k / n, az + (bz - az) * k / n]; if (Math.max(Math.abs(ax), Math.abs(bx)) > X1 - 6 || Math.max(az, bz) > Z1 - 6) continue;
     for (let k = i === 1 ? 0 : 1; k <= n; k++) post(...at(k), 0.92, 0.025, BLACK); for (let k = 0; k < n; k++) for (const h of [0.92, 0.5]) rail(...at(k), ...at(k + 1), h, h > 0.6 ? 0.03 : 0.018, BLACK);
   }
-  parts.push(...stadiumParts({ paint, box, cyl, bar })); group.add(stadiumSigns(), ...[makeUrec, makeOverpass, makeCommons, makeHolland, makeVillage, makeSand, makeQuad, makeDecks, makeUnderpass, makeCastle, makeLakeside, makeLakeHalls, makeFacades, makeGrounds].map(make => make({ paint, box, cyl, bar })));
+  parts.push(...stadiumParts({ paint, box, cyl, bar })); group.add(stadiumSigns(), ...[makeUrec, makeOverpass, makeCommons, makeHolland, makeVillage, makeSand, makeQuad, makeDecks, makeUnderpass, makeCastle, makeLakeside, makeLakeHalls, makeFacades, makeWestside, makeAvenue, makeCourtyard, makeCubes, makeGrounds].map(make => { const g = make({ paint, box, cyl, bar }); g.name = make.name; return g; }));
   // Sort the leftovers into big squares too.
   const squares = new Map(); for (const g of parts) { const p = g.attributes.position, k = `${Math.floor(p.getX(0) / 420)},${Math.floor(p.getZ(0) / 420)}`; squares.has(k) ? squares.get(k).push(g) : squares.set(k, [g]); } for (const list of squares.values()) { const g = mergeGeometries(list); g.computeBoundingSphere(); add(g); }
   // Purple and gold flags that ripple.

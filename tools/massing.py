@@ -306,6 +306,10 @@ CASTLE = {'at': (-1097, 588), 'y': 5.1, 'size': (24, 21), 'gate': (6, 21.5), 'to
 #   y: the ground floor's height above the sea, less SEA    top: height of the main roof    pitch: how steep a hip roof is    poly: corners in the hall's own directions    world: corners on the map
 #   posts: columns to walk round, (a, b, radius, height)    rails: low walls, (a, b, a, b, from, height)    own: js/halls.js draws the front    sa: where the steps are, when not at a
 def wing(poly=None, top=None, wall=BRICK, roof=FLAT, shape=LEVEL, **more): return {'at': (0, 0, 0, 0), 'poly': poly, 'top': top, 'wall': wall, 'roof': roof, 'shape': shape, 'cap': None, **more}
+# The courtyard of the Student Success Center, traced from an aerial photo. mid is the middle of the stone circle. a runs north-east along the building, and b comes away from it. y: the lawn's height above the sea, less SEA
+COURTYARD = {'mid': (-217.3, -597.5), 'axis': (.769, -.639), 'y': 32.5, 'cut': [(-250.2, -607.1), (-250.2, -609.3), (-222.1, -634.4), (-209.6, -622.2), (-235.5, -603.4), (-244.5, -612.4)],
+             'trees': [(-22, -4.5), (-22, 1.2), (-22, 6.5), (-22, 11.7)], 'deck': 3.72}
+def court(a, b): (x, z), (u, v) = COURTYARD['mid'], COURTYARD['axis']; return (x + u * a - v * b, z + v * a + u * b)      # a point in the courtyard
 FORBES, HOUSE = 'Forbes Center for the Performing Arts', 'the house with the star'
 MORE = {
     'Hillcrest Hall': dict(face='W', floors=2, lh=3.3, base=.9, void=[(-12, 12, -4.2, 1), (-12, -7.1, -5, 1)], add=[part(-1.2, 5.0, -10.5, -4.0, 8.6, cap=3)], fronts=[dict(k='deep', a=1.85, b=-4.2, w=17.9, d=4.2, sw=4.2)],
@@ -314,11 +318,11 @@ MORE = {
         fronts=[dict(k='canopy', a=-12, b=0, w=9, d=3, sw=9)], posts=[(a, 2.6, .25, 4) for a in (-19, -5)]),
     'Grafton-Stovall Theatre': dict(face='NW', floors=2, lh=4.6, base=.15, wall=BRICK, roof=SLATE, level=1, add=[wing([(-7, -17), (13, -17), (13, -5), (-7, -5)], 13.6, roof=SLATE, plain=1)], fronts=[dict(k='pavilion', a=-10.5, b=0, w=12.6, d=4.4, sw=12.6)], posts=[(a, 4.0, .4, 4) for a in (-16.4, -12.5, -8.5, -4.6)]),
     'Mr. Chips': dict(face='N', floors=1, lh=4.2, base=.15, wall=BRICK, roof=BROWN, pitch=.3, fronts=[dict(k='shop', a=0, b=0, w=5, d=1.6, sw=5)]),
-    'Student Success Center': dict(face='NW', floors=2, lh=4.1, y=33.58, wall='pale', roof=FLAT, level=1, top=16, parts=[
+    'Student Success Center': dict(face='NW', floors=2, lh=4.1, y=33.58, wall='pale', roof=FLAT, level=1, top=16, cut=COURTYARD['cut'], parts=[
         wing([(-70, -27), (-1.7, -27), (-1.7, 2), (-70, 2)], 8.2, STONE, LIGHT), wing([(-70, -60), (-36, -60), (-36, -27), (-70, -27)], 9.4, 'panel', LIGHT), wing([(10.2, -100), (70, -100), (70, 2), (17.1, 2), (17.1, -5.9), (10.2, -12.1)], 8.6, STONE, LIGHT)], add=[
         wing([(-9, -38.5), (17.6, -38.5), (17.6, -7.6), (-1.7, -7.6), (-1.7, -25), (-9, -25)], 12.4, 'blueglass', LIGHT), wing([(15, -84), (41, -84), (41, -72.6), (64.6, -72.6), (64.6, -46.2), (60.8, -46.2), (60.8, -7.1), (17.6, -7.1)], 13.2, BRICK, LIGHT, foot=8.6),
         wing([(20, -70), (56, -70), (56, -12), (20, -12)], 18.6, 'blueglass', LIGHT, foot=13), wing([(24, -64), (50, -64), (50, -22), (24, -22)], 22.4, 'blueglass', LIGHT, foot=18.4), wing([(15, -36), (24.5, -36), (24.5, -24), (15, -24)], 25, BRICK, LIGHT, GABLE, foot=13, at=(15, 24.5, -36, -24), turn=1),
-        wing([(41.6, -83.6), (50, -83.6), (50, -74), (41.6, -74)], 26, 'panel', LIGHT, plain=1), wing([(-32, -22), (-14, -22), (-14, -9), (-32, -9)], 11.6, 'panel', LIGHT, foot=8.2, plain=1)],
+        wing(None, 26, 'white', LIGHT, plain=1, world=[court(10.5, -31), court(18.5, -31), court(18.5, -23.4), court(10.5, -23.4)]), wing(None, 14.8, 'white', LIGHT, plain=1, world=[court(-17.4, -34), court(20, -34), court(20, -30.2), court(-17.4, -30.2)]), wing(None, 12.2, 'white', LIGHT, plain=1, world=[court(2.6, -31), court(10.6, -31), court(10.6, -26), court(2.6, -26)]), wing(None, 7.9, 'white', LIGHT, plain=1, world=[court(-3.4, -31), court(2.7, -31), court(2.7, -27), court(-3.4, -27)]), wing([(-32, -22), (-14, -22), (-14, -9), (-32, -9)], 11.6, 'panel', LIGHT, foot=8.2, plain=1)],
         fronts=[dict(k='atrium', a=7.4, b=-7.6, w=9, d=3.4, sw=9), dict(k='portico', a=30.6, b=-5.6, w=8.4, d=5.4, sw=8.4), dict(k='sidedoor', a=-34, b=0, w=2.6, d=1.4, sw=2.0)], posts=[(-50.7, -3.7, .5, 9)] + [(30.6 + e, -.6, .3, 5) for e in (-3.8, -1.6, 1.6, 3.8)]),
     FORBES: dict(face='SE', floors=2, lh=5.4, y=19.5, wall='metal', roof=FLAT, level=1, top=10.8, void=[[(1.5, -12), (5.9, -12), (11.3, -66), (6.9, -66)]], parts=[
         wing(None, 13.2, 'metal', TILE, HIP, pitch=.36, cap=9, world=[(-662, -713.8), (-640, -696.2), (-670.2, -659.8), (-692.4, -678.5)]), wing(None, 12.4, STONE, TILE, HIP, pitch=.36, cap=9, world=[(-634.5, -689.6), (-620.8, -679.2), (-638.9, -657.2), (-652.5, -668.6)]),
@@ -384,6 +388,21 @@ for _n in ('Showker Hall',): CUT.pop(_n, None)
 # The low terrace that joins Warren and Taylor Halls, where the market stands. (corners, height)
 TERRACE = ([(-179, -412.6), (-171, -420.6), (-163.4, -415.4), (-163.6, -399), (-170.6, -396), (-177, -399.6)], 27.15)
 # Massanutten Hall, from photos and an aerial view. a runs from its corner on South Main Street along the parking row, b comes out towards the cars. Each block: (a0, a1, b0, b1, height, style)
-MASSANUTTEN = {'mid': (-769.9, -497.1), 'axis': (-.764, -.645), 'y': 18.7, 'door': (27.7, 1.1), 'side': (0, -13.6),
+# JMAC 4: one long low storey with its short end on Harrison Street. mid is the middle of the long front, and a runs along it towards the street.
+JMAC4 = {'mid': (-834.6, -596.8), 'axis': (.899, .437), 'half': 27.25, 'deep': 9.25, 'door': 5.9, 'walk': (1.15, 3.1)}
+# JMAC 2 is its neighbour, built the same way and turned the other way round.
+JMAC2 = {'mid': (-836.0, -623.15), 'axis': (-.909, -.418), 'half': 13.75, 'deep': 12.0, 'door': 2.0, 'walk': (1.15, 3.1)}
+# Low brick and wood-framed buildings on South Main Street and West Grace Street. mid is on the front wall, a runs along it to the right as you face it from the street, and b comes out of it.
+JMAC5 = {'mid': (-796.0, -466.0), 'axis': (.65, -.76), 'half': 8.7, 'deep': 19.7}
+TAAZA = {'mid': (-735.0, -549.9), 'axis': (.79, -.61), 'drums': [(-9.4, -2.2, 2.3, 5.4, 'brick'), (9.6, -3.4, 2.9, 5.9, 'dark')]}
+# Houses: which way each one faces, and where it stands. 'like' says how js/westside.js draws it. The private ones have no name in the game.
+HOMES = {'1077 South Main': dict(at=(-846, -426), axis=(.69, -.72), like='cape', main=(3.6, 99), deep=8.8, eave=2.9, pitch=1.0), 'the tan brick house': dict(at=(-823, -451), axis=(.65, -.76), like='cape', main=(0, 11.4), deep=8.9, eave=2.9, pitch=1.0, private=1),
+         'the house with green shutters': dict(at=(-867, -406), axis=(.61, -.79), like='colonial', main=(0, 99), deep=9.4, eave=5.7, pitch=.55, private=1), 'Campus Catholic Ministries': dict(at=(-806, -372), axis=(-.66, .75), like='foursquare', main=(0, 99), deep=99, eave=3.7, pitch=.3)}
+STUDIO = {'mid': (-796.15, -1032.35), 'axis': (.493, .870), 'half': 13.3, 'deep': 64, 'annex': 9.5}
+WHITESEL = {'mid': (-805.4, -1006.15), 'axis': (-.823, -.568), 'half': 9.6, 'deep': 32.6}
+USB = {'arc': [(-697.2, -776.5), (-711.5, -785.8), (-717.3, -788.1), (-724.4, -789.3), (-731.4, -789.1), (-737.5, -787.4), (-743.1, -784.6), (-749.0, -780.4), (-762.3, -760.8)], 'way': (-733.6, -788.6)}
+# The light sculpture on the lawn side of Duke Hall: x, z, how far the paving reaches each way, and which way it is turned.
+DUKE_LIGHTS = {'at': (-493.8, -694), 'half': 6.4, 'axis': (.766, .643), 'steps': (-486.4, -703.4)}
+MASSANUTTEN = {'mid': (-769.9, -497.1), 'axis': (-.764, -.645), 'y': 18.7, 'door': (27.7, 1.1), 'side': (0, -14.1),
                'blocks': [(0, 32.6, -27, 0, 8.6, 'main'), (32.6, 51.6, -25.3, 0, 6.5, 'wing'), (-.5, 8.8, -7.6, .6, 10.2, 'corner'), (22.8, 32.6, -6, 1.1, 10.2, 'entry')],
                'wells': [(15.2, -13.9, 12.4, 7.4, 8.6), (39.5, -15.8, 11.4, 7.4, 6.5)], 'step': (21.6, 33.0, 1.1, 4.2)}

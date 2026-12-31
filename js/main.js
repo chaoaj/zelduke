@@ -1,11 +1,14 @@
 // Zelduke. This file starts everything and runs the frame loop.
 import * as THREE from 'three';
+import { lightCubes } from './cubes.js';
 import { G } from './materials.js';
 import { VERSION } from './version.js';
 import { W, here, loadWorld, heightAt, floorAt, kindAt, KIND, sectionAt, streetAt, gap, compass, feet } from './world.js';
 import { Ground, makeMaps, makeBeyond, makeWater, makeSpans } from './land.js';
 import { makeBuildings } from './buildings.js';
-import { makeTrees, makeGrass, sortTrees } from './plants.js';
+import { makeTrees, makeGrass } from './plants.js';
+import { makeShrubs } from './shrubs.js';
+import { hideFar, sortNear } from './far.js';
 import { makeMarks } from './marks.js';
 import { makeProps, makeGlow } from './props.js';
 import { makeSky } from './sky.js';
@@ -53,10 +56,11 @@ async function build() {
   try { await document.fonts.load('700 40px "Atkinson Hyperlegible"'); await document.fonts.load('40px "Marcellus"'); } catch { /* fall back to system fonts */ }
   await step('Weathering the stone…', () => makeTextures(renderer, PHONE || options.quality === 'low' ? 512 : 1024));
   await step('Raising the hills…', () => { makeMaps(); makeGlow(); ground = new Ground(scene, PHONE ? { sharp: 512, keep: 8, detail: 0.6, aniso: 4 } : {}); scene.add(makeBeyond(), makeWater(), makeSpans()); });
-  await step('Laying the bluestone…', () => scene.add(makeBuildings(), makeMarks(), makeProps()));
-  await step('Planting the trees…', () => { scene.add(makeTrees(PHONE)); grass = makeGrass(); scene.add(grass); });
+  await step('Laying the bluestone…', () => { const all = { makeBuildings, makeMarks, makeProps }; for (const k in all) { const g = all[k](); g.name = k; scene.add(g); if (k !== 'makeBuildings') hideFar(g, PHONE ? 650 : 1100); } });
+  await step('Planting the trees…', () => { scene.add(makeTrees(PHONE), makeShrubs(PHONE)); grass = makeGrass(); scene.add(grass); });
   await step('Waking Bowers…', () => {
-    sky = makeSky(scene); post = makePost(renderer); hero = new Ranger(scene, { ground: (x, z) => floorAt(x, player.pos.y + 0.3, z) }); atlas = new Atlas(ground.sheet, player, { pick: () => openDialog('place') });
+    sky = makeSky(scene); post = makePost(renderer); hero = new Ranger(scene, { ground: (x, z) => floorAt(x, player.pos.y + 0.3, z) }); hero.group.updateMatrixWorld(true); hero.group.traverse(m => { if (!m.isMesh || !m.castShadow) return; const g = m.geometry; g.boundingSphere || g.computeBoundingSphere(); if (g.boundingSphere.radius * m.matrixWorld.getMaxScaleOnAxis() < 0.09) m.castShadow = false; });      // buckles and buttons are too small to throw a shadow of their own
+    atlas = new Atlas(ground.sheet, player, { pick: () => openDialog('place') });
     hero.stepSound = run => sound.step(run, player.below || story?.room?.plan.id === 'tunnels' ? 'tunnel' : story?.room ? 'stone' : player.wet > 0.05 ? 'water' : [KIND.rough, KIND.lawn, KIND.wood, KIND.turf].includes(kindAt(player.pos.x, player.pos.z)) && player.pos.y - heightAt(player.pos.x, player.pos.z) < 0.2 ? 'grass' : 'stone');
     player.onJump = () => sound.jump(); player.onGlide = on => sound.sail(on); player.onLand = v => { sound.land(v); if (v > 12) player.shake = clamp(v / 40); };
     fight = new Fight(scene, player, camera, hero, sound, pad, say); player.onSwim = on => { sound.splash(on ? 1 : 0.5); if (on) { fight.rest(); say('You start to swim. Head for the bank to climb out.', 3.5); } };
@@ -65,7 +69,7 @@ async function build() {
 }
 // Stand on the Quad, looking at Wilson Hall.
 function home() { const w = W.halls.find(b => b.n === 'Wilson Hall'), x = -500, z = -505; put(x, z, Math.atan2(w.x - x, w.z - z)); }
-function put(x, z, yaw) { if (story?.room) { story.leave(true); if (here.room) return; } fight.rest(); player.reset(x, z, yaw, floorAt(x, heightAt(x, z) + 2.2, z)); hero.fresh = true; section = null; for (let i = 0; i < 5; i++) ground.update(x, z, true); player.follow(1); sortTrees(camera, true); }
+function put(x, z, yaw) { if (story?.room) { story.leave(true); if (here.room) return; } fight.rest(); player.reset(x, z, yaw, floorAt(x, heightAt(x, z) + 2.2, z)); hero.fresh = true; section = null; for (let i = 0; i < 5; i++) ground.update(x, z, true); player.follow(1); sortNear(camera, true); }
 
 // ---------- GRAPHICS ----------
 let scaleNow = 1, grassNow = 1, frameMs = 16, tuned = 0;
@@ -149,8 +153,8 @@ export function tick(dt, ms = 16) {
   }
   if (state === 'title' && atlas) { titleT += options.calm ? 0 : dt; const w = W.halls.find(b => b.n === 'Wilson Hall'), a = 2.45 + Math.sin(titleT * 0.05) * 0.5, x = w.x - 95 * Math.sin(a) * -1 - 60, z = w.z - 85; camera.position.set(-455 - Math.sin(titleT * 0.04) * 26, heightAt(-455, -470) + 9, -478 - Math.cos(titleT * 0.04) * 14); camera.lookAt(w.x, heightAt(w.x, w.z) - 6, w.z); camera.updateMatrixWorld(); player.dist = 5.4; } else player.follow(dt);
   G.uPlayer.value.copy(player.pos); if (!still) hero.update(dt, { pos: player.pos, yaw: player.yaw, speed: player.speed, grounded: player.grounded, vy: player.vel.y, gliding: player.gliding, bank: player.bank, ...fight.pose(player) }); if (playing) fight.sword.follow();
-  hero.show(player.dist > 1.0 || state === 'title'); sky.setTime(hour); sky.follow(state === 'title' ? camera.position : player.pos);
-  if (!story?.room) { ground.update(camera.position.x, camera.position.z); sortTrees(camera); grass.userData.cull(camera); } if (playing) { hud(dt); fight.marks(input); } post.u.focus.value = player.aim * 0.8; if (story) post.u.hurt.value = options.calm ? 0 : Math.max(story.hitT * 1.1, playing && story.s.hp <= 2 ? 0.28 : 0);
+  hero.show(player.dist > 1.0 || state === 'title'); sky.setTime(hour); lightCubes(hour, G.uTime.value, G.uNight.value, options.calm); sky.follow(state === 'title' ? camera.position : player.pos);
+  if (!story?.room) { ground.update(camera.position.x, camera.position.z); sortNear(camera); grass.userData.cull(camera); } if (playing) { hud(dt); fight.marks(input); } post.u.focus.value = player.aim * 0.8; if (story) post.u.hurt.value = options.calm ? 0 : Math.max(story.hitT * 1.1, playing && story.s.hp <= 2 ? 0.28 : 0);
   if (fading) { fading.t += dt * 3.2; if (fading.then && fading.t >= 1) { fading.then(); fading.then = null; } post.u.fade.value = fading.t < 1 ? fading.t : Math.max(0, 2.4 - fading.t) / 1.4; if (fading.t > 2.4) { fading = null; post.u.fade.value = 0; } }
   sound.update(dt, playing ? player.speed : 0, player.gliding, G.uNight.value, !!player.below || !!story?.room);
   if (frameNo++ % (tier().every || 1) === 0 || frameNo < 4) renderer.shadowMap.needsUpdate = true;

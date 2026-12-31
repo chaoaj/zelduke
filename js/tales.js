@@ -1,12 +1,10 @@
 // The words and places of the story: who is where, the five quests, the small finds and what the market sells. js/story.js makes it all happen.
 // Everyone here is made up. Positions are metres on the map (x east, z south), or metres from the middle of a room.
+import { PLACES } from './places.js';
 export const FOOD = { apple: { n: 'Apple', hearts: 1, cost: 3, t: 'Mends 1 heart.' }, biscuit: { n: 'Warm biscuit', hearts: 2, cost: 5, t: 'Mends 2 hearts.' }, cider: { n: 'Hot cider', hearts: 99, cost: 9, t: 'Mends every heart.' } };
 export const FISH = ['Bluegill', 'Largemouth bass', 'Channel catfish', 'Pumpkinseed sunfish', 'Common carp'];
 
-export const PLACES = {
-  lanterns: [[-462.6, -511.4, 'by Kissing Rock'], [-553.5, -497.5, 'outside Harper Allen-Lee Hall'], [-516.5, -447.5, 'between Harrison and Darcus Johnson Halls']], hatch: [-486, -489], nell: [-508.4, 96], geese: [-505, 58], midfield: [-387.8, -110.25], axis: [0.24, 0.97],
-  market: [-172.6, -408.4], stalls: [[-171.6, -417, 'rosa'], [-166.6, -413, 'abe'], [-166.3, -406.6, 'lin'], [-167.6, -400.6, 'wren']], cat: [-256, -333], herbs: [[-246, -441, 'mint'], [-290, -412, 'a pumpkin'], [-118, -386, 'wild onions']],
-};
+export { PLACES };
 
 export const PEOPLE = {
   // The Quad

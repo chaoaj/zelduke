@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Campus Map: walk around</title>
+  <script type="importmap">{ "imports": { "three": "./lib/three.module.js" } }</script>
+  <style>
+    :root { color-scheme: dark; font: 17px/1.5 system-ui, sans-serif; }
+    html, body { margin: 0; height: 100%; background: #14101c; color: #f6f2e8; overflow: hidden; }
+    canvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
+    canvas:focus-visible, button:focus-visible, select:focus-visible, input:focus-visible, summary:focus-visible { outline: 3px solid #ffd65c; outline-offset: 2px; }
+    #panel { position: fixed; left: max(12px, env(safe-area-inset-left)); top: max(12px, env(safe-area-inset-top)); width: min(320px, calc(100vw - 24px)); box-sizing: border-box; padding: 10px 14px; background: #1c1628f2; border: 1px solid #8f84a8; border-radius: 10px; }
+    h1 { font-size: 1.1rem; margin: 0; display: inline; } summary { cursor: pointer; min-height: 32px; } label { display: block; margin-top: 10px; }
+    select, input, button { font: inherit; width: 100%; box-sizing: border-box; min-height: 44px; } select, button { background: #2c2340; color: #f6f2e8; border: 1px solid #a99fc0; border-radius: 8px; padding: 0 10px; }
+    #where { margin: 10px 0 0; } a { color: #ffe08a; }
+    #pads { position: fixed; right: max(12px, env(safe-area-inset-right)); bottom: max(12px, env(safe-area-inset-bottom)); display: grid; grid-template-columns: repeat(3, 56px); gap: 6px; } #pads button { min-height: 56px; padding: 0; font-size: 1.4rem; background: #1c1628f2; }
+    small { display: block; margin-top: 10px; }
+  </style>
+</head>
+<body>
+  <canvas id="view" tabindex="0" aria-label="A 3D view of campus. Use the arrow keys or W, A, S and D to move, and Q and E to turn. The list of places does the same without the picture."></canvas>
+  <details id="panel" open>
+    <summary><h1>Campus Map</h1></summary>
+    <p id="status" role="status">Loading…</p>
+    <label for="place">Go to a place</label><select id="place" disabled></select>
+    <label for="hour">Time of day: <output id="hourtext" for="hour">4:36 PM</output></label><input id="hour" type="range" min="0" max="24" step="0.25" value="16.6">
+    <p id="where" aria-live="polite"></p>
+    <small>W A S D or arrow keys move. Q and E turn. Hold Shift to run. Drag to look around.</small>
+    <small>Map data © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>, ODbL. Elevation: USGS 3DEP. Not an official JMU map.</small>
+  </details>
+  <div id="pads" role="group" aria-label="Move"><button data-k="KeyQ" aria-label="Turn left">↶</button><button data-k="KeyW" aria-label="Forward">↑</button><button data-k="KeyE" aria-label="Turn right">↷</button><button data-k="KeyA" aria-label="Step left">←</button><button data-k="KeyS" aria-label="Back">↓</button><button data-k="KeyD" aria-label="Step right">→</button></div>
+  <script type="module">
+    // A small example: walk around campus in the first person. Copy what you need.
+    import * as THREE from 'three';
+    import { createCampus } from './campus.js';
+    const $ = id => document.getElementById(id), canvas = $('view'), phone = matchMedia('(hover: none) and (pointer: coarse)').matches;
+    const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' }), camera = new THREE.PerspectiveCamera(60, 1, 0.2, 7500), EYE = 1.7, BODY = 0.4;
+    const fit = () => { renderer.setPixelRatio(Math.min(devicePixelRatio, phone ? 1.4 : 1.5)); renderer.setSize(innerWidth, innerHeight, false); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); }; fit(); addEventListener('resize', fit);
+    const campus = await createCampus(renderer, { phone, onStep: t => { $('status').textContent = `${t}…`; } }).catch(e => { $('status').textContent = location.protocol === 'file:' ? 'Open this page through a local web server. The README shows how.' : `The map could not load. ${e.message}`; throw e; });
+    const held = new Set(), at = { x: -500, y: 0, z: -505, yaw: 0, pitch: 0 }; let told = '', last = performance.now();
+    // Stand at a spot and look at something.
+    const stand = (x, z, tx, tz) => { Object.assign(at, { x, z, y: campus.floorAt(x, campus.heightAt(x, z) + 1, z), pitch: 0 }); at.yaw = Math.atan2(tx - x, tz - z); }, clock = h => { const m = Math.round(h * 60) % 1440, q = Math.floor(m / 60); return `${q % 12 || 12}:${String(m % 60).padStart(2, '0')} ${q < 12 ? 'AM' : 'PM'}`; };
+    const wilson = campus.places.find(p => p.name === 'Wilson Hall'); stand(at.x, at.z, wilson.x, wilson.z);
+    const groups = {}; campus.places.forEach((p, i) => { const g = groups[p.section || 'Elsewhere'] ??= Object.assign(document.createElement('optgroup'), { label: p.section || 'Elsewhere' }); g.append(new Option(p.name, i)); }); $('place').append(new Option('Choose a place', ''), ...Object.keys(groups).sort().map(k => groups[k])); $('place').disabled = false; $('status').textContent = 'Ready.'; if (innerWidth < 700) $('panel').open = false;
+    $('place').onchange = e => { const p = campus.places[e.target.value]; if (!p) return; const b = p.building, d = b?.d, x = d ? d[0] + d[2] * 22 : p.x + 8, z = d ? d[1] + d[3] * 22 : p.z + 8; stand(x, z, d ? d[0] : p.x, d ? d[1] : p.z); $('status').textContent = `At ${p.name}. ${p.about}`; };
+    $('hour').oninput = e => { campus.hour = +e.target.value; $('hourtext').textContent = clock(+e.target.value); };
+    const KEYS = { ArrowUp: 'KeyW', ArrowDown: 'KeyS', ArrowLeft: 'KeyQ', ArrowRight: 'KeyE' }; canvas.addEventListener('keydown', e => { const k = KEYS[e.code] || e.code; if (['KeyW', 'KeyA', 'KeyS', 'KeyD', 'KeyQ', 'KeyE', 'ShiftLeft', 'ShiftRight'].includes(k)) { held.add(k); e.preventDefault(); } }); addEventListener('keyup', e => held.delete(KEYS[e.code] || e.code)); addEventListener('blur', () => held.clear());
+    for (const b of document.querySelectorAll('#pads button')) { const k = b.dataset.k; b.onpointerdown = e => { b.setPointerCapture(e.pointerId); held.add(k); }; b.onpointerup = b.onpointercancel = b.onlostpointercapture = () => held.delete(k); b.onclick = e => { if (e.detail === 0) { held.add(k); setTimeout(() => held.delete(k), 400); } }; }
+    canvas.onpointerdown = e => { canvas.setPointerCapture(e.pointerId); canvas.focus({ preventScroll: true }); }; canvas.onpointermove = e => { if (!canvas.hasPointerCapture(e.pointerId)) return; at.yaw -= e.movementX * 0.004; at.pitch = Math.max(-1.2, Math.min(1.2, at.pitch - e.movementY * 0.004)); };
+    renderer.setAnimationLoop(now => {
+      const dt = Math.min((now - last) / 1000, 0.05); last = now; const on = k => held.has(k) ? 1 : 0, fast = on('ShiftLeft') || on('ShiftRight') ? 9 : 4.5; at.yaw += (on('KeyQ') - on('KeyE')) * dt * 1.6;
+      const f = on('KeyW') - on('KeyS'), s = on('KeyD') - on('KeyA'), l = Math.hypot(f, s) || 1, sin = Math.sin(at.yaw), cos = Math.cos(at.yaw), nx = at.x + (sin * f - cos * s) / l * fast * dt, nz = at.z + (cos * f + sin * s) / l * fast * dt;
+      const p = campus.slide(nx, at.y, nz, BODY); at.x = p.x; at.z = p.z; const y = campus.floorAt(at.x, at.y, at.z); at.y = y > at.y ? Math.min(y, at.y + dt * 6) : Math.max(y, at.y - dt * 9);
+      camera.position.set(at.x, at.y + EYE, at.z); camera.lookAt(at.x + Math.sin(at.yaw) * Math.cos(at.pitch), at.y + EYE + Math.sin(at.pitch), at.z + Math.cos(at.yaw) * Math.cos(at.pitch)); campus.update(camera, dt); campus.render(camera);
+      const w = [campus.sectionAt(at.x, at.z), campus.streetAt(at.x, at.z)].filter(Boolean).join(', near ') || 'Harrisonburg'; if (w !== told) { told = w; $('where').textContent = w; }
+    });
+    window.campus = campus; window.at = at;
+  </script>
+</body>
+</html>

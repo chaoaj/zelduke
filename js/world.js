@@ -10,15 +10,16 @@ export const KIND = { rough: 0, lawn: 1, wood: 2, turf: 3, path: 4, tar: 5, hous
 const EDGE = 26;                                              // how close to the end of the map you may walk
 export const SWIM = 1.18;                                     // how low Bowers floats: water deeper than this holds him up
 
+const DATA = new URL('../data/', import.meta.url);
 async function unzip(name) {
-  const r = await fetch(`data/${name}`); if (!r.ok) throw new Error(`${name}: ${r.status}`);
+  const r = await fetch(new URL(name, DATA)); if (!r.ok) throw new Error(`${name}: ${r.status}`);
   return new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
 }
 // Points are stored in tenths of a metre, each as the step from the one before.
 export function points(a) { const out = []; let x = 0, z = 0; for (let i = 0; i < a.length; i += 2) { x += a[i]; z += a[i + 1]; out.push([x / 10, z / 10]); } return out; }
 
 export async function loadWorld() {
-  const [w, hs, gr, tr] = await Promise.all([fetch('data/world.json').then(r => { if (!r.ok) throw new Error(`world.json: ${r.status}`); return r.json(); }), unzip('terrain.dat'), unzip('ground.dat'), unzip('trees.dat')]);
+  const [w, hs, gr, tr, st] = await Promise.all([fetch(new URL('world.json', DATA)).then(r => { if (!r.ok) throw new Error(`world.json: ${r.status}`); return r.json(); }), unzip('terrain.dat'), unzip('ground.dat'), unzip('trees.dat'), unzip('statues.dat')]); W.casts = st;
   Object.assign(W, w); [X0, X1, Z0, Z1, CELL] = w.size; NX = (X1 - X0) / CELL + 1; NZ = (Z1 - Z0) / CELL + 1;
   const d = new Int16Array(hs); land = new Float32Array(NX * NZ); { const n = gr.byteLength / 2; ground = new Uint8Array(gr, 0, n); edges = new Uint8Array(gr, n); }
   for (let j = 0, first = 0; j < NZ; j++) { let v = first = first + d[j * NX]; land[j * NX] = v / 50; for (let i = 1; i < NX; i++) { v += d[j * NX + i]; land[j * NX + i] = v / 50; } }
@@ -71,7 +72,7 @@ export async function loadWorld() {
   { const { wall: [p, q], top } = W.lakeside; wall(...p, ...q, 3.4, top - 2.4); }      // the wall where the road's fill meets Newman Lake
   // Kissing Rock: a long outcrop, low at its north end and tallest at the south. js/marks.js draws it.
   for (const m of W.marks) if (m.k === 'rock') for (const [a, r, h] of [[-3.0, 0.7, 0.5], [-1.9, 1.05, 1.0], [-0.6, 1.4, 1.3], [0.9, 1.6, 1.7], [2.3, 1.5, 1.9]]) W.round.push({ x: m.x - 0.06 * a, z: m.z + 0.998 * a, r, h });
-  for (const m of W.marks) if (!['marker', 'tunnel', 'castle', 'rock', 'seal'].includes(m.k)) put(trunks, 8, m.x, m.z, { x: m.x, z: m.z, r: m.k === 'fountain' ? 4.2 : m.k === 'spirit' ? 1.7 : m.k === 'jimmy' ? 0.8 : m.k === 'dog' ? 1.05 : 1.2, ...(m.bed ? { x: m.bed[0], z: m.bed[1], r: m.bed[2] } : {}) });
+  for (const m of W.marks) if (!['marker', 'tunnel', 'castle', 'rock', 'seal', 'cubes', 'bulldog'].includes(m.k)) put(trunks, 8, m.x, m.z, { x: m.x, z: m.z, r: m.k === 'fountain' ? 4.2 : m.k === 'spirit' ? 1.7 : m.k === 'jimmy' ? 0.8 : m.k === 'dog' ? 1.05 : 1.2, ...(m.bed ? { x: m.bed[0], z: m.bed[1], r: m.bed[2] } : {}) });
 }
 
 // The room you are in, when you are inside a building (see js/rooms.js). While there is one, it decides what is floor and what is wall, and campus is ignored.

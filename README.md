@@ -75,8 +75,12 @@ The 3D view is still mostly visual. Finding your way through it without sight is
 | `js/buildings.js` | Turns outlines into walls, windows, roofs, doors and signs |
 | `js/plants.js` | Trees and grass |
 | `js/marks.js` | Landmarks |
-| `js/statues.js` | Big Jimmy, Little Jimmy and Shmosby |
-| `js/shmosby.js` | The shape of Shmosby the dog |
+| `js/statues.js` | Big Jimmy, Little Jimmy, Shmosby and the stadium bulldog |
+| `js/shmosby.js`, `js/bulldog.js` | The shapes of the two dog statues. `tools/bake_statues.mjs` saves them in `data/statues.dat`, so the game starts faster |
+| `js/westside.js` | JMAC 5, Taaza 2.0, the houses on South Main Street, the Artworks Gallery, the Studio Center and University Services |
+| `js/avenue.js` | The houses on Monument Avenue. Their plans are in `tools/avenue.py` |
+| `js/courtyard.js` | The courtyard between the Student Success Center and Carrier Library |
+| `js/cubes.js` | The light sculpture outside Duke Hall, and when it lights up |
 | `js/stadium.js`, `js/urec.js`, `js/tunnel.js` | Close-up details of the stadium, UREC's front and Duke Dog Alley |
 | `js/overpass.js`, `js/commons.js`, `js/holland.js` | The Carrier Drive bridge, the Union and D-Hall, and Holland Yates Hall's south side |
 | `js/quad.js` | Windows, porches, steps, doors, cupolas and dormers for the 26 buildings on the Quad |
@@ -90,8 +94,10 @@ The 3D view is still mostly visual. Finding your way through it without sight is
 | `js/village.js`, `js/sand.js` | The Village's main walk, and the sand volleyball courts |
 | `js/shapes.js` | Arches, kerbs, stonework and other shapes those files share |
 | `js/shrubs.js` | Bushes and flower beds |
+| `js/far.js` | Decides what is near enough, and in view, to be worth drawing |
 | `js/story.js` | Quests, hearts, coins, talking, doors, fishing, the big fight, the journal and saving |
 | `js/tales.js` | The words and places: people, quests, finds, hiders and food. Start here to add a quest |
+| `js/places.js` | Spots that both the scenery and the story use |
 | `js/rooms.js`, `js/insides.js` | How a room works, and the plan of each one |
 | `js/people.js`, `js/foes.js` | People, and the beetles, geese, squirrels, ducks and the Turf Titan |
 | `js/grounds.js` | The market, lantern posts, flower beds, tents and picnic tables |
@@ -105,7 +111,8 @@ The 3D view is still mostly visual. Finding your way through it without sight is
 | `js/input.js`, `js/touch.js`, `js/pad.js` | Keyboard and mouse, touch, controllers |
 | `js/version.js` | The version number |
 | `ranger/` | Bowers, from Hunt the Wumpus 3D, with a sword added |
-| `data/` | The finished world, written by `tools/build_world.py` |
+| `data/` | The finished world, written by `tools/build_world.py` and `tools/bake_statues.mjs` |
+| `campus-map/` | The map on its own, for other projects. Made by `tools/pack_map.py` |
 
 ## Changing campus
 
@@ -120,13 +127,19 @@ It takes about forty seconds and rewrites `data/`. Outlines come from the map da
 
 One unit is one metre. x runs east, z runs south, y is up. (0, 0) is beside Interstate 81 at 38.43425 N, 78.8685 W, and y = 0 is 380 metres above sea level.
 
+After a change to a dog statue, run `node tools/bake_statues.mjs`.
+
 To test in the browser's console, try `zelduke.go('Rose Library')` or `zelduke.hour(22)`.
+
+## Using the map in other projects
+
+`campus-map/` holds campus without the game: a Three.js version that works like this one, `campus.glb` for Godot, Blender and Unity, and `campus.geojson` for p5.js and Python. It has its own README and two example pages. It is a copy, so after changing the map, run `python3 tools/pack_map.py` to make it again.
 
 ## Versions
 
 1. Change `VERSION` in `js/version.js`.
 2. Add what changed to the top of `release-notes.html`, and to the list below.
-3. Commit, then tag it: `git tag v0.5.3 && git push --tags`.
+3. Commit, then tag it: `git tag v0.5.5 && git push --tags`.
 
 | Number | When it goes up |
 | --- | --- |
@@ -143,6 +156,9 @@ To test in the browser's console, try `zelduke.go('Rose Library')` or `zelduke.h
 
 ## Release history
 
+- **0.5.5** (December 31, 2026): Twenty-two houses on Monument Avenue follow Street View, with porches you can climb. Phones have about a third less to draw, and the game starts faster. The map is also packed on its own in `campus-map/`, for other projects.
+- **0.5.4** (December 31, 2026): The Student Success Center's courtyard has its terrace, lawn, stone circle and beds, and you can climb to the tables. University Services, the Artworks Gallery, the Studio Center, JMAC 1, 2 and 5, Taaza 2.0 and the houses on South Main Street follow Street View. The sculpture at Duke Hall is a walk-through cluster of 17 lit cubes. `PLAN.md` lists every building that still needs work.
+- **0.5.3** (December 31, 2026): Massanutten Hall matches Street View on three sides, and JMAC 4 is rebuilt from a photo. A sculpture outside Duke Hall lights up at 5 in the evening. A big bronze bulldog stands outside the stadium, and Shmosby has moved to his own back yard on Mason Street.
 - **0.5.2** (December 31, 2026): Massanutten Hall is rebuilt from photos, with its true shape.
 - **0.5.1** (December 31, 2026): Detailed outsides for the halls that were still plain, from photos: the Atlantic Union Bank Center, the Convocation Center, Skyline, East Campus, Hillside, the Village, Godwin Hall, Memorial Hall, Hotel Madison, Foundation Hall and more. Houses near campus have porches and chimneys.
 - **0.5.0** (December 31, 2026): The first five sections are finished. Five quests, 15 halls and the stadium with rooms inside, a market, hearts and coins, swimming, fishing, a journal, 25 small finds, and a game that saves.

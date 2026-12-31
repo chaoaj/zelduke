@@ -1,0 +1,60 @@
+// The courtyard between the Student Success Center and Carrier Library, from Google Street View, an aerial photo and JMU's own pictures: a dining terrace you can climb to,
+// a lawn with a stone circle, seats cut from stone, planting beds and trees in raised boxes. Its paving is laid in tools/build_world.py and painted in ground.js.
+// a runs north-east along the building, and b comes away from it. y = 0 is the lawn.
+import * as THREE from 'three';
+import { W, heightAt, wall } from './world.js';
+import { mergeGeometries } from './merge.js';
+import { plantShrubs } from './shrubs.js';
+import { stoneWork, STONE, GLASS } from './shapes.js';
+import { toon } from './materials.js';
+
+const WHITE = '#e4e3de', JOINT = '#bfbeb9', COPE = '#cdc5b2', LAMP = '#fff1cc', STEEL = '#33373b', PAVE = '#c3bcad';
+
+export function makeCourtyard({ paint, box, cyl, bar }) {
+  const F = W.fronts['the courtyard'], group = new THREE.Group(), g = [], shrubs = [], turn = Math.atan2(-F.run[1], F.run[0]), H = F.deck;
+  const at = (a, b) => [F.mid[0] + F.run[0] * a - F.run[1] * b, F.mid[1] + F.run[1] * a + F.run[0] * b], land = (a, b) => heightAt(...at(a, b)) - F.y, put = (...q) => { for (const o of q) g.push(o.rotateY(turn).translate(F.mid[0], F.y, F.mid[1])); };
+  const add = (o, a, y, b, t = 0) => { const [x, z] = at(a, b); o.rotation.y = turn + t; o.position.set(x, F.y + y, z); group.add(o); }, bush = (kind, a, b, s, y) => { const [x, z] = at(a, b); shrubs.push([kind, x, y === undefined ? heightAt(x, z) - 0.05 : F.y + y, z, s]); }, post = (a, b, r, h) => { const [x, z] = at(a, b); W.round.push({ x, z, r, h }); };
+  const thick = (a0, b0, a1, b1, y0, y1, w, c, cope) => { const l = Math.hypot(a1 - a0, b1 - b0), t = Math.atan2(-(b1 - b0), a1 - a0), m = [(a0 + a1) / 2, (b0 + b1) / 2]; put(box(l + w, y1 - y0, w, 0, (y0 + y1) / 2, 0, c).rotateY(t).translate(m[0], 0, m[1])); if (cope) put(box(l + w + 0.12, 0.12, w + 0.12, 0, y1 + 0.05, 0, cope).rotateY(t).translate(m[0], 0, m[1])); };
+  const railing = (p, q, y, h = 1.05) => { const l = Math.hypot(q[0] - p[0], q[1] - p[1]), n = Math.max(1, Math.round(l / 0.16)), y1 = q[2] ?? y, y0 = p[2] ?? y; for (const k of [0.12, h]) put(bar([p[0], y0 + k, p[1]], [q[0], y1 + k, q[1]], k > 0.5 ? 0.028 : 0.016, STEEL, 6)); for (let i = 0; i <= n; i++) { const t = i / n, a = p[0] + (q[0] - p[0]) * t, b = p[1] + (q[1] - p[1]) * t, yy = y0 + (y1 - y0) * t; put(bar([a, yy, b], [a, yy + h, b], i % 10 ? 0.009 : 0.024, STEEL, 4)); } };
+
+  // ---------- THE BUILDING'S SIDE: a white wall, dark glass stairs and the tall white tower ----------
+  const joints = (a0, a1, b, y0, y1, w = 2.6, h = 1.5) => { for (let a = a0 + w; a < a1 - 0.2; a += w) put(box(0.035, y1 - y0, 0.04, a, (y0 + y1) / 2, b, JOINT)); for (let y = y0 + h; y < y1; y += h) put(box(a1 - a0, 0.035, 0.04, (a0 + a1) / 2, y, b, JOINT)); };
+  joints(-17.4, 20, -30.18, 0, 16.5); for (const y of [8.3, 11.6]) for (let i = 0; i < 11; i++) { const a = -9.6 + i * 2.6; if (a > 10 && a < 19) continue; if (a > 1.4 && a < 11.5) continue; put(box(1.85, 1.7, 0.12, a, y + 0.75, -30.18, '#c7cac9')); for (const e of [-0.45, 0.45]) put(box(0.82, 1.5, 0.14, a + e, y + 0.75, -30.16, GLASS)); }
+  const grid = (a0, a1, b0, y0, y1, dir = 0) => {      // dark glass in a white grid. dir 0 faces the courtyard, 1 and -1 face along it
+    const l = a1 - a0, n = Math.max(2, Math.round(l / 1.15)), m = Math.max(2, Math.round((y1 - y0) / 1.15)), P = dir ? (...q) => put(...q.map(o => o.rotateY(dir * Math.PI / 2).translate(b0, 0, dir > 0 ? a1 : a0))) : (...q) => put(...q.map(o => o.translate(a0, 0, b0))); P(box(l, y1 - y0, 0.12, l / 2, (y0 + y1) / 2, 0.03, '#d9dbda'));
+    for (let i = 0; i < n; i++) for (let j = 0; j < m; j++) P(box(l / n - 0.07, (y1 - y0) / m - 0.07, 0.12, l * (i + 0.5) / n, y0 + (y1 - y0) * (j + 0.5) / m, 0.06, GLASS)); };
+  grid(2.6, 10.6, -26, H, 13.6); grid(-3.4, 2.6, -27, H, 9.4); grid(-30.2, -27, -3.4, H, 9.4, -1); grid(-30.2, -26, 2.6, 9.4, 13.6, -1); grid(-26.0, -23.4, 10.5, H, 6, -1); put(box(8.2, 0.24, 4.6, 6.6, 14.05, -28.2, WHITE), box(6.2, 0.24, 3.6, -0.3, 9.72, -28.6, WHITE));
+  for (const a of [5.4, 6.7]) put(box(1.2, 2.2, 0.2, a, H + 1.1, -25.95, '#e6e8e7'), box(1.0, 2.0, 0.24, a, H + 1.06, -25.94, GLASS));
+  joints(10.5, 18.5, -23.38, H, 27.4, 2.6, 2.0);
+  { const c = document.createElement('canvas'), k = c.getContext('2d'), words = 'JAMES MADISON UNIVERSITY'; c.width = 96; c.height = 1728; k.fillStyle = '#26292c'; k.textAlign = 'center'; k.textBaseline = 'middle'; k.font = '700 66px "Atkinson Hyperlegible", sans-serif'; [...words].forEach((ch, i) => k.fillText(ch, 48, 36 + i * 72)); const words2 = document.createElement('canvas'), q = words2.getContext('2d'); words2.width = 640; words2.height = 420; q.fillStyle = '#26292c'; q.textBaseline = 'middle'; q.font = '700 118px "Atkinson Hyperlegible", sans-serif'; ['STUDENT', 'SUCCESS', 'CENTER'].forEach((t, i) => q.fillText(t, 20, 80 + i * 130));
+    for (const [cv, w, h, a, y] of [[c, 0.92, 16.6, 12.6, 17.2], [words2, 3.6, 2.36, 16.3, 22.4]]) { const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; add(new THREE.Mesh(new THREE.PlaneGeometry(w, h), toon({ map: t, transparent: true, depthWrite: false })), a, y, -23.3); } }
+
+  // ---------- THE TERRACE ----------
+  const edge = [[-5, -17], [4.4, -17], [5.1, -14.6], [7, -12.9], [10, -12.4], [19.8, -12.4]], lid = new THREE.Shape([[-5, -30], [-5, -17], ...edge.slice(1), [19.8, -30]].map(([a, b]) => new THREE.Vector2(a, -b)));
+  put(paint(new THREE.ExtrudeGeometry(lid, { depth: 0.3, bevelEnabled: false }).rotateX(-Math.PI / 2).translate(0, H - 0.3, 0), '#cbc6ba')); for (let i = 1; i < edge.length; i++) { const p = edge[i - 1], q = edge[i]; thick(...p, ...q, H - 1.05, H + 0.02, 0.36, WHITE); railing([p[0], p[1] - 0.1], [q[0], q[1] - 0.1], H); if (i === 1) thick(...p, ...q, -0.6, H - 1.0, 0.3, STONE); else { const l = Math.hypot(q[0] - p[0], q[1] - p[1]), n = Math.max(1, Math.round(l / 1.35)), t = Math.atan2(-(q[1] - p[1]), q[0] - p[0]), P = (...o) => put(...o.map(k => k.rotateY(t).translate(p[0], 0, p[1]))); P(box(l + 0.1, 2.8, 0.12, l / 2, 1.3, -0.05, '#dfe1df')); for (let k = 0; k < n; k++) P(box(l / n - 0.1, 2.05, 0.14, l * (k + 0.5) / n, 1.05, -0.03, GLASS), box(l / n - 0.1, 0.5, 0.14, l * (k + 0.5) / n, 2.42, -0.03, GLASS)); if (l > 8) for (let k = 2; k < 6; k++) P(box(0.05, 0.6, 0.2, l * (k + (k % 2 ? 0.14 : 0.86)) / n, 1.05, 0.05, '#c9ccce')); } }
+  for (let i = 0; i < 6; i++) put(cyl(0.11, 0.11, 0.05, 7.6 + i * 2.2, H - 1.08, -12.0, LAMP, 10)); wall(...at(-5, -30), ...at(-5, -21.2), H + 1.3, F.y - 0.2); railing([-5, -29.8], [-5, -21.2], H);
+  // The steps up to it.
+  for (let i = 0; i < 24; i++) put(box(0.38, H - i * 0.155 + 0.4, 3.0, -5 - (i + 0.5) * 0.36, (H - i * 0.155 - 0.4) / 2 - 0.08, -19.6, i % 2 ? '#bdb7a9' : '#b3ad9f')); for (const e of [-1.5, 1.5]) { railing([-5, -19.6 + e, H], [-13.64, -19.6 + e, 0.05], 0, 0.95); wall(...at(-5, -19.6 + e), ...at(-13.64, -19.6 + e), 5); }
+  // Tables under white umbrellas.
+  for (const [i, [a, b]] of [[-2, -21.3], [1.8, -22.4], [5.4, -21.2], [9, -22], [8, -16], [11.4, -15], [14.8, -15.4], [17.8, -14.6], [9.8, -19], [13.3, -18.8], [16.9, -19.4]].entries()) {
+    const t = i * 1.3; put(cyl(0.6, 0.6, 0.05, a, H + 0.74, b, '#50565b', 20), cyl(0.05, 0.05, 2.7, a, H + 1.35, b, '#c9ccce', 8), cyl(0.28, 0.32, 0.08, a, H + 0.04, b, '#50565b', 14)); put(paint(new THREE.ConeGeometry(1.45, 0.62, 8, 1, true).toNonIndexed().rotateY(t).translate(a, H + 2.72, b), '#efeee9'), paint(new THREE.CircleGeometry(1.42, 8).rotateX(Math.PI / 2).rotateY(t + Math.PI / 8).translate(a, H + 2.43, b), '#d9d7cf')); post(a, b, 0.62, H + 1.2);
+    for (let k = 0; k < 4; k++) { const u = t + k * Math.PI / 2, x = a + Math.cos(u) * 0.95, z = b + Math.sin(u) * 0.95; put(box(0.42, 0.05, 0.42, 0, H + 0.45, 0, STEEL).rotateY(-u).translate(x, 0, z), box(0.05, 0.42, 0.42, 0.2, H + 0.68, 0, STEEL).rotateY(-u).translate(x, 0, z)); for (const [p, q] of [[-0.17, -0.17], [0.17, 0.17], [-0.17, 0.17], [0.17, -0.17]]) put(box(0.03, 0.44, 0.03, p, H + 0.22, q, STEEL).rotateY(-u).translate(x, 0, z)); } }
+  // The white wall round the loading yard, with a bed of shrubs in front.
+  thick(-24, -17.6, -14.6, -17.6, -0.6, 3.3, 0.34, WHITE, JOINT); thick(-14.6, -17.6, -14.6, -29.6, -0.6, 3.3, 0.34, WHITE, JOINT); joints(-24, -14.6, -17.4, 0, 3.2, 1.6, 1.1); thick(-24.2, -16.0, -14.8, -16.0, -0.3, 0.45, 0.3, STONE, COPE); for (let a = -23.4; a < -15; a += 1.5) bush(Math.round(a * 2) % 3 ? 'low' : 'plum', a, -16.8, 0.85);
+
+  // ---------- LAWN, SEATS AND BEDS ----------
+  const seat = (a, b, along) => { put(along ? box(1.75, 0.46, 0.56, a, 0.2, b, STONE) : box(0.56, 0.46, 1.75, a, 0.2, b, STONE), along ? box(1.85, 0.1, 0.66, a, 0.47, b, COPE) : box(0.66, 0.1, 1.85, a, 0.47, b, COPE)); along ? wall(...at(a - 0.7, b), ...at(a + 0.7, b), 0.5) : wall(...at(a, b - 0.7), ...at(a, b + 0.7), 0.5); };
+  for (const b of [-3.6, -0.2, 3.2, 6.6]) { seat(-15.1, b); seat(14.6, b); } for (let i = 0; i < 7; i++) seat(-10.5 + i * 3.6, 9.2, true); for (const [r, c] of [[3.7, COPE], [5.0, COPE]]) put(paint(new THREE.TorusGeometry(r, 0.07, 6, 72).rotateX(Math.PI / 2).translate(0, land(0, 0) + 0.02, 0), c));
+  for (const [a0, b0, a1, b1, y, h] of F.walls) if (h < 3.3 && !(a0 === -24)) thick(a0, b0, a1, b1, Math.max(y - F.y, -1.6) - 0.4, a0 >= 19 ? Math.max(land(a0, b0), land(a1, b1)) + 0.35 : y - F.y + h - 0.05, 0.36, STONE, COPE);
+  for (let i = 0; i < 24; i++) for (const b of [12.4, 13.8]) bush(['gold', 'low', 'gold', 'plum'][(i + (b > 13 ? 2 : 0)) % 4], -16 + i * 1.4, b, 0.78, 0.35); for (let i = 0; i < 13; i++) for (const a of [-19.4, -18]) bush(['low', 'gold', 'low'][(i + (a > -19 ? 1 : 0)) % 3], a, -3.8 + i * 1.4, 0.75, 0.3);
+  // Trees in raised stone boxes, with steps down between them.
+  for (const [a, b] of F.trees) { for (const [p, q] of [[1.25, 0], [-1.25, 0]]) thick(a + p, b - 1.25, a + p, b + 1.25, -0.5, 0.82, 0.3, STONE, COPE); for (const q of [-1.25, 1.25]) thick(a - 1.25, b + q, a + 1.25, b + q, -0.5, 0.82, 0.3, STONE, COPE); put(box(2.3, 0.5, 2.3, a, 0.42, b, '#4b3729')); for (const [p, q] of [[-0.6, 0.6], [0.7, -0.5], [0.5, 0.7]]) bush('low', a + p, b + q, 0.5, 0.62); }
+  for (const b of [-1.65, 3.85, 9.1]) { for (let i = 0; i < 3; i++) put(box(0.42, 0.9, 2.7, -22.7 + i * 0.4, 0.42 - i * 0.14 - 0.45, b, i % 2 ? '#bdb7a9' : '#cbc5b6')); for (const e of [-1.2, 1.2]) { put(bar([-23.1, 0.45, b + e], [-23.1, 1.35, b + e], 0.025, STEEL, 6), bar([-23.1, 1.35, b + e], [-21.6, 0.9, b + e], 0.025, STEEL, 6), bar([-21.6, 0.9, b + e], [-21.6, 0, b + e], 0.025, STEEL, 6)); } }
+  // Big bowls with little firs, by Grace Street, and lamps on black posts.
+  for (const [a, b] of [[-28.2, -13.6], [-27.4, -10.4], [-29, -7.4]]) { const y = land(a, b); put(cyl(0.85, 0.6, 0.62, a, y + 0.32, b, '#8f7466', 28), cyl(0.9, 0.9, 0.1, a, y + 0.62, b, '#9c8172', 28)); put(paint(new THREE.ConeGeometry(0.62, 1.9, 12).translate(a, y + 1.65, b), '#2c5433')); post(a, b, 0.85, 1.2); }
+  for (const [a, b] of [[-19.6, -9], [-4, -7.6], [13.4, -8.2], [-17, 10.4], [16.2, 10.4]]) { const y = land(a, b); put(cyl(0.2, 0.26, 0.5, a, y + 0.25, b, PAVE, 16), cyl(0.05, 0.08, 3.3, a, y + 2.1, b, STEEL, 12), cyl(0.2, 0.13, 0.5, a, y + 3.95, b, LAMP, 12), cyl(0.05, 0.24, 0.2, a, y + 4.28, b, STEEL, 12)); post(a, b, 0.25, 4); }
+  // The way down to the north-east: broad flights of steps between strips of planting.
+  for (const a0 of [20.6, 25.2, 29.8]) for (let i = 0; i < 6; i++) { const a = a0 + i * 0.42; put(box(0.38, 0.5, 5.2, a, land(a, 2.2) - 0.17, 2.2, i % 2 ? '#bdb7a9' : '#cbc5b6')); } for (let i = 0; i < 9; i++) for (const [b, k] of [[-2.4, 'low'], [-4.4, 'plum'], [-6.4, 'low'], [7, 'low'], [9.2, 'plum'], [11.2, 'low']]) bush(k, 20 + i * 1.6, b, 0.7);
+
+  for (const q of g) if (!q.index) q.setIndex([...Array(q.attributes.position.count).keys()]); const m = new THREE.Mesh(mergeGeometries(g), stoneWork()); m.castShadow = m.receiveShadow = true; group.add(m, plantShrubs(shrubs, true)); return group;
+}

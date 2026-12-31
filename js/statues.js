@@ -1,12 +1,11 @@
-// Bronze statues: Shmosby the dog outside the stadium, and the two James Madisons: Little Jimmy by Varner House (5 feet 4 inches) and Big Jimmy by King Hall (about 10 feet).
+// Bronze statues: Shmosby the dog in his back yard on Mason Street, a big bulldog outside the stadium, and the two James Madisons: Little Jimmy by Varner House (5 feet 4 inches) and Big Jimmy by King Hall (about 10 feet).
 // The figures are our own design. The Madisons stand where the real statues do and are the same size, but don't copy their poses.
 import * as THREE from 'three';
 import { toon } from './materials.js';
-import { heightAt } from './world.js';
+import { W, heightAt } from './world.js';
 import { mergeGeometries } from './merge.js';
 import { shape, tube, v3 } from '../ranger/shapes.js';
-import { shmosby } from './shmosby.js';
-import { PHONE } from './touch.js';
+import { plantShrubs } from './shrubs.js';
 
 const TALL = 1.63;                                            // Madison's height, 5 feet 4 inches, in metres
 const COAT = '#4d3c2d', FACE = '#7b6046', DARK = '#33281f', STONE = '#a7a59e';
@@ -59,16 +58,28 @@ function madison(big) {
   return mergeGeometries(g);
 }
 
+// A dog's shape, read from data/statues.dat. tools/bake_statues.mjs sculpts them from js/shmosby.js and js/bulldog.js, and says how the file is laid out.
+function cast(name) {
+  const D = W.casts, size = new DataView(D).getUint32(0, true), H = JSON.parse(new TextDecoder().decode(new Uint8Array(D, 4, size)))[name], { n, t, scale, colours } = H, from = 4 + size, q = new Int16Array(D, from + H.p, n * 3), d = new Int32Array(D, from + H.i, t), P = new Float32Array(n * 3), C = new Float32Array(n * 3), I = new Uint32Array(t), c = new THREE.Color();
+  for (let i = 0, v = 0; i < n * 3; i++) { v += q[i]; P[i % n * 3 + Math.floor(i / n)] = v * scale; } for (let i = 0, v = 0; i < t; i++) I[i] = v += d[i]; let a = 0; for (const [k, m] of colours) { c.set(k); for (let i = 0; i < m; i++) c.toArray(C, (a + i) * 3); a += m; }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('color', new THREE.BufferAttribute(C, 3)); g.setIndex(new THREE.BufferAttribute(I, 1)); g.computeVertexNormals(); return g;
+}
+
 export function makeStatues(marks) {
   const group = new THREE.Group(), stone = [], bronze = toon({ vertexColors: true, side: THREE.DoubleSide }, { shine: 0.75, relief: 'world', fColor: 'float pat=smoothstep(.42,.80,vnoise(vW.xz*7.+vW.y*5.)*.6+vnoise(vW.zx*19.-vW.y*13.)*.4); diffuseColor.rgb=mix(diffuseColor.rgb*1.15,vec3(.085,.20,.19),pat*.55);' });
   for (const m of marks) if (m.k === 'dog') {
-    // Shmosby stands side-on to the plaza on a waist-high block, and looks round at whoever walks up. Life size, so the block does the lifting.
-    const y = heightAt(m.x, m.z), turn = 0.35, o = new THREE.Mesh(mergeGeometries(shmosby(PHONE ? 0.75 : 0.5).map(([g, c]) => paint(g, c))), toon({ vertexColors: true }, { shine: 0.85, fColor: 'float pat=smoothstep(.45,.85,vnoise(vW.xz*31.+vW.y*24.)*.6+vnoise(vW.zx*77.-vW.y*60.)*.4); diffuseColor.rgb=mix(diffuseColor.rgb*(1.05+.25*vnoise3(vW*vec3(160.,60.,160.))),vec3(.085,.20,.19),pat*.32*step(diffuseColor.r,.5)*step(.03,diffuseColor.r));' }));
+    // Shmosby stands side-on to the lawn on a waist-high block, and looks round at whoever walks up. Life size, so the block does the lifting.
+    const y = heightAt(m.x, m.z), turn = m.turn, o = new THREE.Mesh(cast('shmosby'), toon({ vertexColors: true }, { shine: 0.85, fColor: 'float pat=smoothstep(.45,.85,vnoise(vW.xz*31.+vW.y*24.)*.6+vnoise(vW.zx*77.-vW.y*60.)*.4); diffuseColor.rgb=mix(diffuseColor.rgb*(1.05+.25*vnoise3(vW*vec3(160.,60.,160.))),vec3(.085,.20,.19),pat*.32*step(diffuseColor.r,.5)*step(.03,diffuseColor.r));' }));
     o.position.set(m.x, y + 1.0, m.z); o.rotation.y = turn + Math.PI / 2; o.castShadow = o.receiveShadow = true; group.add(o);
     const slab = (w, h, d, at, c) => stone.push(box(w, h, d, 0, 0, 0, c).rotateY(turn).translate(m.x, y + at, m.z)); slab(1.9, 0.34, 1.5, 0.05, '#8f959c'); slab(1.02, 0.72, 0.66, 0.56, '#9aa0a6'); slab(1.14, 0.1, 0.78, 0.95, '#c3bcab');
     // His name on a bronze plate: cream on dark brown, a contrast of 12 to 1.
     const c = document.createElement('canvas'); c.width = 768; c.height = 256; const k = c.getContext('2d'); k.fillStyle = '#2e2118'; k.fillRect(0, 0, 768, 256); k.strokeStyle = '#c9a45c'; k.lineWidth = 9; k.strokeRect(14, 14, 740, 228); k.fillStyle = '#f6ecd2'; k.textAlign = 'center'; k.textBaseline = 'middle'; k.font = '700 138px "Marcellus", serif'; k.fillText('Shmosby', 384, 136, 690);
     const map = new THREE.CanvasTexture(c); map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = 8; for (const s of [1, -1]) { const p = new THREE.Mesh(new THREE.PlaneGeometry(0.78, 0.26), toon({ map }, { fLight: 'outgoingLight+=diffuseColor.rgb*(.08+.4*uNight);' })); p.position.set(m.x + Math.sin(turn) * 0.335 * s, y + 0.62, m.z + Math.cos(turn) * 0.335 * s); p.rotation.y = turn + (s < 0 ? Math.PI : 0); p.receiveShadow = true; group.add(p); }
+    group.add(plantShrubs([...Array(10).keys()].map(i => { const a = turn + Math.PI + (i - 4.5) * 0.42, r = 1.75 + (i % 2) * 0.25, x = m.x + Math.sin(a) * r, z = m.z + Math.cos(a) * r; return [['gold', 'white', 'low', 'plum', 'gold'][i % 5], x, heightAt(x, z) - 0.05, z, 0.62]; })));      // flowers round the back of it
+  } else if (m.k === 'bulldog') {
+    // As bulky as the Duke Dog statue that stands on this spot in real life: his back is level with Bowers's head. He faces along a wide, low base.
+    const y = heightAt(m.x, m.z), turn = m.turn, o = new THREE.Mesh(cast('bulldog'), bronze), at = (a, b) => [m.x + Math.sin(turn) * b + Math.cos(turn) * a, m.z + Math.cos(turn) * b - Math.sin(turn) * a]; o.position.set(m.x, y + 0.5, m.z); o.rotation.y = turn + Math.PI / 2; o.castShadow = o.receiveShadow = true; group.add(o);
+    const slab = (w, h, d, at, c) => stone.push(box(w, h, d, 0, 0, 0, c).rotateY(turn).translate(m.x, y + at, m.z)); slab(5.4, 0.34, 4.0, 0.03, '#9aa0a6'); slab(4.3, 0.24, 2.9, 0.32, '#a9a69c'); slab(4.4, 0.08, 3.0, 0.46, '#c3bcab'); for (const a of [-1.45, -0.5, 0.5, 1.45]) W.round.push({ x: at(a, 0)[0], z: at(a, 0)[1], r: 1.45, h: 3 });
   } else {
     const big = m.k === 'bigjimmy', y = heightAt(m.x, m.z), k = big ? 3.05 / TALL : 1, turn = big ? -1.5 : -0.46, base = big ? 0.62 : 0.42;
     const o = new THREE.Mesh(madison(big), bronze); o.position.set(m.x, y + base, m.z); o.rotation.y = turn; o.scale.setScalar(k); o.castShadow = o.receiveShadow = true; group.add(o);

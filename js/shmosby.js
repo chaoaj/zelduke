@@ -11,10 +11,10 @@ const cy = Math.cos(HEAD.turn), sy = Math.sin(HEAD.turn), cr = Math.cos(HEAD.til
 const intoHead = (x, y, z) => { x = (x - HEAD.at[0]) / HEAD.size; y = (y + HEAD.low[0] - HEAD.at[1]) / HEAD.size; z = (z + HEAD.low[1] - HEAD.at[2]) / HEAD.size; const a = x * cy - z * sy, c = x * sy + z * cy; return [a * cr + y * sr, -a * sr + y * cr + HEAD.at[1], c + HEAD.at[2]]; };
 const outOfHead = (x, y, z) => { y -= HEAD.at[1]; z -= HEAD.at[2]; const a = x * cr - y * sr, b = x * sr + y * cr; const k = HEAD.size; return [(a * cy + z * sy) * k + HEAD.at[0], b * k + HEAD.at[1] - HEAD.low[0], (-a * sy + z * cy) * k + HEAD.at[2] - HEAD.low[1]]; };
 
-const melt = (a, b, k) => { const h = Math.max(k - Math.abs(a - b), 0) / k; return Math.min(a, b) - h * h * k * 0.25; }, carve = (a, b, k) => -melt(-a, b, k);
-const egg = (x, y, z, cx, cy1, cz, a, b, c) => { const u = (x - cx) / a, v = (y - cy1) / b, w = (z - cz) / c, k = Math.hypot(u, v, w), g = Math.hypot(u / a, v / b, w / c); return g < 1e-6 ? -Math.min(a, b, c) : k * (k - 1) / g; };
+export const melt = (a, b, k) => { const h = Math.max(k - Math.abs(a - b), 0) / k; return Math.min(a, b) - h * h * k * 0.25; }, carve = (a, b, k) => -melt(-a, b, k);
+export const egg = (x, y, z, cx, cy1, cz, a, b, c) => { const u = (x - cx) / a, v = (y - cy1) / b, w = (z - cz) / c, k = Math.hypot(u, v, w), g = Math.hypot(u / a, v / b, w / c); return g < 1e-6 ? -Math.min(a, b, c) : k * (k - 1) / g; };
 // A limb from one point to another that gets thinner on the way.
-const limb = (x, y, z, ax, ay, az, bx, by, bz, r0, r1) => { const dx = bx - ax, dy = by - ay, dz = bz - az, t = clamp(((x - ax) * dx + (y - ay) * dy + (z - az) * dz) / (dx * dx + dy * dy + dz * dz)); return Math.hypot(x - ax - dx * t, y - ay - dy * t, z - az - dz * t) - lerp(r0, r1, t); };
+export const limb = (x, y, z, ax, ay, az, bx, by, bz, r0, r1) => { const dx = bx - ax, dy = by - ay, dz = bz - az, t = clamp(((x - ax) * dx + (y - ay) * dy + (z - az) * dz) / (dx * dx + dy * dy + dz * dz)); return Math.hypot(x - ax - dx * t, y - ay - dy * t, z - az - dz * t) - lerp(r0, r1, t); };
 
 function solid(x, y, z) {
   const m = Math.abs(x); let d;      // both sides match, so work out one
@@ -40,9 +40,9 @@ function face(x, y, z) {
   d = melt(d, egg(x, y, z, 0, 40.2, 26.5, 0.8, 0.68, 0.64), 0.35); return carve(d, egg(m, y, z, 0.42, 40.12, 27.08, 0.18, 0.17, 0.3), 0.12);      // nose and nostrils
 }
 
-// Wrap a mesh around solid(): one corner in every small cube the surface passes through, pulled exactly onto it.
-function skin(step) {
-  const lo = [-9.5, -0.6, -25], n = [19, 48.5, 59].map(v => Math.ceil(v / step) + 1), [A, B, C] = n, at = (i, j, k) => (k * B + j) * A + i, D = new Float32Array(A * B * C), P = [], N = [], I = [], id = new Int32Array(A * B * C).fill(-1);
+// Wrap a mesh around a shape, inside a box that starts at lo: one corner in every small cube the surface passes through, pulled exactly onto it.
+export function skin(step, solid, lo, size) {
+  const n = size.map(v => Math.ceil(v / step) + 1), [A, B, C] = n, at = (i, j, k) => (k * B + j) * A + i, D = new Float32Array(A * B * C), P = [], N = [], I = [], id = new Int32Array(A * B * C).fill(-1);
   // Skip ahead through empty space: a point that is 5 cm away can't have the surface 1 cm from it.
   for (let k = 0; k < C; k++) for (let j = 0; j < B; j++) for (let i = 0; i < A;) { const d = solid(lo[0] + i * step, lo[1] + j * step, lo[2] + k * step), jump = Math.max(1, Math.floor(Math.abs(d) * 0.45 / step)); for (let q = 0; q < jump && i < A; q++, i++) D[at(i, j, k)] = d; }
   const e = 0.12, slope = (x, y, z) => { const g = [solid(x + e, y, z) - solid(x - e, y, z), solid(x, y + e, z) - solid(x, y - e, z), solid(x, y, z + e) - solid(x, y, z - e)], l = Math.hypot(...g) || 1; return g.map(v => v / l); };
@@ -94,5 +94,5 @@ function smile() {
 // Returns the pieces, in metres: [shape, colour]. step: how fine the mesh is, in centimetres.
 export function shmosby(step = 0.5) {
   const eyes = [-1, 1].flatMap(s => [[ball(outOfHead(s * 2.5, 42.1, 19.55), 1.16), '#22170f'], [ball(outOfHead(s * 2.5 - 0.42, 42.62, 20.52), 0.17), '#cdbb92']]);
-  return [[skin(step), '#84603a'], [ear(1), '#84603a'], [ear(-1), '#84603a'], ...eyes, [nose(), '#22170f'], [smile(), '#22170f'], ...collar().map(g => [g, '#c79a48'])].map(([g, c]) => [g.scale(SIZE / 100, SIZE / 100, SIZE / 100), c]);
+  return [[skin(step, solid, [-9.5, -0.6, -25], [19, 48.5, 59]), '#84603a'], [ear(1), '#84603a'], [ear(-1), '#84603a'], ...eyes, [nose(), '#22170f'], [smile(), '#22170f'], ...collar().map(g => [g, '#c79a48'])].map(([g, c]) => [g.scale(SIZE / 100, SIZE / 100, SIZE / 100), c]);
 }

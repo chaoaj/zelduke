@@ -71,7 +71,7 @@ export function makeDecks({ paint, box, cyl }) {
         if (lv < K.n - 1) { put(t - w / 2, t + w / 2, y + 2.28, y + 2.4, 0.3, 0.42, KERB); for (let m = 0; m < 6; m++) put(t - w / 2 + (m + 0.25) * w / 6, t - w / 2 + (m + 0.6) * w / 6, y + 2.275, y + 2.405, 0.295, 0.425, TYRE); }
       }
     }
-    for (const [list, within] of [[g, 0], [inner, 1]]) { const m = mergeGeometries(list), n = m.attributes.position, a = new Float32Array(n.count); if (within) for (let i = 0; i < n.count; i++) a[i] = n.getY(i) < roof - 0.1 ? 1 : 0; m.setAttribute('aIn', new THREE.BufferAttribute(a, 1)); m.rotateY(yaw).translate(K.c[0], 0, K.c[1]); const o = new THREE.Mesh(m, mat); o.castShadow = o.receiveShadow = true; group.add(o); }
+    for (const [list, within] of [[g, 0], [inner, 1]]) { const m = mergeGeometries(list), n = m.attributes.position, a = new Float32Array(n.count); if (within) for (let i = 0; i < n.count; i++) a[i] = n.getY(i) < roof - 0.1 ? 1 : 0; m.setAttribute('aIn', new THREE.BufferAttribute(a, 1)); m.rotateY(yaw).translate(K.c[0], 0, K.c[1]); const o = new THREE.Mesh(m, mat); o.castShadow = o.receiveShadow = true; if (within) o.userData.reach = 260; group.add(o); }
 
     function car(a, y, s, c) {
       const f = Math.sign(s), at = (w, h, d, x, u, z, k) => inner.push(box(w, h, d, a + x, y + u, s + z * f, k)); at(1.72, 0.52, 4.3, 0, 0.62, 0, c); at(1.6, 0.16, 3.9, 0, 0.92, 0, c); at(1.42, 0.5, 2.1, 0, 1.2, 0.1, GLASS); at(1.36, 0.06, 1.7, 0, 1.47, 0.1, c);

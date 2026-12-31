@@ -52,9 +52,9 @@ function kissingRock(m) {
 
 export function makeMarks() {
   const group = new THREE.Group(), parts = [];
-  const statues = W.marks.filter(m => m.k.endsWith('jimmy') || m.k === 'dog'); group.add(makeStatues(statues));
+  const statues = W.marks.filter(m => m.k.endsWith('jimmy') || m.k === 'dog' || m.k === 'bulldog'); group.add(makeStatues(statues));
   for (const m of W.marks) {
-    if (statues.includes(m) || m.k === 'yard' || m.k === 'tunnel' || m.k === 'castle') continue;      // these are built in yard.js, tunnel.js and castle.js
+    if (statues.includes(m) || m.k === 'yard' || m.k === 'tunnel' || m.k === 'castle' || m.k === 'cubes') continue;      // these are built in yard.js, tunnel.js, castle.js and cubes.js
     if (m.k === 'rock') { group.add(kissingRock(m)); continue; }
     if (m.k === 'seal') { group.add(court()); continue; }
     const y = heightAt(m.x, m.z);

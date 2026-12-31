@@ -4,6 +4,7 @@ import { toon } from './materials.js';
 import { W, heightAt } from './world.js';
 import { mergeGeometries } from './merge.js';
 import { rng } from './util.js';
+import { keepNear } from './far.js';
 import { dressHalls } from './facades.js';
 
 const BLOCK = 320;                                            // buildings are drawn in 320-metre squares, so squares behind you can be skipped
@@ -124,7 +125,7 @@ function makeDoors() {
     [b => b.d && b.s && !b.k && b.w !== 'stand' && !porchOf(b) && !NO_DOOR.has(b.n) && !b.style && !b.face && !W.fronts[b.n]?.fronts, mergeGeometries([box(3.1, 3.1, 0.22, 0, 1.55, 0, '#e6e0d2'), box(2.5, 2.7, 0.27, 0, 1.36, 0.02, '#2c3138'), ...[-0.62, 0.62].map(x => box(1.08, 2.2, 0.31, x, 1.18, 0.02, '#3f5561')), box(0.07, 0.9, 0.45, -0.12, 1.15, 0.03, '#d2ab5c'), box(0.07, 0.9, 0.45, 0.12, 1.15, 0.03, '#d2ab5c'), box(4.2, 0.22, 1.9, 0, 3.22, 0.8, '#6d6a72'), box(4.4, 0.6, 2.2, 0, -0.3, 0.9, '#b0a99b')])],
   ];
   const o = new THREE.Object3D();
-  for (const [pick, g] of kinds) { const list = W.buildings.filter(pick), m = new THREE.InstancedMesh(g, mat, list.length); list.forEach((b, i) => { const [x, z, nx, nz, y] = b.d; o.position.set(x, y, z); o.rotation.y = Math.atan2(nx, nz); o.updateMatrix(); m.setMatrixAt(i, o.matrix); }); m.castShadow = m.receiveShadow = true; m.frustumCulled = false; group.add(m); }
+  for (const [pick, g] of kinds) { const list = W.buildings.filter(pick), m = new THREE.InstancedMesh(g, mat, list.length); list.forEach((b, i) => { const [x, z, nx, nz, y] = b.d; o.position.set(x, y, z); o.rotation.y = Math.atan2(nx, nz); o.updateMatrix(); m.setMatrixAt(i, o.matrix); }); m.receiveShadow = true; group.add(keepNear(m, 420)); }
   return group;
 }
 

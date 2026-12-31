@@ -7,6 +7,7 @@ import { mergeGeometries } from './merge.js';
 import { plantShrubs } from './shrubs.js';
 import { stoneWork, along, beside, STONE } from './shapes.js';
 import { rng } from './util.js';
+import { keepNear } from './far.js';
 
 const WHITE = '#e9e6dc', PLANK = ['#8b8379', '#81796f', '#958c81'], CONCRETE = '#bdb7aa', CAP = '#ded9cc';
 
@@ -30,7 +31,7 @@ export function makeLakeside({ paint, box, cyl, bar }) {
   for (let i = 0; i < p.length; i++) { const [ax, az] = p[i], [bx, bz] = p[(i + 1) % p.length], m = Math.hypot(bx - ax, bz - az); for (let t = 0; t < m; t += 0.34) for (let k = 0; k < 3; k++) { const x = ax + (bx - ax) * t / m + (R() - 0.5) * 4.6, z = az + (bz - az) * t / m + (R() - 0.5) * 1.6; if (z < north || z > south || !bridgeClear(x, z)) continue; const y = heightAt(x, z); if (y < lake.y - 0.45 || y > lake.y + 1.15) continue; spots.push([x, y, z, 0.2 + R() * 0.32]); } }
   for (let i = 0; i < 90; i++) { const t = R() * (l + 1), d = 0.9 + R() * 3.2, x = x0 + (x1 - x0) * t / l + (z1 - z0) / l * d, z = z0 + (z1 - z0) * t / l - (x1 - x0) / l * d; spots.push([x, Math.max(L.top, heightAt(x, z)), z, 0.16 + R() * 0.24]); }
   const rock = new THREE.IcosahedronGeometry(1, 1), v = rock.attributes.position; for (let i = 0; i < v.count; i++) { const k = 0.82 + 0.3 * Math.abs(Math.sin(v.getX(i) * 5.1 + v.getY(i) * 3.7 + v.getZ(i) * 4.3)); v.setXYZ(i, v.getX(i) * k, v.getY(i) * k * 0.72, v.getZ(i) * k); } rock.computeVertexNormals();
-  const o = new THREE.InstancedMesh(rock, toon({ color: '#ffffff' }, { fColor: 'diffuseColor.rgb*=.82+.3*vnoise(vW.xz*3.+vW.y*4.);' }), spots.length), q = new THREE.Object3D(), c = new THREE.Color(); spots.forEach(([x, y, z, s], i) => { q.position.set(x, y + s * 0.16, z); q.rotation.set(R() * 0.7, R() * 6.28, R() * 0.7); q.scale.set(s * (0.8 + R() * 0.6), s, s * (0.8 + R() * 0.5)); q.updateMatrix(); o.setMatrixAt(i, q.matrix); o.setColorAt(i, c.set(['#c9c7c0', '#b6b5b0', '#d6d3ca', '#a5a6a4'][i % 4])); }); o.castShadow = o.receiveShadow = true; o.computeBoundingSphere(); group.add(o);
+  const o = new THREE.InstancedMesh(rock, toon({ color: '#ffffff' }, { fColor: 'diffuseColor.rgb*=.82+.3*vnoise(vW.xz*3.+vW.y*4.);' }), spots.length), q = new THREE.Object3D(), c = new THREE.Color(); spots.forEach(([x, y, z, s], i) => { q.position.set(x, y + s * 0.16, z); q.rotation.set(R() * 0.7, R() * 6.28, R() * 0.7); q.scale.set(s * (0.8 + R() * 0.6), s, s * (0.8 + R() * 0.5)); q.updateMatrix(); o.setMatrixAt(i, q.matrix); o.setColorAt(i, c.set(['#c9c7c0', '#b6b5b0', '#d6d3ca', '#a5a6a4'][i % 4])); }); o.receiveShadow = true; group.add(keepNear(o, 240));
   group.add(plantShrubs([...Array(9).keys()].map(i => { const t = 0.8 + i * (l - 1) / 8, d = 1.6 + (i % 2) * 1.3, x = x0 + (x1 - x0) * t / l + (z1 - z0) / l * d, z = z0 + (z1 - z0) * t / l - (x1 - x0) / l * d; return [i % 3 ? 'low' : 'gold', x, Math.max(L.top, heightAt(x, z)), z, 0.7]; }), true));
   return group;
 }

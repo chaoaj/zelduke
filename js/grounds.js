@@ -5,8 +5,9 @@ import { W, heightAt, lakeAt, kindAt, KIND } from './world.js';
 import { mergeGeometries } from './merge.js';
 import { plantShrubs } from './shrubs.js';
 import { stoneWork } from './shapes.js';
-import { PLACES } from './tales.js';
+import { PLACES } from './places.js';
 import { rng } from './util.js';
+import { keepNear } from './far.js';
 
 const WOOD = '#8a6440', DARK = '#4d3a28', PURPLE = '#4a2480', GOLD = '#d9b23f', CREAM = '#efe8d8', STONE = '#a9a499', BLACK = '#23262b', LAMP = '#fff1cc';
 
@@ -24,7 +25,7 @@ export function makeGrounds({ paint, box, cyl, bar }) {
   { const [x, z] = PLACES.nell; at([cyl(0.2, 0.16, 0.34, 0.9, 0.17, 0.3, '#8b9096', 14), box(0.5, 0.26, 0.28, 1.4, 0.13, -0.3, '#2f6f4f'), box(0.5, 0.05, 0.3, 1.4, 0.28, -0.3, '#26543d'), cyl(0.24, 0.24, 0.06, 1.0, 0.44, -1.1, WOOD, 16), ...[0, 1, 2].map(i => cyl(0.02, 0.03, 0.44, 1.0 + Math.cos(i * 2.1) * 0.16, 0.22, -1.1 + Math.sin(i * 2.1) * 0.16, DARK))], x, z, 0); }
   { const reeds = [], L = W.lakes.find(l => l.p.some(([x, z]) => x < -500 && x > -660 && z > 0 && z < 300)); for (let i = 0; i < L.p.length; i++) { const [ax, az] = L.p[i], [bx, bz] = L.p[(i + 1) % L.p.length], l = Math.hypot(bx - ax, bz - az); for (let t = 0; t < l; t += 0.55) { const x = ax + (bx - ax) * t / l + (r() - 0.5) * 1.8, z = az + (bz - az) * t / l + (r() - 0.5) * 1.8; if (z < 118 || z > 292 || Math.sin(z * 0.16) + Math.sin(x * 0.11 + z * 0.05) < 0.25) continue; const y = heightAt(x, z); if (y > L.y + 0.12 || y < L.y - 0.55) continue; reeds.push([x, y, z, 0.8 + r() * 0.7, r() * 6.28]); } }
     const one = [...[0, 1, 2, 3, 4].map(i => { const a = i * 1.26; return paint(new THREE.ConeGeometry(0.022, 1.25, 4).translate(0, 0.62, 0).rotateZ(0.16 + i * 0.05).rotateY(a).translate(Math.cos(a) * 0.05, 0, Math.sin(a) * 0.05), i % 2 ? '#6f8f3f' : '#87a04c'); }), cyl(0.008, 0.012, 1.4, 0.02, 0.7, 0, '#7d8a4a', 5), cyl(0.034, 0.034, 0.22, 0.02, 1.38, 0, '#5b3a22', 7)];
-    const m = new THREE.InstancedMesh(mergeGeometries(one), toon({ vertexColors: true }, { vPos: 'transformed.x+=sin(uTime*1.6+instanceMatrix[3].x)*.05*position.y*uWind;' }), reeds.length), o = new THREE.Object3D(); reeds.forEach(([x, y, z, s, a], i) => { o.position.set(x, y - 0.05, z); o.rotation.y = a; o.scale.setScalar(s); o.updateMatrix(); m.setMatrixAt(i, o.matrix); }); m.receiveShadow = true; m.computeBoundingSphere(); group.add(m); }
+    const m = new THREE.InstancedMesh(mergeGeometries(one), toon({ vertexColors: true }, { vPos: 'transformed.x+=sin(uTime*1.6+instanceMatrix[3].x)*.05*position.y*uWind;' }), reeds.length), o = new THREE.Object3D(); reeds.forEach(([x, y, z, s, a], i) => { o.position.set(x, y - 0.05, z); o.rotation.y = a; o.scale.setScalar(s); o.updateMatrix(); m.setMatrixAt(i, o.matrix); }); m.receiveShadow = true; group.add(keepNear(m, 170)); }
   // ---------- THE STADIUM ----------
   const tent = (x, z, yaw, c) => { const top = paint(new THREE.ConeGeometry(2.3, 0.9, 4).rotateY(Math.PI / 4).translate(0, 2.75, 0), c); at([top, box(3.25, 0.22, 3.25, 0, 2.22, 0, c), ...[-1, 1].flatMap(a => [-1, 1].map(b => cyl(0.03, 0.03, 2.3, a * 1.55, 1.12, b * 1.55, '#d9dcdc', 6))), box(2.0, 0.05, 0.8, 0, 0.74, 0, CREAM), box(1.9, 0.68, 0.7, 0, 0.38, 0, PURPLE), box(0.44, 0.34, 0.3, 0.6, 0.94, 0, '#c9342d'), cyl(0.1, 0.08, 0.2, -0.5, 0.87, 0, GOLD, 10)], x, z, yaw); solid(x, z, 1.0, 0.8); };
   tent(-398, -5.5, 0.2, PURPLE); tent(-391, -5, 0.2, GOLD); tent(-384, -4.6, 0.2, PURPLE);
