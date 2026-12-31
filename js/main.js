@@ -86,7 +86,7 @@ function say(text, seconds = 5) { $('say').textContent = text; $('say').classLis
 function card(t) { const c = $('card'); c.textContent = t; c.classList.remove('on'); void c.offsetWidth; c.classList.add('on'); }
 const hallNear = far => { let best = null, bd = far; for (const b of W.halls) { const d = gap(b, player.pos.x, player.pos.z); if (d < bd) { bd = d; best = b; } } return best; };
 function whereAmI() {
-  const p = player.pos, b = hallNear(150), s = streetAt(p.x, p.z), out = [`You are ${player.below ? `in the ${player.below.n} tunnel, under Interstate 81` : section ? (section === 'The Quad' ? 'on the Quad' : `in ${section.replace(/^The /, 'the ')}`) : 'in Harrisonburg, off campus'}${s && !player.below ? `, near ${s}` : ''}.`];
+  const p = player.pos, b = hallNear(150), s = streetAt(p.x, p.z), out = [`You are ${player.below ? `in the ${player.below.n} tunnel, under ${player.below.k === 'main' ? 'the street, between the Quad and the Forbes Center' : 'Interstate 81'}` : section ? (section === 'The Quad' ? 'on the Quad' : `in ${section.replace(/^The /, 'the ')}`) : 'in Harrisonburg, off campus'}${s && !player.below ? `, near ${s}` : ''}.`];
   if (b) out.push(`${b.n} is ${feet(gap(b, p.x, p.z))} ${compass(clamp(p.x, b.box.x0, b.box.x1) - p.x || b.x - p.x, clamp(p.z, b.box.z0, b.box.z1) - p.z || b.z - p.z)}.`); if (atlas.goal) out.push(`${atlas.goal.n} is ${feet(Math.hypot(atlas.goal.x - p.x, atlas.goal.z - p.z))} ${compass(atlas.goal.x - p.x, atlas.goal.z - p.z)}.`);
   out.push(`You are facing ${compass(Math.sin(player.yaw), Math.cos(player.yaw))}.`); return out.join(' ');
 }

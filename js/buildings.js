@@ -88,7 +88,7 @@ function build(b, wall, roof, r) {
 
 export function makeBuildings() {
   const group = new THREE.Group(), blocks = new Map(), r = rng(77), wm = wallMaterial(), rm = roofMaterial();
-  for (const b of W.buildings) { const k = `${Math.floor(b.x / BLOCK)},${Math.floor(b.z / BLOCK)}`; if (!blocks.has(k)) blocks.set(k, [{ p: [], n: [], c: [], w: [], k: [], i: [] }, { p: [], c: [], k: [], i: [] }]); build(b, ...blocks.get(k), r); }
+  for (const b of W.buildings) if (!b.k) { const k = `${Math.floor(b.x / BLOCK)},${Math.floor(b.z / BLOCK)}`; if (!blocks.has(k)) blocks.set(k, [{ p: [], n: [], c: [], w: [], k: [], i: [] }, { p: [], c: [], k: [], i: [] }]); build(b, ...blocks.get(k), r); }
   for (const [w, t] of blocks.values()) {
     const g = geometry(t), n = g.attributes.normal; for (let i = 0; i < n.count; i++) if (n.getY(i) < 0) n.setXYZ(i, -n.getX(i), -n.getY(i), -n.getZ(i));      // roofs always face the sky
     for (const m of [new THREE.Mesh(geometry(w), wm), new THREE.Mesh(g, rm)]) { m.castShadow = m.receiveShadow = true; group.add(m); }
@@ -106,7 +106,7 @@ function makeDoors() {
   const group = new THREE.Group(), mat = toon({ vertexColors: true }, { shine: 0.2 });
   const kinds = [
     [b => b.d && !b.s, mergeGeometries([box(1.3, 2.35, 0.16, 0, 1.17, 0, '#e9e4d8'), box(0.96, 2.08, 0.2, 0, 1.06, 0.02, '#5b2f28'), box(0.07, 0.07, 0.3, 0.36, 1.05, 0.03, '#d2ab5c'), box(1.7, 0.4, 1.3, 0, -0.2, 0.55, '#a7a196')])],
-    [b => b.d && b.s && b.w !== 'stand' && !porchOf(b) && !NO_DOOR.has(b.n) && !W.fronts[b.n]?.fronts, mergeGeometries([box(3.1, 3.1, 0.22, 0, 1.55, 0, '#e6e0d2'), box(2.5, 2.7, 0.27, 0, 1.36, 0.02, '#2c3138'), ...[-0.62, 0.62].map(x => box(1.08, 2.2, 0.31, x, 1.18, 0.02, '#3f5561')), box(0.07, 0.9, 0.45, -0.12, 1.15, 0.03, '#d2ab5c'), box(0.07, 0.9, 0.45, 0.12, 1.15, 0.03, '#d2ab5c'), box(4.2, 0.22, 1.9, 0, 3.22, 0.8, '#6d6a72'), box(4.4, 0.6, 2.2, 0, -0.3, 0.9, '#b0a99b')])],
+    [b => b.d && b.s && !b.k && b.w !== 'stand' && !porchOf(b) && !NO_DOOR.has(b.n) && !W.fronts[b.n]?.fronts, mergeGeometries([box(3.1, 3.1, 0.22, 0, 1.55, 0, '#e6e0d2'), box(2.5, 2.7, 0.27, 0, 1.36, 0.02, '#2c3138'), ...[-0.62, 0.62].map(x => box(1.08, 2.2, 0.31, x, 1.18, 0.02, '#3f5561')), box(0.07, 0.9, 0.45, -0.12, 1.15, 0.03, '#d2ab5c'), box(0.07, 0.9, 0.45, 0.12, 1.15, 0.03, '#d2ab5c'), box(4.2, 0.22, 1.9, 0, 3.22, 0.8, '#6d6a72'), box(4.4, 0.6, 2.2, 0, -0.3, 0.9, '#b0a99b')])],
   ];
   const o = new THREE.Object3D();
   for (const [pick, g] of kinds) { const list = W.buildings.filter(pick), m = new THREE.InstancedMesh(g, mat, list.length); list.forEach((b, i) => { const [x, z, nx, nz, y] = b.d; o.position.set(x, y, z); o.rotation.y = Math.atan2(nx, nz); o.updateMatrix(); m.setMatrixAt(i, o.matrix); }); m.castShadow = m.receiveShadow = true; m.frustumCulled = false; group.add(m); }
@@ -121,7 +121,7 @@ function makeSigns() {
   halls.forEach((b, i) => {
     const cx = i % cols * cw, cy = Math.floor(i / cols) * ch; let size = 40; do x.font = `700 ${size--}px "Atkinson Hyperlegible", system-ui, sans-serif`; while (x.measureText(b.n).width > cw - 48);
     x.fillStyle = LOOK.gold; x.fillRect(cx + 4, cy + 4, cw - 8, 3); x.fillRect(cx + 4, cy + ch - 7, cw - 8, 3); x.fillStyle = '#fff'; x.fillText(b.n, cx + cw / 2, cy + ch / 2 + 2);
-    const at = b.d || [b.x, b.z1, 0, 1, heightAt(b.x, b.z1)], [dx, dz, nx, nz] = at, tx = nz, tz = -nx, o = porchOf(b), q = W.fronts[b.n]?.fronts?.[0], out = q ? (q.k === 'arcade' ? q.d + 2 : q.end - q.b + 0.5) : b.n === UREC ? 12.4 : b.n === 'Holland Yates Hall' ? 14.6 : o ? o.d + o.run + 0.4 : 3.4, over = q ? q.sw / 2 + 2.9 : b.n === UREC ? 0 : o ? o.w / 2 + 2.6 : 4.2, sx = dx + nx * out + tx * over, sz = dz + nz * out + tz * over, y = heightAt(sx, sz), w = 2, h = 0.25; b.sign = [sx, sz];
+    const at = b.d || [b.x, b.z1, 0, 1, heightAt(b.x, b.z1)], [dx, dz, nx, nz] = at, tx = nz, tz = -nx, o = porchOf(b), q = W.fronts[b.n]?.fronts?.[0], out = q?.sign ? q.sign[1] : q ? (q.k === 'arcade' ? q.d + 2 : q.end - q.b + 0.5) : b.n === UREC ? 12.4 : b.n === 'Holland Yates Hall' ? 14.6 : o ? o.d + o.run + 0.4 : 3.4, over = q?.sign ? q.sign[0] : q ? q.sw / 2 + 2.9 : b.n === UREC ? 0 : o ? o.w / 2 + 2.6 : 4.2, sx = dx + nx * out + tx * over, sz = dz + nz * out + tz * over, y = heightAt(sx, sz), w = 2, h = 0.25; b.sign = [sx, sz];
     for (const s of [1, -1]) { const k = P.length / 3; for (const [a, v] of [[-1, 0], [1, 0], [1, 1], [-1, 1]]) { P.push(sx + tx * a * w * s + nx * 0.06 * s, y + 1.05 + v * h * 2, sz + tz * a * w * s + nz * 0.06 * s); N.push(nx * s, 0, nz * s); U.push((cx + (a + 1) / 2 * cw) / c.width, 1 - (cy + (1 - v) * ch) / c.height); } I.push(k, k + 1, k + 2, k, k + 2, k + 3); }
     const turn = Math.atan2(nx, nz); posts.push(box(2 * w + 0.1, 2 * h + 0.1, 0.1, 0, 1.3, 0, '#2b0a52').rotateY(turn).translate(sx, y, sz)); for (const s of [-1, 1]) posts.push(box(0.12, 2.0, 0.12, s * (w - 0.3), 0.6, 0, '#4a4b50').rotateY(turn).translate(sx, y, sz));
   });

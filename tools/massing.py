@@ -41,7 +41,6 @@ CUT = {
     'Duke Hall': [([(-452.5, -674), (-416.7, -716), (-399.4, -702.6), (-435.2, -660)], 3, 12.5, STONE, TILE, HIP)],
     'Miller Hall': [([(-434, -622), (-421, -643), (-372, -610), (-409, -600)], 2, 8, STONE, FLAT, LEVEL)],
     'Carrier Library': [([(-361, -509), (-329, -542), (-301, -516), (-328, -485)], 3, 12.5, STONE, TILE, HIP)],
-    'Student Success Center': [([(-275, -700), (-197, -665), (-150, -700), (-180, -780), (-290, -760)], 4, 16, PALE, FLAT, LEVEL)],
     'Hotel Madison': [([(-427, -852), (-389, -894), (-347, -855), (-388, -810), (-403, -834)], 2, 10, BRICK, FLAT, LEVEL)],
     'Memorial Hall': [([(-974, -1212), (-945, -1230), (-911, -1192), (-945, -1166)], 2, 11, BUFF, FLAT, LEVEL), ([(-905, -1118), (-800, -1180), (-812, -1202), (-846, -1181), (-868, -1217), (-886, -1206), (-868, -1172), (-912, -1145)], 3, 14, BUFF, FLAT, LEVEL)],
     'Showker Hall': [([(-374, 20), (-318, 20), (-318, 90), (-350, 90), (-374, 62)], 2, 11, BRICK, LIGHT, LEVEL)],
@@ -68,15 +67,12 @@ QUAD = 0.88                                                                     
 
 ADD = {
     'Dukes Dining': [([(-232, -472), (-213, -494), (-199, -481), (-217, -458)], 12, 15.4, 'metal', LIGHT, LEVEL)],
-    'Grafton-Stovall Theatre': [([(-190, -450), (-181, -461), (-170, -451), (-180, -439)], 10, 13.5, BRICK, SLATE, LEVEL)],
     'Grace Street Parking Deck': [(box(-146.8, -549.5, 7, 7, 0.76), 0, 27.5, DARK, FLAT, LEVEL)],
-    'Student Success Center': [([(-225, -661), (-217, -666), (-210, -658), (-219, -652)], 0, 28, PALE, FLAT, LEVEL), (box(-259, -678, 11, 9, QUAD), 23, 28, BRICK, LIGHT, GABLE), (box(-249, -735, 17, 13, QUAD), 16, 20, PALE, FLAT, LEVEL)],
     'Health and Behavioral Studies': [([(-196, -704), (-178, -720), (-160, -702), (-178, -686)], 25, 29, WHITE, FLAT, LEVEL)],
     'Holland Yates Hall': [([(-314, -732), (-311.5, -735), (-267, -697), (-269.5, -694)], 5.4, 9.2, GLASS, FLAT, LEVEL)],
     'Mason Street Parking Deck': [(box(-325, -841, 9, 9, QUAD), 0, 17, WHITE, TILE, HIP), (box(-364, -794, 9, 9, QUAD), 0, 17, WHITE, TILE, HIP), (box(-252, -778, 9, 9, QUAD), 0, 17, WHITE, TILE, HIP), (box(-291, -733, 9, 9, QUAD), 0, 17, WHITE, TILE, HIP)],
     'Hotel Madison': [(box(-460, -829, 9, 9, QUAD), 0, 31, PALE, TILE, HIP), (box(-433.5, -811, 9, 9, QUAD), 0, 31, PALE, TILE, HIP), (box(-406, -847, 10, 10, QUAD), 0, 31, PALE, TILE, HIP)],
     'Miller Hall': [([(-411, -653), (-406, -659), (-368, -629), (-374, -622)], 13, 15.5, STONE, FLAT, LEVEL)],
-    'Forbes Center for the Performing Arts': [([(-660, -727), (-636, -708), (-668, -667), (-690, -688)], 11, 16, GLASS, TILE, HIP), ([(-632, -701), (-619, -684), (-637, -664), (-651, -674)], 0, 13, STONE, TILE, HIP), ([(-724, -633), (-692, -608), (-705, -592), (-739, -618)], 0, 14, STONE, TILE, HIP), ([(-708, -668), (-682, -650), (-691, -639), (-715, -656)], 11, 25, WHITE, FLAT, LEVEL)],
     'Memorial Hall': [([(-879, -1269), (-860, -1236), (-887, -1215), (-906, -1249)], 10, 18, WHITE, FLAT, LEVEL), (box(-874, -1181, 3), 14, 23, BUFF, FLAT, LEVEL)],
     'Memorial Hall Arts Complex': [([(-954, -1385), (-921, -1372), (-932.5, -1349), (-961, -1361)], 5, 11, BRICK, FLAT, LEVEL)],
     'Godwin Hall': [([(-277.4, -156.5), (-259, -161), (-246.5, -110), (-265, -102.5)], 12, 16, BRICK, FLAT, LEVEL)],
@@ -246,7 +242,7 @@ SAND = [(-455.6, 70.3, -0.433, 0.901, 18.4, 9.4), (543.6, 390.9, 0.2395, 0.971, 
 def part(a0, a1, b0, b1, top=None, wall=STONE, roof=TILE, shape=HIP, cap=None, **more): return dict(at=(a0, a1, b0, b1), top=top, wall=wall, roof=roof, shape=shape, cap=cap, **more)
 def flat(a0, a1, b0, b1, top=None, wall=STONE, roof=LIGHT, **more): return part(a0, a1, b0, b1, top, wall, roof, LEVEL, **more)
 AGGREGATE, CREAM, PANEL = 'aggregate', 'cream', 'panel'
-FACES = {'NE': (.63, -.777), 'SW': (-.63, .777), 'NW': (-.77, -.638), 'SE': (.77, .638)}
+FACES = {'W': (-.99, -.16), 'N': (-.25, -.97), 'HOUSE': (-.91, -.42), 'NE': (.63, -.777), 'SW': (-.63, .777), 'NW': (-.77, -.638), 'SE': (.77, .638)}
 QUADS = {
     'Wilson Hall': dict(face='NW', floors=3, lh=3.9, parts=[flat(-14, 13, -48.5, -28.0, 9.5, roof=SLATE), part(-14, 13, -62, -48.5, 15.5, plain=1)], fronts=[]),
     'Gabbin Hall': dict(face='NW', floors=2, lh=3.9, base=1.5, void=[(-7.4, 7.4, -1.7, 1)], fronts=[dict(k='stone', a=0, b=-1.7, w=5.6, d=3.6, sw=4.4)]),
@@ -277,4 +273,65 @@ QUADS = {
 }
 for _n in QUADS: BASE.pop(_n, None); CUT.pop(_n, None)
 ADD.pop('Burruss Hall'); ADD['Miller Hall'] = [(ADD['Miller Hall'][0][0], 13, 15.5, AGGREGATE, SLATE, LEVEL)]
+# ---------- PURCELL PARK ----------
+# Houses on the south side of Monument Avenue that the map data leaves out, read off an aerial photo, and the restrooms by the park's parking lot.
+def plain(x, z, w, d, h, turn): return box(x, z - .75 * h, w, d, turn)      # drawn() slides corners south by 0.75 of the height, so undo that
+EXTRA += [(None, None, plain(x, z, w, d, 5.8, turn), 2, 0, 5.8, wall, roof, GABLE) for x, z, w, d, turn, wall, roof in (
+    (-1239.4, 344.8, 13, 8.5, .56, 'siding', SLATE), (-1226, 355.3, 11, 8, .56, BRICK, SLATE), (-1211.3, 362.4, 13, 8.5, .55, 'siding', BROWN), (-1147.3, 398, 14, 9, .51, BRICK, SLATE), (-1118, 415.2, 13, 8.5, .51, 'siding', SLATE))]
+EXTRA += [(None, None, plain(-1134.7, 422.3, 5, 4, 2.6, .51), 1, 0, 2.6, 'siding', BROWN, GABLE), (None, None, plain(-1094, 684, 8, 5.5, 3.2, .7), 1, 0, 3.2, BRICK, BROWN, GABLE)]
+COURTS = [(-1201.7, 408.5, .87, .5, 28, 15)]                                       # basketball: the middle, which way it runs, length, width
+SHELTERS = [(-1187.9, 452.8, 14, 9, .52), (-1097.2, 640.5, 13.6, 11.6, .785)]         # open picnic shelters: the middle, length, width, turn
+# Kids Castle. y: the ground, made level. size: half its width and half its length. walks: raised decks and stairs, as (x, z, height) at each end, and how wide.
+CASTLE = {'at': (-1097, 588), 'y': 5.1, 'size': (24, 21), 'gate': (6, 21.5), 'tower': (-10, 0),
+          'walks': [((13.6, -9, 0), (8.2, -9, 2.4), 2.4), ((8.0, -9, 2.4), (-12.2, -9, 2.4), 3.0), ((-10, -10.4, 2.4), (-10, 7.4, 2.4), 3.6), ((-12, 6, 2.4), (9.4, 6, 2.4), 3.0), ((9.2, 6, 2.4), (15.4, 6, 0), 2.6)]}
+
+# ---------- WARNER COMMONS, THE STUDENT SUCCESS CENTER, FORBES AND ONE HOUSE ----------
+# The same directions as the Quad. js/halls.js draws what goes on them. Read from Google Street View and an aerial photo.
+#   y: the ground floor's height above the sea, less SEA    top: height of the main roof    pitch: how steep a hip roof is    poly: corners in the hall's own directions    world: corners on the map
+#   posts: columns to walk round, (a, b, radius, height)    rails: low walls, (a, b, a, b, from, height)    own: js/halls.js draws the front    sa: where the steps are, when not at a
+def wing(poly=None, top=None, wall=BRICK, roof=FLAT, shape=LEVEL, **more): return {'at': (0, 0, 0, 0), 'poly': poly, 'top': top, 'wall': wall, 'roof': roof, 'shape': shape, 'cap': None, **more}
+FORBES, HOUSE = 'Forbes Center for the Performing Arts', 'the house with the star'
+MORE = {
+    'Hillcrest Hall': dict(face='W', floors=2, lh=3.3, base=.9, void=[(-12, 12, -4.2, 1), (-12, -7.1, -5, 1)], add=[part(-1.2, 5.0, -10.5, -4.0, 8.6, cap=3)], fronts=[dict(k='deep', a=1.85, b=-4.2, w=17.9, d=4.2, sw=4.2)],
+        posts=[(a, -.35, .42, 5) for a in (-10.4, -6.8, -2.4, -.7, 4.4, 6.1, 10.4)] + [(-10.4, -4.4, .42, 5)], rails=[(-6.8, -.35, -.7, -.35, 0, 1), (4.4, -.35, 10.4, -.35, 0, 1), (10.4, -4, 10.4, -.35, 0, 1), (-6.9, -3.2, -6.9, -.35, 0, 1)]),
+    'Wine-Price Building': dict(face='NE', floors=3, lh=3.6, base=.3, wall=BRICK, roof=BROWN, level=1, parts=[wing([(4.4, -22), (37, -22), (37, 1), (4.4, 1)], 9.4, roof=BROWN), wing([(-5.5, -22), (4.4, -22), (4.4, -13.4), (-5.5, -13.4)], 13.2, roof=BROWN)], add=[flat(-22, -12, -10, -4.5, 13.6, 'white', LIGHT, foot=10.6, plain=1)],
+        fronts=[dict(k='canopy', a=-12, b=0, w=9, d=3, sw=9)], posts=[(a, 2.6, .25, 4) for a in (-19, -5)]),
+    'Grafton-Stovall Theatre': dict(face='NW', floors=2, lh=4.6, base=.15, wall=BRICK, roof=SLATE, level=1, add=[wing([(-7, -17), (13, -17), (13, -5), (-7, -5)], 13.6, roof=SLATE, plain=1)], fronts=[dict(k='pavilion', a=-10.5, b=0, w=12.6, d=4.4, sw=12.6)], posts=[(a, 4.0, .4, 4) for a in (-16.4, -12.5, -8.5, -4.6)]),
+    'Mr. Chips': dict(face='N', floors=1, lh=4.2, base=.15, wall=BRICK, roof=BROWN, pitch=.3, fronts=[dict(k='shop', a=0, b=0, w=5, d=1.6, sw=5)]),
+    'Student Success Center': dict(face='NW', floors=2, lh=4.1, y=33.58, wall='pale', roof=FLAT, level=1, top=16, parts=[
+        wing([(-70, -27), (-1.7, -27), (-1.7, 2), (-70, 2)], 8.2, STONE, LIGHT), wing([(-70, -60), (-36, -60), (-36, -27), (-70, -27)], 9.4, 'panel', LIGHT), wing([(10.2, -100), (70, -100), (70, 2), (17.1, 2), (17.1, -5.9), (10.2, -12.1)], 8.6, STONE, LIGHT)], add=[
+        wing([(-9, -38.5), (17.6, -38.5), (17.6, -7.6), (-1.7, -7.6), (-1.7, -25), (-9, -25)], 12.4, 'blueglass', LIGHT), wing([(15, -84), (41, -84), (41, -72.6), (64.6, -72.6), (64.6, -46.2), (60.8, -46.2), (60.8, -7.1), (17.6, -7.1)], 13.2, BRICK, LIGHT, foot=8.6),
+        wing([(20, -70), (56, -70), (56, -12), (20, -12)], 18.6, 'blueglass', LIGHT, foot=13), wing([(24, -64), (50, -64), (50, -22), (24, -22)], 22.4, 'blueglass', LIGHT, foot=18.4), wing([(15, -36), (24.5, -36), (24.5, -24), (15, -24)], 25, BRICK, LIGHT, GABLE, foot=13, at=(15, 24.5, -36, -24), turn=1),
+        wing([(41.6, -83.6), (50, -83.6), (50, -74), (41.6, -74)], 26, 'panel', LIGHT, plain=1), wing([(-32, -22), (-14, -22), (-14, -9), (-32, -9)], 11.6, 'panel', LIGHT, foot=8.2, plain=1)],
+        fronts=[dict(k='atrium', a=7.4, b=-7.6, w=9, d=3.4, sw=9), dict(k='portico', a=30.6, b=-5.6, w=8.4, d=5.4, sw=8.4), dict(k='sidedoor', a=-34, b=0, w=2.6, d=1.4, sw=2.0)], posts=[(-50.7, -3.7, .5, 9)] + [(30.6 + e, -.6, .3, 5) for e in (-3.8, -1.6, 1.6, 3.8)]),
+    FORBES: dict(face='SE', floors=2, lh=5.4, y=19.5, wall='metal', roof=FLAT, level=1, top=10.8, void=[[(1.5, -12), (5.9, -12), (11.3, -66), (6.9, -66)]], parts=[
+        wing(None, 13.2, 'metal', TILE, HIP, pitch=.36, cap=9, world=[(-662, -713.8), (-640, -696.2), (-670.2, -659.8), (-692.4, -678.5)]), wing(None, 12.4, STONE, TILE, HIP, pitch=.36, cap=9, world=[(-634.5, -689.6), (-620.8, -679.2), (-638.9, -657.2), (-652.5, -668.6)]),
+        wing(None, 11.6, STONE, TILE, HIP, pitch=.36, cap=9, world=[(-724.8, -626.7), (-691.8, -604.3), (-703.2, -588.2), (-736.3, -610.9)]), wing([(-75, -34), (75, -34), (75, 2), (-75, 2)], 10.8, STONE, FLAT)], add=[
+        wing(None, 17, 'metal', FLAT, world=[(-711.6, -653.2), (-684, -637.8), (-695, -625.6), (-720.4, -642.2)]), wing(None, 21, 'metal', FLAT, plain=1, world=[(-690.6, -644.4), (-683.4, -640.4), (-686.8, -634.6), (-694, -638.6)]), wing([(1.3, -14.4), (6.1, -14.4), (11.5, -63.8), (6.7, -63.8)], 10.7, 'metal', FLAT, foot=3.5, plain=1)],
+        fronts=[dict(k='plaza', a=3.6, b=-13.4, w=4, d=0, sw=4, flat=1, sign=(-20.5, 15.4)), dict(k='mainstreet', a=36, b=-.7, w=6, d=0, sw=4, flat=1, up=4.0)],
+        rails=[(-11.8, -11.4, 2.0, -11.4, 0, 3.6), (5.2, -11.4, 14, -11.4, 0, 3.6), (-11.4, -13.4, -11.4, -11, 0, 3.6), (13.6, -13.4, 13.6, -11, 0, 3.6)]),
+    HOUSE: dict(face='HOUSE', floors=2, lh=3.05, base=.85, wall=BRICK, roof=GREY, pitch=.55, nameless=1, void=[(-7, 7, -2.7, 1), (3.3, 7, -9.5, 1)], add=[part(-5.6, -1.4, -7, -2.5, 6.4, BRICK, GREY, GABLE, turn=1), part(-1, 3.45, -9.4, -5.4, 6.4, BRICK, GREY, GABLE)], fronts=[dict(k='house', a=-1.6, b=-2.7, w=9.6, d=2.7, sw=1.7, sa=-4.7)],
+        posts=[(a, -.3, .24, 4) for a in (-6.2, -3.4, 0, 3.1)] + [(6.1, b, .28, 4) for b in (-.3, -4.6, -9)], rails=[(-3.4, -.3, 3.1, -.3, 0, .8), (-6.3, -2.6, -6.3, -.3, 0, .8), (3.2, -2.6, 3.2, -.3, 0, .8)]),
+}
+for _n in MORE: BASE.pop(_n, None); CUT.pop(_n, None); ADD.pop(_n, None)
+QUADS.update(MORE); STAR_HOUSE = 921841172                                           # that house's number in the map data
+
+# The walking tunnel under South Main Street, and the sunken courts at its two ends. In the same directions as Forbes: a runs north-east, b towards the Quad.
+MAIN = {'mid': (-655.5, -633.9), 'axis': (.604, -.797), 'west': (3.7, 4.0, 19.5), 'east': (2.6, 33.0, 19.85), 'w': 5.0, 'h': 3.0, 'street': 23.2, 'plaza': (-13, 17.4, -14.4), 'court': (-5.6, 9.8, 37.4),
+        'stairs': [dict(top=(15.9, 4.4), way=(0, -1), w=2.6, run=11.5, risers=23, foot=19.5), dict(top=(21.4, 34.4), way=(-1, 0), w=2.6, run=11.5, risers=23, foot=19.85), dict(top=(-17.4, 34.4), way=(1, 0), w=2.6, run=11.5, risers=24, foot=19.85)]}
 HAS_BAY = [n for n, h in QUADS.items() if h['fronts'] and h['fronts'][0]['k'] == 'gallery']
+
+# ---------- PARKING DECKS YOU CAN WALK THROUGH ----------
+# y: height of the lowest floor.  h: from one floor to the next.  n: how many floors, with the open roof.  style: how js/decks.js draws the outside.
+# ins: the ways in, as (x, z, width), or (x, z, width, floor) where the nearest floor isn't the right one.  Every deck has one ramp up the middle, so each floor is reached on foot.
+# towers: stair towers, as (x, z, wide, deep, metres above the roof floor, wall, roof, shape)
+DECKS = {
+    'Grace Street Parking Deck': dict(y=28.3, h=3.12, n=9, style='grace', ins=[(-206.5, -555.5, 7), (-181.0, -529.5, 7)], towers=[(-192.5, -575.5, 7, 5.4, 4.2, 'dark', FLAT, LEVEL)]),
+    'Cantrell Avenue Parking Deck': dict(y=30.6, h=3.05, n=3, style='brick', ins=[(-139.0, -603.2, 7), (-85.6, -614.3, 7, 2), (-95.4, -565.6, 7, 2)], towers=[(-142.6, -596.6, 6, 9, 3.4, BRICK, FLAT, LEVEL)]),
+    'Mason Street Parking Deck': dict(y=24.7, h=3.25, n=6, style='arches', ins=[(-254.7, -754.8, 7), (-279.9, -724.9, 7), (-267.3, -739.9, 9)], towers=[(-324.5, -833, 9, 9, 4.4, WHITE, TILE, HIP), (-366.5, -783.5, 9, 9, 4.4, WHITE, TILE, HIP), (-247.5, -767.4, 9, 9, 4.4, WHITE, TILE, HIP), (-287.6, -719.6, 9, 9, 4.4, WHITE, TILE, HIP)]),
+    'Warsaw Avenue Parking Deck': dict(y=18.2, h=3.17, n=7, style='grey', ins=[(-776.5, -648.0, 7, 0), (-804.8, -728.7, 7, 0)], towers=[(-745.0, -683.7, 8, 8, 4, STONE, FLAT, LEVEL), (-838.0, -685.2, 7, 7, 4, STONE, FLAT, LEVEL)]),
+    'Chesapeake Avenue Deck': dict(y=14.2, h=3.17, n=5, style='punched', ins=[(-789.9, -894.2, 6, 0), (-775.6, -884.3, 6, 0), (-726.4, -937.1, 4, 0)], towers=[(-725.6, -943.6, 8, 8, 4.6, BRICK, 'grey', HIP), (-818.6, -915.2, 8, 8, 4.6, BRICK, 'grey', HIP)]),
+    'Champions Drive Parking Deck': dict(y=15.3, h=3.17, n=7, style='grey', ins=[(-466.0, -41.6, 7, 0), (-495.5, -121.4, 6, 0)]),
+    'Ballard Parking Deck': dict(y=59.3, h=3.1, n=7, style='grey', ins=[(923.3, 338.3, 7, 1), (932.6, 418.0, 7, 1), (905.0, 509.5, 6, 0)]),
+}
+for _n in DECKS: ADD.pop(_n, None)

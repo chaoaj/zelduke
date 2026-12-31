@@ -1,7 +1,7 @@
 // Moving Bowers, and the camera that follows him. Walking, running, jumping, gliding and wading.
 import * as THREE from 'three';
 import { clamp, damp, dampAngle, lerp, smooth } from './util.js';
-import { heightAt, normalAt, floorAt, slide, openAt, tunnelAt, onSpan, lakeAt, DEEP } from './world.js';
+import { heightAt, normalAt, floorAt, slide, openAt, tunnelAt, deckIn, onSpan, lakeAt, DEEP } from './world.js';
 
 const R = 0.42, WALK = 5.2, SPRINT = 10.4, GRAVITY = 15, JUMP = 6.4, GLIDE = 11, AIMWALK = 2.6;
 const v = new THREE.Vector3(), want = new THREE.Vector3(), pivot = new THREE.Vector3(), back = new THREE.Vector3(), side = new THREE.Vector3();
@@ -66,7 +66,7 @@ export class Player {
     let over = lerp(0.12, 0.95 * Math.min(1, 0.22 + c.aspect * 0.6), a); while (over > 0.12 && !openAt(pivot.x + side.x * (over + 0.2), pivot.y, pivot.z + side.z * (over + 0.2), this.below)) over -= 0.12; pivot.addScaledVector(side, Math.max(0.12, over));
     const rb = this.rb = damp(this.rb || 0, smooth(6, 10, this.speed), 5, dt), far = lerp(5.4 + rb * 0.9 + (this.gliding ? 2.2 : 0), 3.05, a); let hit = far;
     for (let t = 0.3; t <= far; t += 0.2) { v.copy(pivot).addScaledVector(back, t); if (!openAt(v.x, v.y, v.z, this.below)) { hit = Math.max(0.5, t - 0.3); break; } }
-    this.dist = hit < this.dist ? damp(this.dist, hit, 30, dt) : damp(this.dist, hit, 4, dt); c.position.copy(pivot).addScaledVector(back, this.dist); if (!this.below) c.position.y = Math.max(c.position.y, heightAt(c.position.x, c.position.z) + 0.25);
+    this.dist = hit < this.dist ? damp(this.dist, hit, 30, dt) : damp(this.dist, hit, 4, dt); c.position.copy(pivot).addScaledVector(back, this.dist); if (!this.below && !deckIn(c.position.x, c.position.z)) c.position.y = Math.max(c.position.y, heightAt(c.position.x, c.position.z) + 0.25);
     c.rotation.set(this.camPitch, this.camYaw + Math.PI, 0, 'YXZ'); this.shake = Math.max(0, this.shake - dt * 1.4); if (this.shake > 0 && !this.calm) { const s = this.shake * this.shake * 0.16, t = performance.now() / 1000; c.position.y += Math.sin(t * 83) * s; }
     this.fov = damp(this.fov, lerp(this.calm ? 58 : 58 + rb * 7, 37, a), 9, dt); const fov = widen(this.fov, c.aspect); if (Math.abs(c.fov - fov) > 0.01) { c.fov = fov; c.updateProjectionMatrix(); } c.updateMatrixWorld();
   }

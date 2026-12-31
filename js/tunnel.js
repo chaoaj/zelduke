@@ -15,14 +15,14 @@ const mirror = g => { g.scale(-1, 1, 1); const x = g.index.array; for (let i = 0
 const flat = (pts, deep, c) => tint(new THREE.ExtrudeGeometry(new THREE.Shape(pts.map(q => new THREE.Vector2(...q))), { depth: deep, bevelEnabled: false }).translate(0, 0, -deep), c);
 
 // Painted lettering on a board. ink on ground colours here all have a contrast of 7 to 1 or better.
-function board(lines, w, h, ink, back, edge, face = '"Marcellus", serif') {
+export function board(lines, w, h, ink, back, edge, face = '"Marcellus", serif') {
   const c = document.createElement('canvas'), k = c.getContext('2d'); c.width = 1024; c.height = Math.round(1024 * h / w); k.fillStyle = back; k.fillRect(0, 0, c.width, c.height); if (edge) { k.strokeStyle = edge; k.lineWidth = 12; k.strokeRect(10, 10, c.width - 20, c.height - 20); }
   let size = c.height / lines.length * 0.78; const set = () => { k.font = `700 ${size}px ${face}`; }; set(); while (Math.max(...lines.map(t => k.measureText(t).width)) > c.width - 70) { size *= 0.95; set(); } k.fillStyle = ink; k.textAlign = 'center'; k.textBaseline = 'middle'; lines.forEach((t, i) => k.fillText(t, c.width / 2, c.height * (i + 0.5) / lines.length + size * 0.05));
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), toon({ map: t }, { fLight: 'outgoingLight+=diffuseColor.rgb*(.08+.45*uNight);' })); m.receiveShadow = true; return m;
 }
 
 export function makeTunnels(L) {
-  const group = new THREE.Group(), shrubs = []; for (const t of W.tunnels) { inside(t, L, group); mouths(t).forEach((m, i) => mouth(t, m, i, group, shrubs)); } group.add(plantShrubs(shrubs)); return group;
+  const group = new THREE.Group(), shrubs = []; for (const t of W.tunnels) if (t.wing) { inside(t, L, group); mouths(t).forEach((m, i) => mouth(t, m, i, group, shrubs)); } group.add(plantShrubs(shrubs)); return group;
 }
 
 function mouth(t, m, which, group, shrubs) {
@@ -61,8 +61,8 @@ function inside(t, L, group) {
   place(0, t.l, -w - k, w + k, t.h, t.h + k, '#b9b7ae');
   for (const s of [-1, 1]) for (let a = 1.1; a < t.l - 0.6; a += 1.5) { place(a - 0.6, a + 0.6, s * (w - 0.27) - 0.13, s * (w - 0.27) + 0.13, t.h - 0.15, t.h, '#6d6e70'); place(a - 0.54, a + 0.54, s * (w - 0.29) - 0.08, s * (w - 0.29) + 0.08, t.h - 0.175, t.h - 0.15, '#fff3cf'); }
   for (let a = 5; a < t.l - 2; a += 6.5) place(a - 0.16, a + 0.16, -0.55, 0.55, 0, 0.014, '#3b3c3e'); const hole = tint(new THREE.CylinderGeometry(0.42, 0.42, 0.02, 24).translate(0.35, 0.006 + (t.yb - t.ya) * 9 / t.l, 9), '#6a6b6e'); g.push(hole);
-  const o = new THREE.Mesh(mergeGeometries(g), toon({ vertexColors: true }, { uniforms: L, fPars: 'uniform vec4 uTA,uTB;',
-    fColor: 'vec2 ab0=uTA.zw-uTA.xy; float s0=dot(vW.xz-uTA.xy,ab0/length(ab0)), j=abs(fract(s0/1.22)-.5)*1.22; diffuseColor.rgb*=mix(1.,.84,smoothstep(.595,.605,j)*step(.6,diffuseColor.r))*(.90+.16*vnoise(vec2(s0*1.3,vW.y*2.)));',
-    fLight: 'float ln=length(ab0), y0=mix(uTB.x,uTB.y,s0/ln), in1=smoothstep(-1.,8.,s0)*smoothstep(-1.,8.,ln-s0); outgoingLight*=mix(1.,.30,in1); outgoingLight+=diffuseColor.rgb*vec3(1.,.86,.60)*in1*(.34+.34*smoothstep(0.,uTB.w,vW.y-y0)); if(diffuseColor.r>.9&&diffuseColor.b<.78) outgoingLight=vec3(2.3,2.,1.4);' }));
+  const o = new THREE.Mesh(mergeGeometries(g), toon({ vertexColors: true }, { uniforms: { uTa: { value: new THREE.Vector4(...t.a, ...t.b) }, uTb: { value: new THREE.Vector4(t.ya, t.yb, t.w, t.h) } }, fPars: 'uniform vec4 uTa,uTb;',
+    fColor: 'vec2 ab0=uTa.zw-uTa.xy; float s0=dot(vW.xz-uTa.xy,ab0/length(ab0)), j=abs(fract(s0/1.22)-.5)*1.22; diffuseColor.rgb*=mix(1.,.84,smoothstep(.595,.605,j)*step(.6,diffuseColor.r))*(.90+.16*vnoise(vec2(s0*1.3,vW.y*2.)));',
+    fLight: 'float ln=length(ab0), y0=mix(uTb.x,uTb.y,s0/ln), in1=smoothstep(-1.,8.,s0)*smoothstep(-1.,8.,ln-s0); outgoingLight*=mix(1.,.30,in1); outgoingLight+=diffuseColor.rgb*vec3(1.,.86,.60)*in1*(.34+.34*smoothstep(0.,uTb.w,vW.y-y0)); if(diffuseColor.r>.9&&diffuseColor.b<.78) outgoingLight=vec3(2.3,2.,1.4);' }));
   o.position.set(t.a[0], t.ya, t.a[1]); o.rotation.y = Math.atan2(t.ux, t.uz); o.castShadow = o.receiveShadow = true; group.add(o);
 }

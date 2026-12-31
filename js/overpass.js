@@ -8,7 +8,7 @@ import { mergeGeometries } from './merge.js';
 import { plantShrubs } from './shrubs.js';
 import { strip, along, beside, chainLink } from './shapes.js';
 
-const DECK = '#b7b0a1', WALK = '#c9c3b4', KERB = '#a8a191', CONCRETE = '#bdb5a3', STEEL = '#9db8ae', TAR = '#54565a', LINE = '#efece0', YELLOW = '#d9a92e', POST = '#5d7069', GLOBE = '#fff1cc', GUARD = '#6f6a60', WIRE = '#7f8f88';
+const DECK = '#b7b0a1', WALK = '#c9c3b4', KERB = '#a8a191', CONCRETE = '#bdb5a3', STEEL = '#9db8ae', TAR = '#54565a', LINE = '#efece0', YELLOW = '#d9a92e', POST = '#5d7069', GLOBE = '#fff1cc', GUARD = '#8c9092', WIRE = '#7f8f88';
 
 export function makeOverpass({ paint, box, cyl, bar }) {
   const O = W.overpass, [ux, uz] = O.axis, [s0, s1] = O.deck, [N, S] = O.edges, [w0, w1] = O.walk, L = O.length, group = new THREE.Group(), g = [], out = [];
@@ -38,10 +38,17 @@ export function makeOverpass({ paint, box, cyl, bar }) {
   { const p = O.pier, low = Math.min(...[-7, 0, 9].map(d => heightAt(...at(p - O.skew * d, d)))) - 1; slab(p - 0.7, p + 0.7, N + 0.2, S - 0.2, -3.3, -2.06, CONCRETE, 1, 1); for (const d of [-5.6, -1, 3.6, 8.2]) { const s = p - O.skew * d, top = y(s) - 3.2; g.push(cyl(0.5, 0.5, top - low, s, (top + low) / 2, d, CONCRETE, 18)); } }
   for (const [t, dir] of [[0, -1], [L, 1]]) { slab(Math.min(t, t + dir * 1.6), Math.max(t, t + dir * 1.6), N, S, -7.5, -0.28, CONCRETE, 1, 1); for (const d of [N, S - 0.4]) { const s = t - O.skew * d; slab(Math.min(s, s + dir * 9), Math.max(s, s + dir * 9), d, d + 0.4, -5.5, 0.05, CONCRETE); } }
   // ---------- the ways up to it. These follow the ground ----------
-  const west = [...O.west, at(s0, 0)], east = [at(s1, 0), ...O.east], guard = (line, to) => { out.push(strip(line, 0.07, 0.42, 0.74, GUARD), strip(line, 0.1, 0.55, 0.6, '#4f4b45')); for (const [x, z] of along(line, 1.9, 0.3)) out.push(box(0.14, 0.95, 0.14, x, heightAt(x, z) + 0.2, z, '#4a4039')); };
-  guard(beside(west, -6.1)); guard(beside(east, -6.1)); guard(beside(west.slice(3), 10.1));
+  const west = O.west, east = O.east, guard = (line, to) => { out.push(strip(line, 0.07, 0.42, 0.74, GUARD), strip(line, 0.1, 0.55, 0.6, '#5f6365')); for (const [x, z] of along(line, 1.9, 0.3)) out.push(box(0.14, 0.95, 0.14, x, heightAt(x, z) + 0.2, z, '#4a4039')); };
+  guard(beside(west.slice(4), -6.1)); guard(beside(east, -6.1));
+  // The road's lines carry on past the bridge, so they meet the ones on the deck.
+  for (const line of [west.slice(4), east]) { for (const d of [-0.14, 0.14]) out.push(strip(beside(line, d), 0.1, -0.02, 0.05, YELLOW)); for (const d of [-3.75, 3.75]) out.push(strip(beside(line, d), 0.12, -0.02, 0.05, LINE)); }
+  { const p = beside(west.slice(3, 5), 0)[1], q = beside(west.slice(3, 6), 3.4)[1]; out.push(strip([p, q], 0.5, -0.02, 0.06, LINE)); }      // the stop line before the crosswalk
+  // West of the bridge the concrete wall and its fence follow the curve of the sidewalk.
+  { const line = beside(west.slice(4), 10.1), pts = along(line, 2.4).map(([x, z]) => [x, z]); pts.push(line[line.length - 1]); out.push(strip(line, 0.4, -0.5, 0.86, CONCRETE), strip(line, 0.5, 0.84, 0.93, '#c9c1b0')); let run = 0; const k0 = [];
+    pts.forEach(([x, z], i) => { const h = heightAt(x, z); if (i) run += Math.hypot(x - pts[i - 1][0], z - pts[i - 1][1]); out.push(bar([x, h + 0.8, z], [x, h + 2.6, z], 0.035, WIRE, 5)); if (i) for (const t of [0.95, 2.58]) out.push(bar([pts[i - 1][0], heightAt(...pts[i - 1]) + t, pts[i - 1][1]], [x, h + t, z], 0.026, WIRE, 4)); k0.push([x, h, z, run]); });
+    const c = Math.cos(group.rotation.y), s = Math.sin(group.rotation.y), back = (x, h, z) => { const a = x - O.start[0], b = z - O.start[1]; return [c * a - s * b, h, s * a + c * b]; }; for (let i = 1; i < k0.length; i++) { const k = wire.p.length / 3; for (const [x, h, z, u] of [k0[i - 1], k0[i]]) for (const t of [0.93, 2.6]) { wire.p.push(...back(x, h + t, z)); wire.n.push(0, 0.3, -1); wire.u.push(u / 0.16, t / 0.16); } wire.i.push(k, k + 2, k + 3, k, k + 3, k + 1); } }
   const onDeck = (a, b, d) => { const n = Math.ceil(Math.abs(b - a) / 1.9); slab(a, b, d - 0.035, d + 0.035, 0.42, 0.74, GUARD); for (let k = 0; k <= n; k++) { const s = a + (b - a) * k / n; g.push(box(0.14, 0.9, 0.14, s, y(s) + 0.3, d, '#4a4039')); } }; onDeck(s0, -O.skew * N - 3, N + 0.3); onDeck(s0, -O.skew * S - 3 < s0 ? s0 + 0.1 : -O.skew * S - 3, S - 0.3); onDeck(L - O.skew * N + 3 > s1 ? s1 - 0.1 : L - O.skew * N + 3, s1, N + 0.3); onDeck(L - O.skew * S + 3, s1, S - 0.3);
-  const rail2 = beside(west.slice(4), 5.5); for (const h of [0.55, 1.02]) out.push(strip(rail2, 0.05, h, h + 0.05, '#8b9096')); for (const [x, z] of along(rail2, 2.4)) out.push(cyl(0.035, 0.035, 1.1, x, heightAt(x, z) + 0.5, z, '#8b9096', 8));      // the metal rail between the sidewalk and the road
+  const rail2 = beside(west.slice(4, 6), 5.5); for (const h of [0.55, 1.02]) out.push(strip(rail2, 0.05, h, h + 0.05, '#b9bdbf')); for (const [x, z] of along(rail2, 2.4)) out.push(cyl(0.035, 0.035, 1.1, x, heightAt(x, z) + 0.5, z, '#8b9096', 8));      // the metal rail between the sidewalk and the road
   for (const [x, z, a] of along(beside(west, 5.7), 22, 8)) if (Math.hypot(x - O.signal[0], z - O.signal[1]) > 3 && x > O.signal[0]) out.push(...lamp(x, heightAt(x, z), z, a + Math.PI / 2)); for (const [x, z, a] of along(beside(east, 5.7), 22, 6)) out.push(...lamp(x, heightAt(x, z), z, a + Math.PI / 2));
   const hedge = along(beside(east, 10.6).slice(0, 4), 0.95).map(([x, z]) => ['low', x, heightAt(x, z), z, 1.25]);
   // The signal at the crosswalk to White Hall: a mast arm over the road, and push buttons.

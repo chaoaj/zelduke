@@ -1,7 +1,7 @@
 // The ground you walk on, the water, the hills beyond the map, and the bridges and tunnels.
 import * as THREE from 'three';
 import { FOG, G, NOISE, toon } from './materials.js';
-import { W, X0, X1, Z0, Z1, CELL, NX, NZ, land, ground, heightAt, onSpan } from './world.js';
+import { W, X0, X1, Z0, Z1, CELL, NX, NZ, land, ground, edges, heightAt, onSpan } from './world.js';
 import { canvas, paint, texture, whole } from './ground.js';
 import { clamp, fbm2, lerp, noise2, smooth } from './util.js';
 import { mergeGeometries } from './merge.js';
@@ -9,12 +9,13 @@ import { makeTunnels } from './tunnel.js';
 
 const TILE = 160; let N;                                      // the ground is cut into 160-metre squares, N steps along each side
 // Shared by the shaders that need to know the height of the ground or how tall the grass is.
-export const L = { uLand: { value: null }, uCover: { value: null }, uLamps: { value: null }, uTA: { value: new THREE.Vector4(1e6, 0, 1e6, 1) }, uTB: { value: new THREE.Vector4(0, 0, 0, 0) }, uLampBox: { value: new THREE.Vector4() } };
+export const L = { uLand: { value: null }, uCover: { value: null }, uEdge: { value: null }, uLamps: { value: null }, uTA: { value: [0, 1].map(() => new THREE.Vector4(1e6, 0, 1e6, 1)) }, uTB: { value: [0, 1].map(() => new THREE.Vector4(0, 0, 0, 0)) }, uLampBox: { value: new THREE.Vector4() } };
 const LAND = /* glsl */`
-uniform highp sampler2D uLand; uniform sampler2D uCover;
+uniform highp sampler2D uLand; uniform sampler2D uCover, uEdge;
 float landAt(vec2 p){ vec2 q=(p-vec2(X0,Z0))/CELL; vec2 i=clamp(floor(q),vec2(0.),vec2(NX-2.,NZ-2.)), f=clamp(q-i,0.,1.); ivec2 k=ivec2(i);
   return mix(mix(texelFetch(uLand,k,0).r,texelFetch(uLand,k+ivec2(1,0),0).r,f.x),mix(texelFetch(uLand,k+ivec2(0,1),0).r,texelFetch(uLand,k+ivec2(1,1),0).r,f.x),f.y); }
-float coverAt(vec2 p){ return texture2D(uCover,(p-vec2(X0,Z0))/vec2(SX,SZ)).r; }`;
+float coverAt(vec2 p){ return texture2D(uCover,(p-vec2(X0,Z0))/vec2(SX,SZ)).r; }
+float edgeAt(vec2 p){ return texture2D(uEdge,(p-vec2(X0,Z0))/vec2(SX,SZ)).r*2.6-1.6; }`;
 export const landCode = () => { const f = n => n.toFixed(2); return LAND.replaceAll('NX', f(NX)).replaceAll('NZ', f(NZ)).replaceAll('X0', f(X0)).replaceAll('Z0', f(Z0)).replaceAll('CELL', f(CELL)).replaceAll('SX', f(X1 - X0)).replaceAll('SZ', f(Z1 - Z0)); };
 // The colour of grass at a place. The blades and the ground use the same one, so they blend.
 export const GRASS = /* glsl */`vec3 lawnCol(vec2 p,float tall){ float n=vnoise(p*.017),m=vnoise(p*.11+9.); vec3 c=mix(vec3(.118,.196,.052),vec3(.215,.275,.082),smoothstep(.2,.8,n)); c=mix(c,vec3(.29,.29,.09),smoothstep(.55,.95,m)*.35*tall); return c*mix(1.16,1.,tall); }`;
@@ -27,7 +28,9 @@ export function makeMaps() {
   // Grass height, one spot per metre: long in rough ground, mown short on lawns, none on anything hard.
   const tall = [150, 34, 96, 0, 0, 0, 0, 0, 0, 0], c = new Uint8Array(ground.length); for (let i = 0; i < c.length; i++) c[i] = tall[ground[i]];
   const t = new THREE.DataTexture(c, X1 - X0, Z1 - Z0, THREE.RedFormat, THREE.UnsignedByteType); t.minFilter = t.magFilter = THREE.LinearFilter; t.unpackAlignment = 1; t.needsUpdate = true; L.uCover.value = t;
-  const u = W.tunnels[0]; if (u) { L.uTA.value.set(...u.a, ...u.b); L.uTB.value.set(u.ya, u.yb, u.w, u.h); }
+  // Metres to the nearest hard edge: 1 or more out on the grass, below 0 on a path, and below -1.1 inside a parking deck, where the ground is cut away.
+  const e = new THREE.DataTexture(edges, X1 - X0, Z1 - Z0, THREE.RedFormat, THREE.UnsignedByteType); e.minFilter = e.magFilter = THREE.LinearFilter; e.unpackAlignment = 1; e.needsUpdate = true; L.uEdge.value = e;
+  W.tunnels.forEach((u, i) => { L.uTA.value[i].set(...u.a, ...u.b); L.uTB.value[i].set(u.ya, u.yb, u.w, u.h); });
 }
 
 // ---------- GROUND ----------
@@ -44,10 +47,11 @@ export class Ground {
   }
   material() {
     return toon({ map: null }, { relief: 'world', uniforms: L,
-      fPars: `${GRASS} uniform vec4 uTA,uTB,uLampBox; uniform sampler2D uLamps; varying vec2 vG;`, vPars: 'attribute vec2 aG; varying vec2 vG;', vPos: 'vG=aG;',
+      fPars: `${landCode()} ${GRASS} uniform vec4 uTA[2],uTB[2],uLampBox; uniform sampler2D uLamps; varying vec2 vG;`, vPars: 'attribute vec2 aG; varying vec2 vG;', vPos: 'vG=aG;',
       fColor: /* glsl */`
         // Cut the ground open where a tunnel runs through it.
-        { vec2 ab=uTA.zw-uTA.xy; float l=length(ab); vec2 u=ab/l, q=vW.xz-uTA.xy; float t=dot(q,u), s=abs(dot(q,vec2(-u.y,u.x))), y=mix(uTB.x,uTB.y,clamp(t/l,0.,1.)); if(t>-.05&&t<l+.05&&s<uTB.z*.5+.02&&vW.y<y+uTB.w+.1&&vW.y>y-.6) discard; }
+        if(edgeAt(vW.xz)<-1.1) discard;
+        for(int i=0;i<2;i++){ vec4 A=uTA[i], B=uTB[i]; vec2 ab=A.zw-A.xy; float l=length(ab); vec2 u=ab/l, q=vW.xz-A.xy; float t=dot(q,u), s=abs(dot(q,vec2(-u.y,u.x))), y=mix(B.x,B.y,clamp(t/l,0.,1.)); if(t>-.05&&t<l+.05&&s<B.z*.5+.02&&vW.y<y+B.w+.1&&vW.y>y-.6) discard; }
         vec4 on=diffuseColor; float slope=1.-normalize(vec3(vG.x,1.,vG.y)).y, near=smoothstep(130.,20.,length(vW-cameraPosition));
         vec3 g=lawnCol(vW.xz,.45);
         vec4 a=flatTx(vW.xz,.34,2.), b=flatTx(vW.zx+4.,.063,2.);
@@ -145,7 +149,7 @@ export function makeSpans() {
     for (let i = 0; i < p.count; i++) { const s = p.getZ(i) + (s0 + s1) / 2, d = p.getX(i) + (d0 + d1) / 2, h = p.getY(i) + (h0 + h1) / 2, y = o.ya + (o.yb - o.ya) * s / o.l; p.setXYZ(i, o.a[0] + o.ux * s - o.uz * d, y + h, o.a[1] + o.uz * s + o.ux * d); }
     g.computeVertexNormals(); g.scale(1, 1, 1); if (true) { const x = g.index.array; for (let i = 0; i < x.length; i += 3) { const t = x[i]; x[i] = x[i + 1]; x[i + 1] = t; } g.computeVertexNormals(); } parts.push(tint(g, c));
   };
-  for (const b of W.bridges) if (b.k !== 'carrier') {      // Carrier Drive is in overpass.js
+  for (const b of W.bridges) if (b.k !== 'carrier' && b.k !== 'castle') {      // those are in overpass.js and castle.js
     const w = b.w / 2, top = b.k === 'road' ? '#54565a' : b.k === 'rail' ? '#7b746b' : '#b9b2a4', deck = b.k === 'walk' ? 0.35 : 0.95;
     box(b, 0, b.l, -w, w, -deck, 0, '#a7a196'); box(b, 0, b.l, -w + 0.3, w - 0.3, -0.05, 0.02, top);
     if (b.k === 'road' && b.w > 13) for (const d of [-0.14, 0.14]) box(b, 0, b.l, d - 0.05, d + 0.05, 0, 0.03, '#d9a92e');

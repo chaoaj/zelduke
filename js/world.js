@@ -4,6 +4,7 @@ import { clamp } from './util.js';
 
 export const W = { round: [] };                                          // filled in by loadWorld(): roads, buildings, marks and so on
 export let X0, X1, Z0, Z1, CELL, NX, NZ, land;                // land: ground heights on a grid, one every CELL metres
+export let edges;                                             // edges: how far each square metre is from anything hard. See makeMaps in land.js
 export let ground;                                            // ground: what covers each square metre
 export const KIND = { rough: 0, lawn: 1, wood: 2, turf: 3, path: 4, tar: 5, house: 6, water: 7, court: 8, bed: 9 };
 const EDGE = 26;                                              // how close to the end of the map you may walk
@@ -19,7 +20,7 @@ export function points(a) { const out = []; let x = 0, z = 0; for (let i = 0; i 
 export async function loadWorld() {
   const [w, hs, gr, tr] = await Promise.all([fetch('data/world.json').then(r => { if (!r.ok) throw new Error(`world.json: ${r.status}`); return r.json(); }), unzip('terrain.dat'), unzip('ground.dat'), unzip('trees.dat')]);
   Object.assign(W, w); [X0, X1, Z0, Z1, CELL] = w.size; NX = (X1 - X0) / CELL + 1; NZ = (Z1 - Z0) / CELL + 1;
-  const d = new Int16Array(hs); land = new Float32Array(NX * NZ); ground = new Uint8Array(gr);
+  const d = new Int16Array(hs); land = new Float32Array(NX * NZ); { const n = gr.byteLength / 2; ground = new Uint8Array(gr, 0, n); edges = new Uint8Array(gr, n); }
   for (let j = 0, first = 0; j < NZ; j++) { let v = first = first + d[j * NX]; land[j * NX] = v / 50; for (let i = 1; i < NX; i++) { v += d[j * NX + i]; land[j * NX + i] = v / 50; } }
   const t = new DataView(tr); W.trees = []; for (let o = 0; o < tr.byteLength; o += 6) W.trees.push({ x: t.getInt16(o, true) / 10, z: t.getInt16(o + 2, true) / 10, k: t.getUint8(o + 4), s: t.getUint8(o + 5) / 100 });
   for (const k of ['roads', 'areas', 'lakes']) for (const o of W[k]) o.p = points(o.p);
@@ -38,7 +39,7 @@ export async function loadWorld() {
   W.porches = W.porches.map(([n, x, z, nx, nz, w, d, y, run, risers, top]) => ({ n, x, z, nx, nz, w, d, y, run, risers, top }));
   for (const o of W.porches) if (o.top) { const at = (s, t) => [o.x + o.nx * s + o.nz * t, o.z + o.nz * s - o.nx * t]; for (const t of o.cols = [-1, -1 / 3, 1 / 3, 1].map(k => k * (o.w / 2 - 0.85))) { const [x, z] = at(o.d - 0.75, t); W.round.push({ x, z, r: 0.6, h: 14 }); } for (const k of [-1, 1]) wall(...at(o.d - 0.1, k * (o.w / 2 - 0.35)), ...at(o.d + o.run, k * (o.w / 2 - 0.35)), 2.1); }
   const S = W.stadium; for (const [q, y] of S.rails) for (let i = 2; i < q.length; i += 2) wall(q[i - 2], q[i - 1], q[i], q[i + 1], 1, y); for (const [ax, az, bx, bz, y] of S.landing) wall(ax, az, bx, bz, 1.1, y); W.round.push({ x: S.booth[0], z: S.booth[1], r: 2.3, h: 3 }); for (const [, posts] of S.gates) for (const [x, z] of posts) W.round.push({ x, z, r: 0.5, h: 5 });
-  for (const t of W.tunnels) for (const m of mouths(t)) {      // the front walls at each end of a tunnel
+  for (const t of W.tunnels) if (t.wing) for (const m of mouths(t)) {      // the front walls at each end of a tunnel
     const at = d => { const [f, h] = wallLine(t, d); return [m.x + m.ox * f + m.oz * d, m.z + m.oz * f - m.ox * d, h]; }, e = t.w / 2 + t.wing[0], n = 5;
     for (const s of [-1, 1]) { const stops = [t.w / 2 + 0.1, ...[...Array(n + 1).keys()].map(k => e + t.wing[1] * k / n)]; for (let k = 1; k < stops.length; k++) { const p = at(s * stops[k - 1]), q = at(s * stops[k]); wall(p[0], p[1], q[0], q[1], (p[2] + q[2]) / 2 - 0.1, m.y); } }
   }
@@ -48,7 +49,15 @@ export async function loadWorld() {
   for (const [k, h] of [['net', 0], ['fence', 0], ['solar', 1.7]]) for (const [ax, az, bx, bz, tall] of W.props[k]) wall(ax, az, bx, bz, h || tall);
   W.kerbs = W.kerbs.map(points); W.handrails = W.handrails.map(points);
   { const O = W.overpass, [ux, uz] = O.axis, at = (s, d) => [O.start[0] + ux * s - uz * d, O.start[1] + uz * s + ux * d], y = s => O.y[0] + (O.y[1] - O.y[0]) * (s - O.deck[0]) / (O.deck[1] - O.deck[0]);      // lamp posts on the Carrier Drive bridge
+    for (const [line, d, h] of [[O.west.slice(4), 10.1, 2.6], [O.west.slice(4), -6.1, 0.85], [O.east, -6.1, 0.85]]) line.forEach((q, i) => { if (!i) return; const p = line[i - 1], l = Math.hypot(q[0] - p[0], q[1] - p[1]), nx = -(q[1] - p[1]) / l * d, nz = (q[0] - p[0]) / l * d; wall(p[0] + nx, p[1] + nz, q[0] + nx, q[1] + nz, h); });      // the rails and the fence on the ways up to it
     O.lamps = [5, 27, 49, 71, 93].map(s => [s, O.walk[0] + 0.45]); for (const [s, d] of O.lamps) wall(...at(s - 0.12, d), ...at(s + 0.12, d), 4, y(s)); W.round.push({ x: O.signal[0], z: O.signal[1], r: 0.25, h: 6 }); }
+  // Parking decks: walls beside the ramps, columns, and a few parked cars.
+  for (const b of W.buildings) if (b.k) {
+    const K = b.k, at = (a, q) => deckAt(K, a, q), roof = (K.n - 1) * K.h, fence = (a0, s0, a1, s1, low, h) => wall(...at(a0, s0), ...at(a1, s1), h, low); K.posts = []; K.cars = [];
+    for (const k of [-1, 1]) fence(-K.r, k * K.w, K.r, k * K.w, K.y, roof + 1.1); fence(K.r, -K.w, K.r, K.w, K.y, 1.7); fence(-K.r, -K.w, -K.r, K.w, K.y + roof, 1.1);
+    for (const k of [-1, 1]) { for (let a = -K.r; a <= K.r + 0.1; a += K.r / Math.round(K.r / 5)) K.posts.push([a, k * (K.w + 0.3)]); } for (const [a, q] of K.posts) { const [x, z] = at(a, q); W.round.push({ x, z, r: 0.28, h: roof + 3 }); }
+    for (let lv = 0, i = 0; lv < K.n; lv++) for (let j = 0; j < (lv === K.n - 1 ? 2 : 4); j++, i++) { const side = i % 2 ? 1 : -1, a = -K.hx + 9 + ((i * 7919) % 97) / 97 * (2 * K.hx - 18), q = side * (K.hz - 3.3), slot = Math.round(a / 2.75) * 2.75 + 1.375, [x, z] = at(slot, q); if (!within(b.p, ...at(slot, side * (K.hz - 0.7))) || K.in.some(([e, t]) => { const p = b.p[e], n = b.p[(e + 1) % b.p.length], l = Math.hypot(n[0] - p[0], n[1] - p[1]); return Math.hypot(p[0] + (n[0] - p[0]) * t / l - x, p[1] + (n[1] - p[1]) * t / l - z) < 9; }) || K.cars.some(c => c[2] === lv && c[1] === q && Math.abs(c[0] - slot) < 2)) continue; K.cars.push([slot, q, lv, i % 6]); const y = K.y + lv * K.h, l = 2.2; for (const e of [-0.85, 0.85]) fence(slot + e, q - l, slot + e, q + l, y, 1.5); for (const e of [-l, l]) fence(slot - 0.85, q + e, slot + 0.85, q + e, y, 1.5); }
+  }
   // Porches on the Quad: columns to walk round, and low walls beside the steps. Their places are in each hall's own directions.
   { const F = W.fronts['Johnston Hall']; F.piers = [2.2, 13.4].flatMap(z => [-0.1, 2.3].map(a => [a, z])); F.cols.push(...F.piers.map(q => [...q, 0.4, 4.5])); }
   for (const F of Object.values(W.fronts)) if (F.cols) { const s = Math.sin(F.yaw), c = Math.cos(F.yaw), at = (a, b) => [F.mid[0] + c * a + s * b, F.mid[1] - s * a + c * b]; for (const [a, b, r, h] of F.cols) { const [x, z] = at(a, b); W.round.push({ x, z, r, h }); } for (const [a, b, a1, b1, y, h] of F.walls) wall(...at(a, b), ...at(a1, b1), h, y); }
@@ -57,7 +66,9 @@ export async function loadWorld() {
     for (const [t, n] of C.posts) W.round.push(((p) => ({ x: p[0], z: p[1], r: 0.27, h: 4 }))(at(t, n))); for (const a of [-2.55, 2.55]) for (const b of [-2.55, 2.55]) { const p = at(a, b); W.round.push({ x: p[0], z: p[1], r: 1.0, h: 6 }); } for (let i = 0; i < 8; i++) { const a = (i + 0.5) * Math.PI / 4, p = at(l + Math.cos(a) * 4.95, Math.sin(a) * 4.95); W.round.push({ x: p[0], z: p[1], r: 0.85, h: 5 }); } }
   W.sand = W.fields.filter(f => f.k === 'sand').map(({ a: [x, z, ux, uz, L, B] }) => { const w = Math.min(8, B - 1.2), l = Math.min(16, L - 1.6), p = Math.max(w / 2 + 0.55, B / 2 + 0.3 < w / 2 + 1 ? B / 2 + 0.3 : w / 2 + 1); wall(x + uz * p, z - ux * p, x - uz * p, z + ux * p, 2.45); return { x, z, ux, uz, L, B, w, l, p }; });
   for (const t of W.trees) put(trunks, 8, t.x, t.z, t);
-  for (const m of W.marks) if (m.k !== 'marker' && m.k !== 'tunnel') put(trunks, 8, m.x, m.z, { x: m.x, z: m.z, r: m.k === 'fountain' ? 4.2 : m.k === 'spirit' ? 1.7 : m.k === 'jimmy' ? 0.8 : m.k === 'dog' ? 1.05 : 1.2, ...(m.bed ? { x: m.bed[0], z: m.bed[1], r: m.bed[2] } : {}) });
+  // Kissing Rock: a long outcrop, low at its north end and tallest at the south. js/marks.js draws it.
+  for (const m of W.marks) if (m.k === 'rock') for (const [a, r, h] of [[-3.0, 0.7, 0.5], [-1.9, 1.05, 1.0], [-0.6, 1.4, 1.5], [0.9, 1.6, 2.0], [2.3, 1.5, 2.2]]) W.round.push({ x: m.x + 0.5 * a, z: m.z + 0.866 * a, r, h });
+  for (const m of W.marks) if (!['marker', 'tunnel', 'castle', 'rock'].includes(m.k)) put(trunks, 8, m.x, m.z, { x: m.x, z: m.z, r: m.k === 'fountain' ? 4.2 : m.k === 'spirit' ? 1.7 : m.k === 'jimmy' ? 0.8 : m.k === 'dog' ? 1.05 : 1.2, ...(m.bed ? { x: m.bed[0], z: m.bed[1], r: m.bed[2] } : {}) });
 }
 
 // ---------- LOOKING THINGS UP ----------
@@ -75,12 +86,30 @@ export function heightAt(x, z) {
   const a = clamp((x - X0) / CELL, 0, NX - 1.001), b = clamp((z - Z0) / CELL, 0, NZ - 1.001), i = a | 0, j = b | 0, u = a - i, v = b - j, k = j * NX + i;
   return (land[k] * (1 - u) + land[k + 1] * u) * (1 - v) + (land[k + NX] * (1 - u) + land[k + NX + 1] * u) * v;
 }
-export function normalAt(x, z) { const e = 1.6, a = heightAt(x - e, z) - heightAt(x + e, z), b = heightAt(x, z - e) - heightAt(x, z + e), l = Math.hypot(a, 2 * e, b); return [a / l, 2 * e / l, b / l]; }
+export function normalAt(x, z) { if (deckIn(x, z)) return [0, 1, 0]; const e = 1.6, a = heightAt(x - e, z) - heightAt(x + e, z), b = heightAt(x, z - e) - heightAt(x, z + e), l = Math.hypot(a, 2 * e, b); return [a / l, 2 * e / l, b / l]; }
 export function lakeAt(x, z) { for (const l of W.lakes) if (heightAt(x, z) < l.y - 0.02 && within(l.p, x, z)) return l; return null; }
 
 // Is a point inside an outline? Count how many edges lie to its right: an odd number means inside.
 export function within(p, x, z) { let c = false; for (let i = 0, j = p.length - 1; i < p.length; j = i++) if ((p[i][1] > z) !== (p[j][1] > z) && x < (p[j][0] - p[i][0]) * (z - p[i][1]) / (p[j][1] - p[i][1]) + p[i][0]) c = !c; return c; }
 export const inBuilding = (b, x, z) => x >= b.x0 && x <= b.x1 && z >= b.z0 && z <= b.z1 && within(b.p, x, z);
+
+// ---------- PARKING DECKS ----------
+// b.k holds a deck's floors. a: metres along it from the middle. s: metres across. The ramp bay runs up the middle, from a = -r to a = r, and climbs one floor.
+const deckSpot = (K, x, z) => { const dx = x - K.c[0], dz = z - K.c[1]; return [dx * K.u[0] + dz * K.u[1], -dx * K.u[1] + dz * K.u[0]]; };
+export const deckAt = (K, a, s) => [K.c[0] + K.u[0] * a - K.u[1] * s, K.c[1] + K.u[1] * a + K.u[0] * s];
+export function deckFloor(b, x, y, z) {      // the floor or ramp under someone at height y
+  const K = b.k, [a, s] = deckSpot(K, x, z), up = (y + 0.9 - K.y) / K.h; if (Math.abs(s) >= K.w || Math.abs(a) >= K.r) return K.y + K.h * clamp(Math.floor(up), 0, K.n - 1);
+  const t = (a + K.r) / (2 * K.r), i = Math.min(Math.floor(up - t), K.n - 2); return i < 0 ? K.y : K.y + K.h * (i + t);
+}
+function edgeOf(p, x, z) { let e = 0, d = 1e9, along = 0, qx = 0, qz = 0; for (let i = 0; i < p.length; i++) { const [ax, az] = p[i], q = p[(i + 1) % p.length], ex = q[0] - ax, ez = q[1] - az, l = Math.hypot(ex, ez), u = clamp(((x - ax) * ex + (z - az) * ez) / (l * l)), k = Math.hypot(x - ax - ex * u, z - az - ez * u); if (k < d) { d = k; e = i; along = u * l; qx = ax + ex * u; qz = az + ez * u; } } return { e, d, along, x: qx, z: qz }; }
+const wayIn = (K, e, y, slack) => K.in.some(([i, t, w, lv]) => i === e.e && Math.abs(e.along - t) < w / 2 - slack && Math.abs(y - K.y - lv * K.h) < 1.7);
+function deckSolid(b, x, y, z) {      // is this point inside a slab, a ramp or an outside wall?
+  const K = b.k, [a, s] = deckSpot(K, x, z), up = (y - K.y) / K.h, bay = Math.abs(s) < K.w && Math.abs(a) < K.r, d = bay ? up - (a + K.r) / (2 * K.r) : up, c = Math.ceil(d); if (up < 0) return true;
+  if (c >= 0 && c <= K.n - (bay ? 2 : 1) && (c - d) * K.h < 0.42) return true; const e = edgeOf(b.p, x, z); return e.d < 0.3 && (up - Math.floor(up)) * K.h < 1.1 && up < K.n && !wayIn(K, e, y, 0);
+}
+
+// The parking deck around a spot, if there is one. Inside, its floors take the place of the ground.
+export const deckIn = (x, z) => { for (const b of buildingsNear(x, z)) if (b.k && inBuilding(b, x, z)) return b; return null; };
 
 // How high the roof is at a point inside a building's outline.
 export function roofAt(b, x, z) {
@@ -105,7 +134,7 @@ export function tunnelAt(x, y, z) { for (const t of W.tunnels) { const s = onSpa
 export function mouths(t) { return t.mouths ||= [[t.a, -1, t.ya], [t.b, 1, t.yb]].map(([c, s, y]) => ({ x: c[0], z: c[1], ox: t.ux * s, oz: t.uz * s, y })); }
 export const wallLine = (t, d) => { const [start, out, lean, top, end] = t.wing, k = clamp((Math.abs(d) - t.w / 2 - start) / out); return [k * out * lean, top + (end - top) * k]; };      // how far forward the wall is there, and how tall
 export function bankAt(x, z) {
-  for (const t of W.tunnels) for (const m of mouths(t)) {
+  for (const t of W.tunnels) if (t.wing) for (const m of mouths(t)) {
     const dx = x - m.x, dz = z - m.z, p = dx * m.ox + dz * m.oz, d = dx * m.oz - dz * m.ox; if (Math.abs(d) > t.w / 2 + t.wing[0] + t.wing[1] || p > 6 || p < -10) continue;
     const [f, tall] = wallLine(t, d), q = f - p, deep = t.wing[5]; if (q < 0 || q > deep) continue;
     const e = q / deep; return (m.y + tall - 0.14) * (1 - e) + heightAt(m.x + m.ox * (f - deep) + m.oz * d, m.z + m.oz * (f - deep) - m.ox * d) * e;
@@ -122,12 +151,15 @@ export const kerb = (b, s) => b.walk && s.d > b.walk[0] && s.d < b.walk[1] ? b.w
 // The highest surface that someone at height y could be standing on.
 export function floorAt(x, y, z) {
   const t = tunnelAt(x, y, z); if (t) return onSpan(t, x, z).y;
-  let f = heightAt(x, z);
+  const D = deckIn(x, z); let f = D ? deckFloor(D, x, y, z) : heightAt(x, z);
   for (const b of W.bridges) { const s = onSpan(b, x, z); if (s.t > -0.5 && s.t < b.l + 0.5 && Math.abs(s.d) < b.w / 2 && y > s.y - 0.9) f = Math.max(f, s.y + kerb(b, s)); }
   const p = porchAt(x, z); if (y > p - 0.9) f = Math.max(f, p); const k = bankAt(x, z); if (y > k - 0.9) f = Math.max(f, k);
-  for (const b of buildingsNear(x, z)) if (y > b.g && inBuilding(b, x, z)) { const r = roofAt(b, x, z); if (y > r - 0.75) f = Math.max(f, r); }
+  for (const b of buildingsNear(x, z)) if (!b.k && y > b.g && inBuilding(b, x, z)) { const r = roofAt(b, x, z); if (y > r - 0.75) f = Math.max(f, r); }
   return f;
 }
+
+// Where two raised walkways meet, there is no rail between them.
+const joined = (b, x, y, z, r) => { const { t, d, y: h } = span; const yes = W.bridges.some(o => { if (o === b || o.k !== b.k) return false; const s = onSpan(o, x, z); return s.t > -0.3 && s.t < o.l + 0.3 && Math.abs(s.d) < o.w / 2 - r * 0.5 && Math.abs(s.y - y) < 0.9; }); span.t = t; span.d = d; span.y = h; return yes; };
 
 const push = { x: 0, z: 0, hit: null };
 // Slide a circle of radius r out of walls, trunks and railings. Changes and returns {x, z, hit}.
@@ -139,6 +171,10 @@ export function slide(x, y, z, r) {
     let moved = false;
     for (const b of buildingsNear(push.x, push.z)) {
       if (push.x < b.x0 - r || push.x > b.x1 + r || push.z < b.z0 - r || push.z > b.z1 + r || y > b.top - 0.2 || b.u && y + 1.9 < b.b) continue;
+      if (b.k) {      // a parking deck: its outside walls, except at the ways in
+        const K = b.k, e = edgeOf(b.p, push.x, push.z), inn = within(b.p, push.x, push.z); if (e.d >= r || wayIn(K, e, y, r * 0.7) || y > K.y + K.h * (K.n - 1) + (inn ? 1.12 : 0.95)) continue;
+        const q = b.p[(e.e + 1) % b.p.length], p = b.p[e.e], l = Math.hypot(q[0] - p[0], q[1] - p[1]), side = inn ? -1 : 1, nx = (q[1] - p[1]) / l * side, nz = -(q[0] - p[0]) / l * side; push.x = e.x + nx * (r + 0.001); push.z = e.z + nz * (r + 0.001); push.hit = b; moved = true; continue;
+      }
       const inn = within(b.p, push.x, push.z); if (inn && y > roofAt(b, push.x, push.z) - 0.75) continue;
       if (b.w === 'stand' && !inn) { let k = 0, d = 1e9; b.p.forEach((q, i) => { const e = Math.hypot(q[0] - push.x, q[1] - push.z); if (e < d) { d = e; k = i; } }); if (y > b.t[k] - 1.2) continue; }      // low front rows: step up
       let bx = 0, bz = 0, bd = 1e9; const p = b.p;
@@ -151,17 +187,17 @@ export function slide(x, y, z, r) {
     for (const o of fences.get(key(Math.floor(push.x / BOX) + 1000, Math.floor(push.z / BOX) + 1000)) || none) { const ex = o.bx - o.ax, ez = o.bz - o.az, u = clamp(((push.x - o.ax) * ex + (push.z - o.az) * ez) / (ex * ex + ez * ez || 1)), qx = o.ax + ex * u, qz = o.az + ez * u, dx = push.x - qx, dz = push.z - qz, d = Math.hypot(dx, dz), m = r * 0.8; if (d < m && (o.low === undefined ? y < heightAt(qx, qz) + o.h - 0.12 : y > o.low - 0.6 && y < o.low + o.h - 0.12)) { push.x = qx + (d > 1e-4 ? dx / d : 1) * m; push.z = qz + (d > 1e-4 ? dz / d : 0) * m; push.hit = o; moved = true; } }
     if (!moved) break;
   }
-  for (const b of W.bridges) { const s = onSpan(b, push.x, push.z), m = b.w / 2 - r; if (s.t > 1.5 && s.t < b.l - 1.5 && Math.abs(s.d) > m && Math.abs(s.d) < b.w / 2 + r && y > s.y - 0.9 && y < s.y + (b.walk ? 2.9 : 0.95) && y - heightAt(push.x, push.z) > 0.8) { const k = Math.sign(s.d) * (Math.abs(s.d) < b.w / 2 ? m : b.w / 2 + r) - s.d; push.x += -b.uz * k; push.z += b.ux * k; } }
-  if (y < porchAt(push.x, push.z) - 0.75) for (const o of W.porches) { const t = (push.x - o.x) * o.nz - (push.z - o.z) * o.nx, s = (push.x - o.x) * o.nx + (push.z - o.z) * o.nz, k = Math.sign(t) * (o.w / 2 + r) - t; if (Math.abs(t) < o.w / 2 && s > -0.5 && s < o.d + o.run && y < o.y - Math.max(0, s - o.d) / o.run * o.risers * 0.155 - 0.75) { push.x += o.nz * k; push.z -= o.nx * k; push.hit = o; } }      // the porch's sides
+  for (const b of W.bridges) { const s = onSpan(b, push.x, push.z), m = b.w / 2 - r; if (s.t > 1.5 && s.t < b.l - 1.5 && Math.abs(s.d) > m && Math.abs(s.d) < b.w / 2 + r && y > s.y - 0.9 && y < s.y + (b.walk ? 2.9 : 0.95) && y - heightAt(push.x, push.z) > 0.8 && !(b.k === 'castle' && joined(b, push.x, y, push.z, r))) { const k = Math.sign(s.d) * (Math.abs(s.d) < b.w / 2 ? m : b.w / 2 + r) - s.d; push.x += -b.uz * k; push.z += b.ux * k; } }
+  if (y < porchAt(push.x, push.z) - 0.75) for (const o of W.porches) { const t = (push.x - o.x) * o.nz - (push.z - o.z) * o.nx, s = (push.x - o.x) * o.nx + (push.z - o.z) * o.nz, k = Math.sign(t) * (o.w / 2 + r) - t; if (Math.abs(k) < 1.3 && Math.abs(t) < o.w / 2 && s > -0.5 && s < o.d + o.run && y < o.y - Math.max(0, s - o.d) / o.run * o.risers * 0.155 - 0.75) { push.x += o.nz * k; push.z -= o.nx * k; push.hit = o; } }      // the porch's sides
   push.x = clamp(push.x, X0 + EDGE, X1 - EDGE); push.z = clamp(push.z, Z0 + EDGE, Z1 - EDGE); if (push.x !== x && (push.x === X0 + EDGE || push.x === X1 - EDGE) || push.z !== z && (push.z === Z0 + EDGE || push.z === Z1 - EDGE)) push.hit = 'edge';
   return push;
 }
 // What is solid at a point? Arrows and the sword use this. Returns 'ground', 'water', 'wall', 'tree' or null.
 export function hitAt(x, y, z) {
   for (const t of W.tunnels) { const s = onSpan(t, x, z); if (s.t > -1 && s.t < t.l + 1 && Math.abs(s.d) < t.w / 2 && y < s.y + t.h) return y < s.y ? 'wall' : null; }
-  const g = heightAt(x, z); if (y < g) return lakeAt(x, z) ? 'water' : 'ground'; const l = lakeAt(x, z); if (l && y < l.y) return 'water';
+  const D = deckIn(x, z), g = D ? D.k.y : heightAt(x, z); if (y < g) return lakeAt(x, z) ? 'water' : 'ground'; const l = lakeAt(x, z); if (l && y < l.y) return 'water';
   if (y < porchAt(x, z)) return 'wall'; if (y < bankAt(x, z)) return 'ground';
-  for (const b of buildingsNear(x, z)) if (y < b.top && !(b.u && y < b.b) && inBuilding(b, x, z) && y < roofAt(b, x, z)) return 'wall';
+  for (const b of buildingsNear(x, z)) if (b.k) { if (y < b.top && inBuilding(b, x, z) && deckSolid(b, x, y, z)) return 'wall'; } else if (y < b.top && !(b.u && y < b.b) && inBuilding(b, x, z) && y < roofAt(b, x, z)) return 'wall';
   for (const b of W.bridges) { const s = onSpan(b, x, z); if (s.t > 0 && s.t < b.l && Math.abs(s.d) < b.w / 2 && y < s.y && y > s.y - 0.9) return 'wall'; }
   let hit = null; treesNear(x, z, t => { if (!hit && Math.hypot(x - t.x, z - t.z) < (t.r || (t.k === 0 ? 0.36 : 0.26) * t.s) && y < (t.r ? heightAt(t.x, t.z) + (t.h || 1.3) : t.h + 6 * t.s)) hit = t.r ? 'wall' : 'tree'; }); if (hit) return hit;
   for (const o of W.round) if (!o.soft && Math.abs(x - o.x) < o.r && Math.abs(z - o.z) < o.r && Math.hypot(x - o.x, z - o.z) < o.r && y < heightAt(o.x, o.z) + o.h) return 'wall';
@@ -170,8 +206,8 @@ export function hitAt(x, y, z) {
 // Is this spot open air? The camera uses it to stay out of walls and hills.
 export function openAt(x, y, z, below = null) {
   if (below) { const s = onSpan(below, x, z); if (s.t > 0 && s.t < below.l) return Math.abs(s.d) < below.w / 2 - 0.12 && y > s.y + 0.15 && y < s.y + below.h - 0.12; }
-  if (y < Math.max(heightAt(x, z), porchAt(x, z), bankAt(x, z)) + 0.25) return false;
-  for (const b of buildingsNear(x, z)) if (y < b.top + 0.15 && !(b.u && y < b.b - 0.2) && inBuilding(b, x, z) && y < roofAt(b, x, z) + 0.2) return false;
+  if (y < Math.max(deckIn(x, z)?.k.y ?? heightAt(x, z), porchAt(x, z), bankAt(x, z)) + 0.25) return false;
+  for (const b of buildingsNear(x, z)) if (b.k) { if (y < b.top + 0.1 && inBuilding(b, x, z) && (deckSolid(b, x, y, z) || deckSolid(b, x, y - 0.2, z) || deckSolid(b, x, y + 0.2, z))) return false; } else if (y < b.top + 0.15 && !(b.u && y < b.b - 0.2) && inBuilding(b, x, z) && y < roofAt(b, x, z) + 0.2) return false;
   return true;
 }
 

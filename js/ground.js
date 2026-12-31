@@ -56,7 +56,7 @@ export function paint(cv, x0, z0, size, deep, fine) {
 
 function lanes(x, p) { for (let i = 1; i < 7; i++) line(x, side([p[p.length - 2], ...p, p[1]], -i * 1.1).slice(1, -1), 0.07, C.line); }
 // The lines on a sports field. at(s, t): s metres along the field and t metres across it, from the middle.
-function field(x, { k, a }) {
+function field(x, { k, a, blue }) {
   if (k === 'diamond') return diamond(x, a);
   const [cx, cz, ux, uz, L, B] = a, at = (s, t) => [cx + ux * s - uz * t, cz + uz * s + ux * t], rect = (s0, s1, t0, t1) => [at(s0, t0), at(s1, t0), at(s1, t1), at(s0, t1), at(s0, t0)], l = (...q) => line(x, q.map(c => at(...c)), 0.12, C.line), box = (...q) => line(x, rect(...q), 0.12, C.line), fill = (c, ...q) => { path(x, rect(...q), true); x.fillStyle = c; x.fill(); };
   const arc = (s, t, r, from = 0, to = Math.PI * 2) => { const turn = Math.atan2(uz, ux), c = at(s, t); x.beginPath(); x.arc(c[0], c[1], r, turn + from, turn + to); x.lineWidth = 0.12; x.strokeStyle = C.line; x.setLineDash([]); x.stroke(); }, h = L / 2, w = B / 2;
@@ -67,7 +67,7 @@ function field(x, { k, a }) {
   else if (k === 'field_hockey') { box(-h, h, -w, w); for (const s of [-h * 0.5, 0, h * 0.5]) l([s, -w], [s, w]); arc(-h, 0, 14.6, -Math.PI / 2, Math.PI / 2); arc(h, 0, 14.6, Math.PI / 2, Math.PI * 1.5); }
   else if (k === 'tennis' || k === 'pickleball') { const c = k === 'tennis' ? [11.89, 5.49, 4.11, 6.4] : [6.7, 3.05, 3.05, 2.13], z = Math.min(1, h * 0.92 / c[0], w * 0.92 / c[1]), [a1, b1, b2, s1] = c.map(q => q * z); fill('#7d8152', -h - 1.5, h + 1.5, -w, w); fill('#574a78', -a1, a1, -b1, b1); box(-a1, a1, -b1, b1); box(-a1, a1, -b2, b2); box(-s1, s1, -b2, b2); l([-s1, 0], [s1, 0]); }
   else if (k === 'sand') { fill('#cdb98a', -h - 0.3, h + 0.3, -w - 0.3, w + 0.3); }      // js/sand.js puts the sand, the lines and the net on top
-  else if (k === 'basketball') { fill('#83878a', -h, h, -w, w); box(-h, h, -w, w); l([0, -w], [0, w]); arc(0, 0, 1.8); for (const e of [-1, 1]) { box(...(e < 0 ? [-h, -h + 5.8] : [h - 5.8, h]), -2.4, 2.4); arc(e * (h - 5.8), 0, 1.8); arc(e * (h - 1.2), 0, Math.min(6.7, w - 0.4), e < 0 ? -Math.PI / 2 : Math.PI / 2, e < 0 ? Math.PI / 2 : Math.PI * 1.5); } }
+  else if (k === 'basketball') { fill(blue ? '#4f7fae' : '#83878a', -h, h, -w, w); box(-h, h, -w, w); l([0, -w], [0, w]); arc(0, 0, 1.8); for (const e of [-1, 1]) { box(...(e < 0 ? [-h, -h + 5.8] : [h - 5.8, h]), -2.4, 2.4); arc(e * (h - 5.8), 0, 1.8); arc(e * (h - 1.2), 0, Math.min(6.7, w - 0.4), e < 0 ? -Math.PI / 2 : Math.PI / 2, e < 0 ? Math.PI / 2 : Math.PI * 1.5); } }
   else box(-h * 0.9, h * 0.9, -w * 0.85, w * 0.85);
 }
 // Baseball and softball: a dirt infield, bases, a mound and two foul lines.

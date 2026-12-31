@@ -2,7 +2,7 @@
 
 An open-world adventure across a life-size James Madison University campus, made with [Three.js](https://threejs.org/) r188. You play Bowers, the ranger from [Hunt the Wumpus 3D](https://github.com/chaoaj/hunt-the-wumpus-2d).
 
-**Version 0.0.7.** Every section of campus has its building exteriors and grounds at real scale, and Bowers now has his bow and a sword. Doors stay closed for now.
+**Version 0.0.8.** Every section of campus has its building exteriors and grounds at real scale, and Bowers now has his bow and a sword. Doors stay closed for now.
 
 - **Play it:** <https://chaoaj.github.io/zelduke/> (once GitHub Pages is on for this repo)
 - **What comes next:** [PLAN.md](PLAN.md) builds campus out one section at a time
@@ -74,6 +74,10 @@ The 3D view is still mostly visual. Finding your way through it without sight is
 | `js/stadium.js`, `js/urec.js`, `js/tunnel.js` | Close-up details of the stadium, UREC's front and Duke Dog Alley |
 | `js/overpass.js`, `js/commons.js`, `js/holland.js` | The Carrier Drive bridge, the Union and D-Hall, and Holland Yates Hall's south side |
 | `js/quad.js` | Windows, porches, steps, doors, cupolas and dormers for the 26 buildings on the Quad |
+| `js/halls.js` | The same for Hillcrest, Wine-Price, Grafton-Stovall, Mr. Chips, the Student Success Center, the Forbes Center and one house on Mason Street |
+| `js/decks.js` | Parking decks: floors, ramps, stalls, lights and outside walls |
+| `js/underpass.js` | The walking tunnel under South Main Street and the court in front of Forbes |
+| `js/castle.js` | Kids Castle and the picnic shelters in Purcell Park |
 | `js/village.js`, `js/sand.js` | The Village's main walk, and the sand volleyball courts |
 | `js/shapes.js` | Arches, kerbs, stonework and other shapes those files share |
 | `js/shrubs.js` | Bushes and flower beds |
@@ -98,7 +102,7 @@ pip install numpy scipy shapely mapbox_earcut pillow
 python3 tools/build_world.py
 ```
 
-It takes about ten seconds and rewrites `data/`. Outlines come from the map data. Many heights, and where one wing meets another, are read by eye from JMU's map, so corrections are welcome.
+It takes about forty seconds and rewrites `data/`. Outlines come from the map data. Many heights, and where one wing meets another, are read by eye from JMU's map, so corrections are welcome.
 
 One unit is one metre. x runs east, z runs south, y is up. (0, 0) is beside Interstate 81 at 38.43425 N, 78.8685 W, and y = 0 is 380 metres above sea level.
 
@@ -108,7 +112,7 @@ To test in the browser's console, try `zelduke.go('Rose Library')` or `zelduke.h
 
 1. Change `VERSION` in `js/version.js`.
 2. Add what changed to the top of `release-notes.html`, and to the list below.
-3. Commit, then tag it: `git tag v0.0.8 && git push --tags`.
+3. Commit, then tag it: `git tag v0.0.9 && git push --tags`.
 
 | Number | When it goes up |
 | --- | --- |
@@ -125,6 +129,7 @@ To test in the browser's console, try `zelduke.go('Rose Library')` or `zelduke.h
 
 ## Release history
 
+- **0.0.8** (December 31, 2026): Every parking deck can be walked from the ground to the roof. The tunnel under South Main Street is open. The Forbes Center, the Student Success Center and the rest of Warner Commons follow photos. Purcell Park has Kids Castle. Kissing Rock has its real shape, and grass stays off the paths.
 - **0.0.7** (December 30, 2026): All 26 buildings on the Quad have their real shapes, materials, windows, porches, front steps and roof details, from photos. You can walk up every flight of front steps and along the long porches.
 - **0.0.6** (December 30, 2026): Carrier Drive crosses I-81 on one bridge with a raised sidewalk. The Union, D-Hall, Dukes Dining and the parking decks have their real materials. Holland Yates Hall has its bell tower, colonnade and pavilion. The Village's main walk has twin concrete lanes, kerbs, trees and lamps. Eight sand volleyball courts have nets. The stairs between the stadium and D-Hall are rebuilt.
 - **0.0.5** (December 30, 2026): Shmosby, a 14-pound Jack Russell and Chihuahua mix, stands in bronze outside the stadium, at life size.

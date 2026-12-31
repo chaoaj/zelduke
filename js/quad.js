@@ -5,7 +5,8 @@ import * as THREE from 'three';
 import { W, heightAt, within, kindAt, KIND } from './world.js';
 import { mergeGeometries } from './merge.js';
 import { plantShrubs } from './shrubs.js';
-import { stoneWork, archWall, archRing, hip, STONE, GLASS } from './shapes.js';
+import { HALL_LOOKS, hallFronts, hallExtras } from './halls.js';
+import { stoneWork, archWall, archRing, hip, STONE, GLASS, BRICK } from './shapes.js';
 
 const CLEAR = { gallery: 3.4, arcade: 1.5, stone: 2.9, portal: 2.4, stoop: 2.2, columns: 2.0, temple: 1.5 };      // how far each side of a front door the ground floor has no windows
 
@@ -51,7 +52,7 @@ class Sheet {
 export function makeQuad({ paint, box, cyl, bar }) {
   const group = new THREE.Group(), mat = stoneWork(), shrubs = [];
   for (const [name, F] of Object.entries(W.fronts)) if (F.fronts) {
-    const s = Math.sin(F.yaw), c = Math.cos(F.yaw), g = [], sh = new Sheet(), look = LOOKS[name], T = F.top, blocks = W.buildings.filter(b => b.n === name || b.o === name);
+    const s = Math.sin(F.yaw), c = Math.cos(F.yaw), g = [], sh = new Sheet(), whole = LOOKS[name] || HALL_LOOKS[name], T = F.top, blocks = W.buildings.filter(b => b.n === name || b.o === name);
     const local = (x, z) => { const a = x - F.mid[0], b = z - F.mid[1]; return [c * a - s * b, s * a + c * b]; }, world = (a, b) => [F.mid[0] + c * a + s * b, F.mid[1] - s * a + c * b], land = (a, b) => heightAt(...world(a, b)) - F.y;
     F.max = Math.max(...blocks.flatMap(b => b.p.map(q => Math.abs(local(...q)[0]))));
     // ---------- FRONT DOORS AND PORCHES ----------
@@ -143,12 +144,14 @@ export function makeQuad({ paint, box, cyl, bar }) {
       'Carrier Library'() { sh.face([5.4, -2], [1, 0], [0, 1]); for (const x of [-3.6, 3.6]) sh.window(x, 0.95, 2, 1.0, 2.1); for (const x of [-3.6, 0, 3.6]) sh.window(x, 5.3, 2, 1.0, 2.0); },
     };
     for (const b of blocks) if (b.q) walls(b);
-    for (const f of F.fronts) { steps(f); FRONT[f.k](f); }
-    EXTRA[name]?.();
+    const kit = { name, F, T, g, sh, box, cyl, bar, paint, land, world, local, shrubs, column, rail, turned, doors, chimney, pediment, disc, dormer, floor, add(m) { const o = new THREE.Group(); o.position.set(F.mid[0], F.y, F.mid[1]); o.rotation.y = F.yaw; o.add(m); group.add(o); } }, OWN = hallFronts(kit);
+    for (const f of F.fronts) { steps(f); (FRONT[f.k] || OWN[f.k])(f); }
+    EXTRA[name]?.(); hallExtras(kit)[name]?.();
     for (const [q, shade] of [[sh.geometry(), false], [g.length && mergeGeometries(g), true]]) if (q) { const m = new THREE.Mesh(q, mat); m.position.set(F.mid[0], F.y, F.mid[1]); m.rotation.y = F.yaw; m.castShadow = shade; m.receiveShadow = true; group.add(m); }      // windows and trim are too flat to need shadows of their own
 
     // ---------- WALLS: windows, belts and cornices ----------
     function walls(b) {
+      const look = whole?.by ? whole.by(b, local(b.x, b.z)) : whole;
       const top = b.e - F.y, P = b.p.map(q => local(...q)), tiled = !b.f, others = blocks.filter(o => o !== b && !(o.u && !b.u)), foot = b.u ? b.b - F.y : -99;
       const hidden = (a, z, y) => { const [x, w] = world(a, z); return others.some(o => o.top - F.y > y && x > o.x0 && x < o.x1 && w > o.z0 && w < o.z1 && within(o.p, x, w)); };
       if (F.cap && tiled && b.roof) for (let i = 0; i < b.ri.length; i += 3) { const t = [0, 1, 2].map(k => b.roof[b.ri[i + k]]); if (t.every(q => q[1] > b.top - 0.05) && b.top > b.e + 1) { const v = t.map(q => local(q[0], q[2])), up = (v[1][0] - v[0][0]) * (v[2][1] - v[0][1]) - (v[2][0] - v[0][0]) * (v[1][1] - v[0][1]) < 0; sh.face([0, 0], [1, 0], [0, 1]).poly((up ? v : [v[0], v[2], v[1]]).map(q => [q[0], b.top - F.y + 0.07, q[1]]), [0, 1, 0], LEAD); } }      // the flat top of a big hip roof
@@ -165,11 +168,12 @@ export function makeQuad({ paint, box, cyl, bar }) {
         if (l < 1.7) continue;
         const wide = look.ends && l > 9 && l < 13 ? look.ends : 0, count = wide ? 1 : Math.max(1, Math.floor((l - 0.9) / look.every)), gap = l / count, outer = n[1] > 0.9;
         for (let k = 0; k < count; k++) {
-          const x = (k + 0.5) * gap, q = spot(x, 0.6), floor = land(...q), clear = F.fronts.find(f => outer && Math.abs(q[1] - f.b - 0.6) < 1.7 && Math.abs(q[0] - f.a) < CLEAR[f.k] + gap * 0.32);
+          const x = (k + 0.5) * gap, q = spot(x, 0.6), floor = land(...q), clear = F.fronts.find(f => outer && Math.abs(q[1] - f.b - 0.6) < 1.7 && Math.abs(q[0] - (f.sa ?? f.a)) < (CLEAR[f.k] ?? f.sw / 2 + 0.5) + gap * 0.32);
           if (look.skip && outer && Math.abs(q[0]) > look.skip) continue;
           look.rows.forEach((R, j) => {
             const units = wide || (gap < R.n * R.w + 0.7 ? 1 : R.n), w = look.w || R.w, half = units * w / 2 + 0.14; if (l < half * 2 + 0.5 || R.y + R.h > top - 0.45 || R.y < floor + 0.12 || R.y < foot || hidden(...q, R.y + 0.3)) return; if (clear && (j === 0 || clear.k === 'gallery' || clear.door === 'tall')) return;
             const arch = R.arch || look.arches && j === 1 && (k === 0 || k === count - 1), up = look.rows[j + 1]; if (R.wall && !look.plain && up && up.y + up.h < top - 0.4 && !up.arch) sh.slab(x - half, x + half, R.y + R.h, up.y, 0, 0.07, WHITE);
+            if (look.shutters) for (const e of [-1, 1]) sh.slab(x + e * (half + 0.3) - 0.22, x + e * (half + 0.3) + 0.22, R.y - 0.04, R.y + R.h + 0.04, 0, 0.07, '#23282b');
             if (look.framed) sh.slab(x - half - 0.2, x + half + 0.2, R.y - (j ? 1.0 : 0.6), R.y + R.h + (j === 2 ? 0.5 : 0.2), 0, 0.06, WHITE);
             sh.window(x, R.y, units, w, arch && look.arches ? R.h - 0.75 : R.h, { arch, blind: R.blind, sill: !(R.wall && j) });
             if (look.small && j >= (look.belt ? 0 : 0) && gap > R.n * R.w + 1.9 && k < count - 1) sh.window((k + 1) * gap, R.y + 0.5, 1, 0.62, R.h - 0.55, {});
@@ -183,13 +187,13 @@ export function makeQuad({ paint, box, cyl, bar }) {
     }
 
     // ---------- STEPS AND FLOORS ----------
-    function floor(a, b, w, d, y = 0) { g.push(box(w, 3.2, d, a, y - 1.68, b + d / 2, STONE), box(w + 0.12, 0.12, d + 0.08, a, y - 0.055, b + d / 2, PAVE)); }
+    function floor(a, b, w, d, y = 0) { g.push(box(w, 3.2, d, a, y - 1.68, b + d / 2, name === 'the house with the star' ? BRICK : STONE), box(w + 0.12, 0.12, d + 0.08, a, y - 0.055, b + d / 2, PAVE)); }
     function steps(f) {
       if (f.w && f.d) floor(f.a, f.b, f.w, f.d); let last = null;
       for (const [z, y, n] of f.flights) {
-        if (last !== null) floor(f.a, last, f.sw + 1, z - last, y); for (let i = 0; i < n; i++) g.push(box(f.sw, 1.5, 0.39, f.a, y - 0.155 * (i + 1) - 0.75, z + 0.36 * (i + 0.5), i % 2 ? PAVE : TREAD)); const end = z + n * 0.36, low = y - n * 0.155;
-        for (const e of [-1, 1]) if (n > 1) { const x = f.a + e * (f.sw / 2 + 0.25); g.push(box(0.5, y - low + 1.8, end - z + 0.1, x, (y + low) / 2 - 0.72, (z + end) / 2, STONE), box(0.62, 0.13, end - z + 0.2, x, y + 0.24, (z + end) / 2, TRIM)); }
-        if (n > 4) for (const e of f.sw > 8 ? [-0.27, 0.27] : f.sw > 4.8 ? [0] : [-0.5, 0.5]) { const x = f.a + e * (f.sw - 0.4); g.push(bar([x, y + 0.92, z], [x, low + 0.92, end], 0.028, DARK, 6)); for (const t of [0, 0.5, 1]) g.push(cyl(0.022, 0.022, 1, x, y + (low - y) * t + 0.42, z + (end - z) * t, DARK, 6)); }
+        if (last !== null) floor(f.a, last, f.sw + 1, z - last, y); for (let i = 0; i < n; i++) g.push(box(f.sw, 1.5, 0.39, f.sa ?? f.a, y - 0.155 * (i + 1) - 0.75, z + 0.36 * (i + 0.5), i % 2 ? PAVE : TREAD)); const end = z + n * 0.36, low = y - n * 0.155;
+        for (const e of [-1, 1]) if (n > 1) { const x = (f.sa ?? f.a) + e * (f.sw / 2 + 0.25); g.push(box(0.5, y - low + 1.8, end - z + 0.1, x, (y + low) / 2 - 0.72, (z + end) / 2, name === 'the house with the star' ? BRICK : STONE), box(0.62, 0.13, end - z + 0.2, x, y + 0.24, (z + end) / 2, TRIM)); }
+        if (n > 4) for (const e of f.sw > 8 ? [-0.27, 0.27] : f.sw > 4.8 ? [0] : [-0.5, 0.5]) { const x = (f.sa ?? f.a) + e * (f.sw - 0.4); g.push(bar([x, y + 0.92, z], [x, low + 0.92, end], 0.028, DARK, 6)); for (const t of [0, 0.5, 1]) g.push(cyl(0.022, 0.022, 1, x, y + (low - y) * t + 0.42, z + (end - z) * t, DARK, 6)); }
         last = end;
       }
     }

@@ -69,7 +69,7 @@ GROUNDS = {'The Quad': [(-520, -525, 150)], 'The Lake Area': [(-560, 90, 140), (
 LANDMARKS = [
     ('Practice Yard', 38.43886, -78.87436, 'yard', 'Four targets for the bow and three straw dummies for the sword. Step up to the rack to fill your quiver.'),
     ('Duke Dog Alley', 38.43425, -78.86921, 'tunnel', 'The walking tunnel under Interstate 81. It began as a storm drain, so it can flood in heavy rain.'),
-    ('Kissing Rock', 38.43877, -78.87372, 'rock', 'A piece of bluestone left showing on the Quad.'),
+    ('Kissing Rock', 38.438792, -78.873697, 'rock', 'A big outcrop of limestone, uncovered when the Quad was being leveled in the early 1920s and left where it lay.'),
     ('Centennial Fountain', 38.43909, -78.87257, 'fountain', 'The fountain between Wilson Hall and Carrier Library.'),
     ('Alma Mater Seal', 38.43957, -78.87537, 'marker', 'The seal at the South Main Street end of the Quad.'),
     ('Little Jimmy', 38.4372, -78.87462, 'jimmy', 'A life-size James Madison in bronze, 5 feet 4 inches tall. Students dress him up for holidays.'),
@@ -79,6 +79,7 @@ LANDMARKS = [
     ('Spirit Rock', 38.43293, -78.86112, 'spirit', 'Student groups paint this rock again and again.'),
     ('JMU Letters', 38.43757, -78.87032, 'marker', 'The big letters above the train tracks stand here.'),
     ('Astronomy Park', 38.43301, -78.86228, 'marker', 'Open lawn for looking at the night sky.'),
+    ('Kids Castle', 38.428736, -78.881011, 'castle', 'The timber playground in Purcell Park. Go through the gate, up the steps, and round the walkways to the tower.'),
     ('Newman Lake', 38.43353, -78.87470, 'marker', 'The lake at the foot of Greek Row.'),
     ('Duke Sculpture Garden', 38.44047, -78.87434, 'marker', 'Sculptures outside Duke Hall.'),
     ('Sibert Creek Rain Garden', 38.43809, -78.86724, 'marker', 'A garden that soaks up storm water below Hillside.'),
