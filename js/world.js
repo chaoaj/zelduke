@@ -49,6 +49,9 @@ export async function loadWorld() {
   W.kerbs = W.kerbs.map(points); W.handrails = W.handrails.map(points);
   { const O = W.overpass, [ux, uz] = O.axis, at = (s, d) => [O.start[0] + ux * s - uz * d, O.start[1] + uz * s + ux * d], y = s => O.y[0] + (O.y[1] - O.y[0]) * (s - O.deck[0]) / (O.deck[1] - O.deck[0]);      // lamp posts on the Carrier Drive bridge
     O.lamps = [5, 27, 49, 71, 93].map(s => [s, O.walk[0] + 0.45]); for (const [s, d] of O.lamps) wall(...at(s - 0.12, d), ...at(s + 0.12, d), 4, y(s)); W.round.push({ x: O.signal[0], z: O.signal[1], r: 0.25, h: 6 }); }
+  // Porches on the Quad: columns to walk round, and low walls beside the steps. Their places are in each hall's own directions.
+  { const F = W.fronts['Johnston Hall']; F.piers = [2.2, 13.4].flatMap(z => [-0.1, 2.3].map(a => [a, z])); F.cols.push(...F.piers.map(q => [...q, 0.4, 4.5])); }
+  for (const F of Object.values(W.fronts)) if (F.cols) { const s = Math.sin(F.yaw), c = Math.cos(F.yaw), at = (a, b) => [F.mid[0] + c * a + s * b, F.mid[1] - s * a + c * b]; for (const [a, b, r, h] of F.cols) { const [x, z] = at(a, b); W.round.push({ x, z, r, h }); } for (const [a, b, a1, b1, y, h] of F.walls) wall(...at(a, b), ...at(a1, b1), h, y); }
   { const C = W.fronts['Holland Yates Hall'].colonnade, [ax, az] = C.from, l = C.l = Math.hypot(C.to[0] - ax, C.to[1] - az), ux = (C.to[0] - ax) / l, uz = (C.to[1] - az) / l, at = (t, n) => [ax + ux * t - uz * n, az + uz * t + ux * n]; C.axis = [ux, uz]; C.posts = [];      // the colonnade, its bell tower and its pavilion
     for (let t = 4.7; t < l - 5.2; t += 3.15) for (const n of [-1.8, 1.8]) if (!(n > 0 && Math.abs(t - C.portico) < 4.6)) C.posts.push([t, n]); for (const d of [-4.2, -3.4, -1.3, 1.3, 3.4, 4.2]) C.posts.push([C.portico + d, 3.8]);
     for (const [t, n] of C.posts) W.round.push(((p) => ({ x: p[0], z: p[1], r: 0.27, h: 4 }))(at(t, n))); for (const a of [-2.55, 2.55]) for (const b of [-2.55, 2.55]) { const p = at(a, b); W.round.push({ x: p[0], z: p[1], r: 1.0, h: 6 }); } for (let i = 0; i < 8; i++) { const a = (i + 0.5) * Math.PI / 4, p = at(l + Math.cos(a) * 4.95, Math.sin(a) * 4.95); W.round.push({ x: p[0], z: p[1], r: 0.85, h: 5 }); } }
@@ -111,7 +114,7 @@ export function bankAt(x, z) {
 }
 // How high a porch or its steps are at a spot, or a very low number if there are none here.
 export function porchAt(x, z) {
-  for (const o of W.porches) { const a = x - o.x, b = z - o.z, s = a * o.nx + b * o.nz, t = Math.abs(a * o.nz - b * o.nx); if (s > -0.5 && s < o.d + o.run && t < o.w / 2) return o.y - Math.max(0, s - o.d) / o.run * o.risers * 0.155; }
+  for (const o of W.porches) { const a = x - o.x, b = z - o.z; if (a * a + b * b > 900) continue; const s = a * o.nx + b * o.nz, t = Math.abs(a * o.nz - b * o.nx); if (s > -0.5 && s < o.d + o.run && t < o.w / 2) return o.y - Math.max(0, s - o.d) / o.run * o.risers * 0.155; }
   return -1e9;
 }
 // A bridge can have a raised sidewalk. How much higher is it here? It slopes down to the road at both ends.
@@ -149,7 +152,7 @@ export function slide(x, y, z, r) {
     if (!moved) break;
   }
   for (const b of W.bridges) { const s = onSpan(b, push.x, push.z), m = b.w / 2 - r; if (s.t > 1.5 && s.t < b.l - 1.5 && Math.abs(s.d) > m && Math.abs(s.d) < b.w / 2 + r && y > s.y - 0.9 && y < s.y + (b.walk ? 2.9 : 0.95) && y - heightAt(push.x, push.z) > 0.8) { const k = Math.sign(s.d) * (Math.abs(s.d) < b.w / 2 ? m : b.w / 2 + r) - s.d; push.x += -b.uz * k; push.z += b.ux * k; } }
-  if (y < porchAt(push.x, push.z) - 0.75) for (const o of W.porches) { const t = (push.x - o.x) * o.nz - (push.z - o.z) * o.nx, k = Math.sign(t) * (o.w / 2 + r) - t; if (Math.abs(t) < o.w / 2) { push.x += o.nz * k; push.z -= o.nx * k; push.hit = o; } }      // the porch's sides
+  if (y < porchAt(push.x, push.z) - 0.75) for (const o of W.porches) { const t = (push.x - o.x) * o.nz - (push.z - o.z) * o.nx, s = (push.x - o.x) * o.nx + (push.z - o.z) * o.nz, k = Math.sign(t) * (o.w / 2 + r) - t; if (Math.abs(t) < o.w / 2 && s > -0.5 && s < o.d + o.run && y < o.y - Math.max(0, s - o.d) / o.run * o.risers * 0.155 - 0.75) { push.x += o.nz * k; push.z -= o.nx * k; push.hit = o; } }      // the porch's sides
   push.x = clamp(push.x, X0 + EDGE, X1 - EDGE); push.z = clamp(push.z, Z0 + EDGE, Z1 - EDGE); if (push.x !== x && (push.x === X0 + EDGE || push.x === X1 - EDGE) || push.z !== z && (push.z === Z0 + EDGE || push.z === Z1 - EDGE)) push.hit = 'edge';
   return push;
 }

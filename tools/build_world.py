@@ -126,6 +126,9 @@ overpass = {'start': [cx0, cz0], 'axis': [cux, cuz], 'deck': [s0, s1], 'edges': 
 def level(poly, y, out):      # flatten the land inside an outline, and ease back to the natural slope over the next few metres
     x0, z0, x1, z1 = poly.bounds; global land
     for j, i in np.argwhere((gx > x0 - out - 3) & (gx < x1 + out + 3) & (gz > z0 - out - 3) & (gz < z1 + out + 3)): land[j, i] += (y - land[j, i]) * (1 - float(ease(1.3, 1.3 + out, poly.distance(Point(gx[j, i], gz[j, i])))))
+def carve(poly, y):      # take land away until none of it stands above y
+    x0, z0, x1, z1 = poly.bounds
+    for j, i in np.argwhere((gx > x0 - 3) & (gx < x1 + 3) & (gz > z0 - 3) & (gz < z1 + 3)): land[j, i] = min(land[j, i], y + .55 * poly.distance(Point(gx[j, i], gz[j, i])))
 def slope_to(path, out=4.5, half=1.6):      # shape the land along a path: [(x, z, y)], with y None to keep the natural height
     pts = [(x, z, height(x, z) if y is None else y) for x, z, y in path]; l = LineString([q[:2] for q in pts]); at = [0]
     for a, b in zip(pts, pts[1:]): at.append(at[-1] + math.dist(a[:2], b[:2]))
@@ -154,7 +157,7 @@ span = {b['id'] for b in bridges} | set(M.CARRIER['ways']); inside = Polygon([(X
 village = Polygon(M.VILLAGE['bounds']); is_near = lambda a, b: math.dist(a, b) < .6
 for i, t, p in ways:
     if len(p) < 2: continue
-    p = M.REROUTE.get(i, p)
+    p = [M.NUDGE.get((round(x, 1), round(z, 1)), (x, z)) for x, z in M.REROUTE.get(i, p)]
     if not p: continue
     h = t.get('highway'); under = t.get('tunnel')
     if h and i not in span and i != 336018026 and not (under == 'yes' and h in WALKS):
@@ -427,7 +430,71 @@ def holland(f, n, sec, ref, bottom, door):
     for x0, x1 in ((-s - 3.6, -s), (s, s + 3.6)): emit(box(x0, x1, .02, .9), y, bottom, y + H['shoulder'], 9, 'brick', 'light', 'level', owner=n, blank=True)
     emit(orient(Polygon([at(-3.7, .85), at(-2.3, 2.5), at(2.3, 2.5), at(3.7, .85)]), 1.0), y + 5.2, y + 5.2, y + 15.2, 2.5, 'blueglass', 'light', 'level', owner=n, under=True)
     c = H['colonnade']; note(n, H['mid'], H['axis'], y, half=a, deep=back1, spine=s, top=t, shoulder=H['shoulder'], colonnade=c)
-HALLS = {'Warren Hall': warren, 'Taylor Hall': taylor, 'D-Hall': dhall, 'Holland Yates Hall': holland}
+def frame_of(f, face):
+    """A hall's own directions, from its outline and the way its front looks. Returns the middle of the front, and the way along it."""
+    n0 = M.FACES[face]; u0 = (n0[1], -n0[0]); sx = sz = 0; q = list(orient(f, 1.0).exterior.coords)
+    for (ax, az), (bx, bz) in zip(q, q[1:]):
+        dx, dz = bx - ax, bz - az; l = math.hypot(dx, dz)
+        for c in ((dx, dz), (-dx, -dz), (-dz, dx), (dz, -dx)):
+            if l > 3 and (c[0] * u0[0] + c[1] * u0[1]) / l > .9: sx += c[0] * l; sz += c[1] * l
+    l = math.hypot(sx, sz); u = (sx / l, sz / l); v = (-u[1], u[0]); A = [x * u[0] + z * u[1] for x, z in q]; m = (min(A) + max(A)) / 2; b = max(x * v[0] + z * v[1] for x, z in q); return (m * u[0] + b * v[0], m * u[1] + b * v[1]), u
+def quad(f, n, sec, ref, bottom, door):
+    """One hall on the Quad, from its entry in M.QUADS. Walls have no windows here: js/quad.js adds windows, porches, doors and trim."""
+    H = M.QUADS[n]; f = clean(f.simplify(.18)); mid, u = frame_of(f, H['face']); at, box = framed(mid, u); v = (-u[1], u[0]); big = lambda g: [clean(q) for q in parts(g) if q.area > 5]; wall, roof = H.get('wall', 'stone'), H.get('roof', 'tile')
+    if n in M.PORCH: y = ref; f, door = porch(n, f, ref, ref + 11.7, bottom, 3.9)
+    else: F0 = H['fronts'][0]; y = round(height(*at(F0['a'], F0['b'] + F0['d'] + 1.2)) + H['base'], 2)
+    top = y + H['floors'] * H['lh'] + .3; fronts1, cols, walls = [], [], []
+    for F in H['fronts']:
+        a, b, d, k = F['a'], F['b'], F['d'], F['k']; w = F.get('w') or F['a1'] - F['a0']; out = b + d; sw = F['sw']; flights = []; have = lambda s: height(*at(a, s))
+        r = max(1, round((y - have(out + 1.5)) / .155)); r = max(1, round((y - have(out + r * .36 + .3)) / .155)); r = max(1, round((y - have(out + r * .36 + (1.6 if r > 11 else 0) + .3)) / .155)); foot = y - r * .155; end = out + r * .36 + (1.6 if r > 11 else 0)
+        level(box(a - w / 2, a + w / 2, b, end + .5), foot, 2.6); q = lambda s, w1, d1, y1, run, r1: porches.append(['quad', *(round(c, 2) for c in at(a, s)), round(v[0], 4), round(v[1], 4), round(w1, 2), round(d1, 2), round(y1, 2), round(run, 2), r1, 0])
+        if k == 'gallery':
+            for x0, x1 in ((F['a0'], a - F['bay']), (a + F['bay'], F['a1'])): carve(box(x0, x1, b - F['deep'], b), y - .3); porches.append(['quad', *(round(c, 2) for c in at((x0 + x1) / 2, b - F['deep'])), round(v[0], 4), round(v[1], 4), round(x1 - x0, 2), F['deep'], y, .01, 0, 0])
+        if d: q(b, w, d, y, .01, 0)
+        s, y1, left = out, y, r
+        for m in ([r] if r <= 11 else [r // 2, r - r // 2]):
+            q(s, sw, .01, y1, m * .36, m); flights.append([round(s, 2), round(y1 - y, 3), m]); y0 = y1 - m * .155
+            for e in (-1, 1): walls.append([a + e * (sw / 2 + .25), s, a + e * (sw / 2 + .25), s + m * .36, round(y0, 2), round(y1 - y0 + .45, 2)])
+            s += m * .36; y1 = y0; left -= m
+            if left: q(s, sw, 1.6, y1, .01, 0); s += 1.6
+        half = w / 2
+        if k == 'arcade':
+            step = w / F['n']; cols += [[F['a0'] + step * i, out - .55, .5, 5 + r * .2] for i in range(F['n'] + 1)]; walls += [[x, b, x, out - .9, y, 1.1] for x in (F['a0'] + .2, F['a1'] - .2)]
+        elif k == 'stone': cols += [[a + e * (half - .5), out - .5, .55, 6] for e in (-1, 1)]; walls += [[a + e * (half - .4), b, a + e * (half - .4), out, y, 1.1] for e in (-1, 1)]
+        elif k == 'portal': cols += [[a + e * (half - .35), out - .35, .4, 5] for e in (-1, 1)]
+        elif k == 'temple': cols += [[a + (i / 3 - .5) * (w - 1.7), out - .8, .55, 13] for i in range(4)]
+        elif k == 'columns': cols += [[a + (i / (F['n'] - 1) - .5) * (w - .7), out - .4, .26, 5] for i in range(F['n'])]
+        elif k == 'gallery':
+            F = {**F, 'posts': []}
+            for x0, x1 in ((F['a0'], a - F['bay']), (a + F['bay'], F['a1'])):
+                near = x1 if x0 < a - 1 else x0; far = x0 if x0 < a - 1 else x1; m = max(2, round(abs(far - near) / 4.4))
+                for i in range(1, m + 1): c = near + (far - near) * i / m; c -= math.copysign(.55, far - near) * (i == m); F['posts'] += [round(c - .32, 2), round(c + .32, 2)]
+            cols += [[c, b - .4, .22, 5] for c in F['posts']]
+        fronts1.append({**F, 'w': round(w, 2), 'r': r, 'flights': flights, 'end': round(end, 2)}); paved.append(box(a - sw / 2 - .4, a + sw / 2 + .4, out, end + 1.4))
+        if F is H['fronts'][0] or len(fronts1) == 1: door = (*at(a, b), *v, y)
+    if H.get('only'): body = Polygon()
+    else:
+        body = f
+        for g in H.get('grow', []): body = body.union(box(*g).buffer(.02))
+        for g in H.get('void', []): body = body.difference(box(*g))
+        for F in H['fronts']:
+            if F['k'] == 'arcade': body = body.difference(box(F['a0'] - .3, F['a1'] + .3, F['b'], 3))
+            if F['k'] == 'gallery': body = body.difference(box(F['a0'] - 1, a - F['bay'], F['b'] - F['deep'], 3)).difference(box(a + F['bay'], F['a1'] + 1, F['b'] - F['deep'], 3))
+    bits = []
+    for p in H.get('parts', []): bits += [(g, p) for g in big(body.intersection(box(*p['at'])))]; body = body.difference(box(*p['at']).buffer(.02))
+    low = min(height(*q) for q in f.exterior.coords) - 1.4; named = False
+    def tag(plain=0): nonlocal named; first = not named; named = True; return {'name': n, 'sec': sec, 'door': door} if first else {'owner': n}
+    for g in sorted(big(body), key=lambda g: -g.area): emit(g, y, low, top, H['lh'], wall, roof, 'level' if roof in ('light', 'slate') else 'hip', blank=True, cap=H.get('cap'), **tag())
+    if n in M.HAS_BAY: x0 = H['fronts'][0]; emit(box(x0['a'] - x0['bay'], x0['a'] + x0['bay'], -8, 0), y, low, top + 1.2, H['lh'], wall, roof, 'hip', blank=True, **tag())
+    for g, p in bits + [(box(*p['at']), p) for p in H.get('add', [])]:
+        t = y + p['top'] if p['top'] else top; sides = None; under = 'foot' in p
+        if p['shape'] == 'gable':
+            a0, a1, b0, b1 = p['at']; c = [(a0, b0), (a1, b0), (a1, b1), (a0, b1)] if a1 - a0 >= b1 - b0 and not p.get('turn') else [(a0, b1), (a0, b0), (a1, b0), (a1, b1)]; sides = [at(*q) for q in c]; sides = sides if Polygon(sides).exterior.is_ccw else [sides[1], sides[0], sides[3], sides[2]]
+        rec = emit(g, y, y + p['foot'] if under else low, t, H['lh'], p['wall'], p['roof'], p['shape'], sides=sides, blank=True, under=under, cap=p['cap'], **tag())
+        if p.get('plain'): rec['q'] = 2
+    if 'round' in H: x, z, r, h = H['round']; emit(orient(Polygon([at(x + r * math.cos(k * math.pi / 4 + .39), z + r * math.sin(k * math.pi / 4 + .39)) for k in range(8)]), 1.0), y, low, y + h, 9, 'panel', 'white', 'hip', blank=True, owner=n)['q'] = 2
+    note(n, mid, u, y, face=H['face'], floors=H['floors'], lh=H['lh'], top=round(top - y, 2), fronts=fronts1, cols=[[round(c, 2) for c in q] for q in cols], walls=[[round(c, 2) for c in q] for q in walls], **{k: H[k] for k in ('dome', 'cap') if k in H})
+HALLS = {**{n: quad for n in M.QUADS}, 'Warren Hall': warren, 'Taylor Hall': taylor, 'D-Hall': dhall, 'Holland Yates Hall': holland}
 small = [(Point(x, z), *rest) for x, z, *rest in M.SMALL]
 urec_front = {}
 def urec(f, n, sec, back_ref):
@@ -446,11 +513,13 @@ def urec(f, n, sec, back_ref):
         porches.append(['urec', round(x, 2), round(z, 2), round(nx1, 4), round(nz1, 4), w, round(d, 2), y, round(run, 2), round(r, 2), 0])
     for g in (box(-9.4, -4.1, 6, 12.6), box(4.1, 9.4, 6, 12.6), box(-9.3, 9.3, -4, 7), box(-26, -9, -4, -1.8), box(-26, -23.4, -4, 12.6)): paved.append(g); areas.append(('plaza', list(g.exterior.coords)))
     beds.append([at(-4.1, 6.6), at(4.1, 6.6), at(4.1, 11), at(-4.1, 11)]); urec_front.update({'mid': [cx, cz], 'yaw': round(math.atan2(nx, nz), 5), 'y': y, 'recess': U['recess'], 'eave': U['eave'], 'frieze': U['frieze'], 'bay': U['bay'], 'risers': U['risers'], 'ramp': U['ramp']})
+quads = [clean(p) for i, t, p in raw if RENAME.get(t.get('name'), t.get('name')) in M.QUADS]
 for i, t, p in raw:
     f = clean(p).simplify(0.18)
     if f.area < 14 or not inside.buffer(-12).contains(f): continue
     n = t.get('name'); n = NAME_BY_ID.get(i, RENAME.get(n, n)); b = t['building']
     if n and n.isdigit(): n = None
+    if not n and f.area < 60 and any(f.distance(g) < 1.5 for g in quads): continue      # porches that js/quad.js draws
     if n == 'Harrison Hall' and f.area < 60: n = None
     s = look.get(n); lv = int(float(t.get('building:levels', 0) or 0)); area = f.area; f = orient(f, 1.0); hs = [height(x, z) for x, z in list(f.exterior.coords)[:-1]]; low, high = min(hs), max(hs); eave = shape = None
     if s:
@@ -472,7 +541,7 @@ for i, t, p in raw:
     if wall in ('brick', 'pale', 'tan') and lv == 1 and not sec: lh = 5.0
     if eave: lh = eave / lv
     door = front_door(f, hs); ref = door[4] if door else float(np.median(hs)); top = max(ref + lv * lh, high + max(1, lv - 1) * lh * 0.8); taken.append(f); bottom = low - 1.2
-    if n in M.PORCH: f, door = porch(n, f, ref, top, bottom, lh)
+    if n in M.PORCH and n not in M.QUADS: f, door = porch(n, f, ref, top, bottom, lh)
     if n: used_names[n] = used_names.get(n, 0) + 1
     if wall == 'stand':
         if n != 'Bridgeforth Stadium': seats(f, lambda x, z: field.distance(Point(x, z)) - 4, 1.1, 19, 0.46, min(height(*q) for q in field.exterior.coords), n=n, s=sec); continue
@@ -601,6 +670,10 @@ for q in props['rack']:      # one of the racks on UREC's terrace would stand in
     if urec_front and math.dist(q[:2], (82.6, 40.2)) < 1: q[0], q[1] = round(82.6 - .9367 * 1.9, 1), round(40.2 + .3502 * 1.9, 1)
 props['chimney'] = [r1(*q) for q in M.CHIMNEYS]; props['mast'] = [r1(*q) for q in M.MASTS]; props['tank'] = [r1(*q) for q in M.TANKS]; props['jet'] = [r1(x, z, next(l['y'] for l in lakes if l['p'].contains(Point(x, z)))) for x, z in M.JETS]
 props['flag'] = [r1(*q) for q in M.FLAGS]; props['board'] = [r1(*a, *b, lo, hi) for a, b, lo, hi in M.SCOREBOARDS]
+for F in fronts.values():      # nothing stands on the Quad's steps
+    for q in F.get('fronts', []):
+        at, box = framed(F['mid'], (math.cos(F['yaw']), -math.sin(F['yaw']))); w = max(q['w'], q['sw']) / 2 + .8; step = box(q['a'] - w, q['a'] + w, q['b'] - 1, q['end'] + 1.5)
+        for k in ('rack', 'bench', 'bin', 'lamp'): props[k] = [o for o in props[k] if not step.contains(Point(o[0], o[1]))]
 print('grounds', {k: len(v) for k, v in props.items() if v}, '| fields', len(fields))
 
 # ---------- TREES ----------

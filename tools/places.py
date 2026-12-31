@@ -22,12 +22,13 @@ TILE, SLATE, BROWN, FLAT = 'tile', 'slate', 'brown', 'flat'
 
 # section: (short description, {building: look})
 SECTIONS = {
+    # The Quad's real shapes and materials are in QUADS in massing.py.
     'The Quad': ('Bluestone halls with red tile roofs around the oldest lawn on campus.', {
-        'Wilson Hall': (3, STONE, TILE), 'Harrison Hall': (3, STONE, TILE), 'Harrison Hall Annex': (2, STONE, TILE), 'Harper Allen-Lee Hall': (3, STONE, TILE), 'Wampler Hall': (3, STONE, TILE),
-        'Converse Hall': (3, STONE, TILE), 'Gifford Hall': (3, STONE, TILE), 'Logan Hall': (3, STONE, TILE), 'Wayland Hall': (3, STONE, TILE), 'Hoffman Hall': (3, STONE, TILE),
-        'Roop Hall': (3, STONE, TILE), 'Varner House': (2, STONE, TILE), 'Moody Hall': (2, STONE, TILE), 'Gabbin Hall': (3, STONE, TILE), 'Keezell Hall': (3, STONE, TILE), 'Alger Hall': (3, STONE, TILE),
-        'Sheldon Hall': (3, STONE, TILE), 'Johnston Hall': (3, STONE, TILE), 'Cleveland Hall': (3, STONE, TILE), 'Alumnae Hall': (2, STONE, TILE), 'Darcus Johnson Hall': (3, STONE, TILE),
-        'Burruss Hall': (3, STONE, TILE), 'Music Building': (3, BRICK, FLAT), 'Miller Hall': (4, BRICK, FLAT), 'Frye Building': (2, BRICK, FLAT), 'Carrier Library': (3, STONE, FLAT)}),
+        'Wilson Hall': (3, STONE, TILE), 'Harrison Hall': (2, STONE, TILE), 'Harrison Hall Annex': (3, STONE, TILE), 'Harper Allen-Lee Hall': (2, STONE, TILE), 'Wampler Hall': (3, STONE, TILE),
+        'Converse Hall': (3, STONE, TILE), 'Gifford Hall': (3, STONE, TILE), 'Logan Hall': (3, STONE, TILE), 'Wayland Hall': (3, STONE, TILE), 'Hoffman Hall': (3, STONE, FLAT),
+        'Roop Hall': (3, PALE, FLAT), 'Varner House': (2, STONE, TILE), 'Moody Hall': (2, STONE, TILE), 'Gabbin Hall': (2, STONE, TILE), 'Keezell Hall': (2, STONE, TILE), 'Alger Hall': (2, STONE, TILE),
+        'Sheldon Hall': (2, STONE, TILE), 'Johnston Hall': (2, STONE, TILE), 'Cleveland Hall': (3, STONE, TILE), 'Alumnae Hall': (2, STONE, TILE), 'Darcus Johnson Hall': (2, STONE, TILE),
+        'Burruss Hall': (3, PALE, TILE), 'Music Building': (3, STONE, TILE), 'Miller Hall': (3, PALE, FLAT), 'Frye Building': (2, PALE, FLAT), 'Carrier Library': (2, STONE, TILE)}),
     'Warner Commons': ('The Union, D-Hall and the steps between the Quad and the train tracks.', {
         'Hillcrest Hall': (2, STONE, TILE), 'D-Hall': (3, BRICK, TILE), 'Dukes Dining': (2, BRICK, FLAT), 'Grafton-Stovall Theatre': (2, BRICK, FLAT), 'Taylor Hall': (4, BRICK, FLAT), 'Warren Hall': (5, BRICK, FLAT),
         'Mr. Chips': (1, BRICK, FLAT), 'Grace Street Parking Deck': (5, DECK, FLAT), 'Cantrell Avenue Parking Deck': (4, DECK, FLAT), 'Wine-Price Building': (3, BRICK, FLAT)}),

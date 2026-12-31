@@ -214,7 +214,8 @@ TRACK_STAIRS = {'profile': [(-349.0, -229.0, None), (-350.1, -232.9, 17.9), (-35
                 'landing': [(-356.6, -256.7), (-350.4, -257.8), (-350.2, -253.6), (-356.2, -252.9)], 'level': 23.5}
 # Paths in the map data that need a better line: way number -> points. An empty list leaves the way out.
 REROUTE = {713816889: [], 713816890: [], 431598665: [(51.5, -159.9), (57.5, -158.5), (62.1, -157.1), (72.0, -152.8)], 819919106: [(150.9, -117.5), (160.5, -117.5), (169.5, -116.4), (179.3, -114.8)], 431598688: [(292.8, -57.8), (326.5, -40.6), (335.1, -36.8), (342.3, -34.0), (355.8, -31)]}
-WIDER = {819919106: 3.4, 431598688: 3.4}
+WIDER = {819919106: 3.4, 431598688: 3.4, 20586599: 7.4}
+NUDGE = {(-619.9, -357.4): (-621.1, -355.9), (-586.1, -328.6): (-587.3, -327.1)}      # Bluestone Drive runs midway between Logan and Wayland Halls
 # More paths: (kind, width, points...). pad: the asphalt where the stairs cross the tracks.
 PATHS = [('walk', 2.9, (3.2, -165.2), (28, -162.6)), ('steps', 2.4, (28, -162.6), (51.5, -159.9)),
          ('steps', 2.6, (-350.1, -232.9), (-351.8, -241.7)), ('pad', 3.2, (-351.8, -241.7), (-352.6, -245.5)), ('steps', 2.6, (-352.6, -245.5), (-354.3, -253.2)), ('steps', 2.6, (-351.95, -257.2), (-356.4, -276.4)),
@@ -235,3 +236,45 @@ TREES = [(-370.6, -705.4, 2, .5), (-364.6, -698.5, 2, .5), (-357.6, -693.8, 0, .
 LAMPS = [(-367.6, -701.6), (-354.4, -690.0), (-343.0, -679.4), (-333.6, -668.4)]
 # Sand volleyball courts that the map data leaves out, measured on an aerial photo: the middle, which way it runs, length, width.
 SAND = [(-455.6, 70.3, -0.433, 0.901, 18.4, 9.4), (543.6, 390.9, 0.2395, 0.971, 19.1, 9.2)]
+
+# ---------- THE QUAD ----------
+# Read from Google Street View, aerial photos and the Society of Architectural Historians' photos. Each hall has its own directions: a runs along the front,
+# to the right as you face it, and b comes out of it towards you. b = 0 is the very front of the outline. Heights are above the ground floor.
+#   face: which way the front looks    floors, lh: how many, and how tall    base: from the ground at the front door up to the ground floor
+#   parts: bits of the outline that differ    grow, void: boxes added to or taken from the outline    add: extra blocks    cap: where a hip roof stops at a flat top
+#   fronts: porches, steps and doors, drawn by js/quad.js.  k: kind    a, b: where the door is    w, d: size of the porch floor    sw: how wide the steps are
+def part(a0, a1, b0, b1, top=None, wall=STONE, roof=TILE, shape=HIP, cap=None, **more): return dict(at=(a0, a1, b0, b1), top=top, wall=wall, roof=roof, shape=shape, cap=cap, **more)
+def flat(a0, a1, b0, b1, top=None, wall=STONE, roof=LIGHT, **more): return part(a0, a1, b0, b1, top, wall, roof, LEVEL, **more)
+AGGREGATE, CREAM, PANEL = 'aggregate', 'cream', 'panel'
+FACES = {'NE': (.63, -.777), 'SW': (-.63, .777), 'NW': (-.77, -.638), 'SE': (.77, .638)}
+QUADS = {
+    'Wilson Hall': dict(face='NW', floors=3, lh=3.9, parts=[flat(-14, 13, -48.5, -28.0, 9.5, roof=SLATE), part(-14, 13, -62, -48.5, 15.5, plain=1)], fronts=[]),
+    'Gabbin Hall': dict(face='NW', floors=2, lh=3.9, base=1.5, void=[(-7.4, 7.4, -1.7, 1)], fronts=[dict(k='stone', a=0, b=-1.7, w=5.6, d=3.6, sw=4.4)]),
+    'Keezell Hall': dict(face='NW', floors=2, lh=3.9, base=1.5, void=[(-7.4, 7.4, -1.7, 1)], parts=[flat(-13, 10, -46, -42.4, 4.6), part(-13, 10, -42.4, -20.6, 7.2, shape=GABLE, turn=1)], fronts=[dict(k='stone', a=0, b=-1.7, w=5.6, d=3.6, sw=4.4)]),
+    'Harrison Hall': dict(face='NE', floors=2, lh=4.1, base=1.5, parts=[flat(23.4, 29, -13, -5.5, 4.4), flat(-29, -25.5, -15.7, -4.4, 4.4)], fronts=[dict(k='portal', a=-1, b=0, w=4.6, d=2.4, sw=3.4)]),
+    'Harrison Hall Annex': dict(face='SW', floors=3, lh=3.8, base=.8, cap=3.2, parts=[flat(13.2, 20, -31, -12.6), flat(-20, -14.4, -31, -12)], fronts=[dict(k='stoop', a=-1.5, b=0, w=4.4, d=1.8, sw=4.4, door='double', hood='flat')]),
+    'Harper Allen-Lee Hall': dict(face='NE', floors=2, lh=3.6, base=1.2, parts=[flat(20, 24, -17.4, -9.6, 4.2)], fronts=[dict(k='gallery', a=-1.7, b=0, a0=-23.4, a1=20, bay=4.2, deep=3.3, w=11, d=1.9, sw=7.2, roof='#5d5a55')]),
+    'Alger Hall': dict(face='SW', floors=2, lh=3.6, base=1.2, parts=[flat(-24, -19.4, -15.7, -7.2, 4.2)], fronts=[dict(k='gallery', a=2.1, b=0, a0=-19, a1=23.3, bay=4.2, deep=3.3, w=11, d=1.9, sw=7.2, roof='#9c4a38')]),
+    'Darcus Johnson Hall': dict(face='NE', floors=2, lh=3.6, base=1.2, fronts=[dict(k='gallery', a=0, b=0, a0=-17.3, a1=17.3, bay=4.2, deep=3.2, w=11, d=1.9, sw=7.2, roof='#9c4a38')]),
+    'Wampler Hall': dict(face='NE', floors=3, lh=3.6, base=.5, parts=[part(20.6, 30, -15.3, -4.2, 11.7)], add=[part(-9.7, .7, -9, 1.3, 12.4), flat(-9, -1, -21, -17.5, 4.2, 'panel')], fronts=[dict(k='stoop', a=-4.5, b=1.3, w=6.4, d=2.0, sw=5.4, door='tall')]),
+    'Converse Hall': dict(face='NW', floors=3, lh=3.6, base=.6, grow=[(-29.3, -20.5, -8, -3.0), (20.5, 29.3, -8, -2.5)], fronts=[dict(k='arcade', a=.4, a0=-6, a1=6.8, b=-3.6, d=3.6, n=3, sw=10)]),
+    'Cleveland Hall': dict(face='NW', floors=3, lh=3.6, base=.6, grow=[(-23.1, -14, -9, -4.0), (14, 23.1, -8, -2.9)], fronts=[dict(k='arcade', a=0, a0=-5.6, a1=5.6, b=-4.0, d=4.0, n=3, sw=9)]),
+    'Gifford Hall': dict(face='SW', floors=3, lh=3.6, base=1.7, fronts=[dict(k='arcade', a=-.4, a0=-9.6, a1=8.8, b=-4.7, d=4.7, n=5, sw=14.5, skylight=(14, 0))]),
+    'Wayland Hall': dict(face='NE', floors=3, lh=3.6, base=1.5, fronts=[dict(k='arcade', a=1.1, a0=-8.0, a1=10.2, b=-3.8, d=3.8, n=5, sw=14.5, skylight=(14, 0))]),
+    'Logan Hall': dict(face='SW', floors=3, lh=3.6, base=1.5, fronts=[dict(k='arcade', a=-.6, a0=-6.4, a1=5.2, b=-4.6, d=4.6, n=3, sw=9)]),
+    'Johnston Hall': dict(face='SW', floors=2, lh=3.8, base=1.3, fronts=[dict(k='stoop', a=1.1, b=0, w=4.6, d=1.6, sw=3.6, door='double')]),
+    'Sheldon Hall': dict(face='SW', floors=2, lh=3.8, base=1.3, parts=[flat(22.9, 28, -11.3, -5.2, 4.2), flat(-28, -23.4, -11, -4.3, 4.2)], fronts=[dict(k='columns', a=-.4, b=0, w=8.0, d=3.2, sw=5.0, n=4, roof='flat')]),
+    'Alumnae Hall': dict(face='SW', floors=2, lh=3.7, base=1.1, add=[part(-3.4, 3.4, -5, .9, 8.4)], fronts=[dict(k='columns', a=0, b=.9, w=5.0, d=2.4, sw=3.4, n=4, roof='#9c4a38')]),
+    'Moody Hall': dict(face='NW', floors=2, lh=3.8, base=1.3, cap=4.2, add=[part(-4.4, 4.4, -6, 1.1, 7.7, shape=GABLE, turn=1)], fronts=[dict(k='stoop', a=0, b=1.1, w=5.0, d=2.0, sw=3.0, door='arch')]),
+    'Varner House': dict(face='NW', floors=2, lh=3.3, base=.7, only=1, add=[part(-10.5, 5.2, -10.6, 0, 6.6, shape=GABLE), part(4.4, 8.6, -9.6, -2.4, 5.4, shape=GABLE), flat(5, 10.5, -5.5, 0, 3.3, roof=SLATE, plain=1), flat(8.4, 10.5, -11.2, -5.4, 3.3, roof=SLATE)], fronts=[dict(k='columns', a=-3.4, b=0, w=3.8, d=1.9, sw=2.6, n=2, roof='flat', side=1)]),
+    'Roop Hall': dict(face='SE', floors=3, lh=3.9, base=.3, wall=AGGREGATE, roof=LIGHT, fronts=[dict(k='stoop', a=0, b=0, w=7.0, d=2.4, sw=6.0, door='glass', hood='canopy')]),
+    'Burruss Hall': dict(face='SW', floors=3, lh=4.0, base=1.9, wall=PANEL, cap=4.2, grow=[(-6.6, 6.6, -4, 1.3)], parts=[flat(19.4, 35, -37, -11.3, 8.8, PANEL), flat(-35, -19.4, -37, -11.7, 8.8, PANEL)], fronts=[dict(k='stoop', a=0, b=1.3, w=11, d=2.6, sw=11, door='glass')]),
+    'Music Building': dict(face='SW', floors=3, lh=3.7, base=.5, parts=[flat(-24, 10.9, -38, -19.7, 10.6, roof=SLATE), flat(-31, -22.0, -19.8, -14, 4.6, roof=LIGHT)], void=[(-31, -22.0, -14, 1)], round=(-26.6, -10.8, 5.6, 6.4), fronts=[dict(k='stoop', a=4, b=0, w=7.6, d=2.0, sw=7.0, door='tall', cols=1)]),
+    'Miller Hall': dict(face='SW', floors=3, lh=4.2, base=.4, wall=AGGREGATE, roof=SLATE, parts=[flat(-20, 3, -24.4, 1, 6.4, AGGREGATE, SLATE), flat(2, 17.3, -24.3, 1, 8.8, AGGREGATE, SLATE)], dome=(-9, -13, 5.1, 6.4), fronts=[dict(k='stoop', a=24, b=-24.3, w=7.0, d=2.0, sw=7.0, door='glass', hood='canopy')]),
+    'Frye Building': dict(face='SE', floors=2, lh=3.6, base=.3, wall=PANEL, roof=SLATE, only=1, add=[flat(-14.8, 14.8, -13.6, -1.7, 3.4, AGGREGATE, SLATE), flat(-16.1, 16.1, -15.1, 0, 7.8, PANEL, SLATE, foot=3.3, plain=1)], fronts=[dict(k='stoop', a=-3, b=-1.7, w=4.0, d=1.6, sw=4.0, door='double')]),
+    'Hoffman Hall': dict(face='NE', floors=3, lh=3.6, base=.4, roof=LIGHT, fronts=[dict(k='stoop', a=-25, b=0, w=5.6, d=2.2, sw=5.6, door='glass', hood='canopy')]),
+    'Carrier Library': dict(face='NW', floors=2, lh=4.5, base=1.6, cap=3.6, void=[(-3.4, 14.2, -2.0, 1)], parts=[flat(-31, 31, -95, -37.4, 12.6, AGGREGATE, LIGHT)], fronts=[dict(k='temple', a=5.4, b=-2.0, w=12.4, d=4.6, sw=12.4)]),
+}
+for _n in QUADS: BASE.pop(_n, None); CUT.pop(_n, None)
+ADD.pop('Burruss Hall'); ADD['Miller Hall'] = [(ADD['Miller Hall'][0][0], 13, 15.5, AGGREGATE, SLATE, LEVEL)]
+HAS_BAY = [n for n, h in QUADS.items() if h['fronts'] and h['fronts'][0]['k'] == 'gallery']

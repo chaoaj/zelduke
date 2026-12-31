@@ -2,7 +2,7 @@
 
 An open-world adventure across a life-size James Madison University campus, made with [Three.js](https://threejs.org/) r188. You play Bowers, the ranger from [Hunt the Wumpus 3D](https://github.com/chaoaj/hunt-the-wumpus-2d).
 
-**Version 0.0.6.** Every section of campus has its building exteriors and grounds at real scale, and Bowers now has his bow and a sword. Doors stay closed for now.
+**Version 0.0.7.** Every section of campus has its building exteriors and grounds at real scale, and Bowers now has his bow and a sword. Doors stay closed for now.
 
 - **Play it:** <https://chaoaj.github.io/zelduke/> (once GitHub Pages is on for this repo)
 - **What comes next:** [PLAN.md](PLAN.md) builds campus out one section at a time
@@ -73,6 +73,7 @@ The 3D view is still mostly visual. Finding your way through it without sight is
 | `js/shmosby.js` | The shape of Shmosby the dog |
 | `js/stadium.js`, `js/urec.js`, `js/tunnel.js` | Close-up details of the stadium, UREC's front and Duke Dog Alley |
 | `js/overpass.js`, `js/commons.js`, `js/holland.js` | The Carrier Drive bridge, the Union and D-Hall, and Holland Yates Hall's south side |
+| `js/quad.js` | Windows, porches, steps, doors, cupolas and dormers for the 26 buildings on the Quad |
 | `js/village.js`, `js/sand.js` | The Village's main walk, and the sand volleyball courts |
 | `js/shapes.js` | Arches, kerbs, stonework and other shapes those files share |
 | `js/shrubs.js` | Bushes and flower beds |
@@ -90,7 +91,7 @@ The 3D view is still mostly visual. Finding your way through it without sight is
 
 ## Changing campus
 
-`tools/places.py` lists every JMU building with its number of floors, wall style and roof style, plus the landmarks. `tools/massing.py` holds the shapes: wings, towers, gables, stadium seats, ballfields and light poles. A building in both files uses `massing.py`. After a change, run:
+`tools/places.py` lists every JMU building with its number of floors, wall style and roof style, plus the landmarks. `tools/massing.py` holds the shapes, with the Quad's halls under `QUADS`: wings, towers, gables, stadium seats, ballfields and light poles. A building in both files uses `massing.py`. After a change, run:
 
 ```sh
 pip install numpy scipy shapely mapbox_earcut pillow
@@ -107,7 +108,7 @@ To test in the browser's console, try `zelduke.go('Rose Library')` or `zelduke.h
 
 1. Change `VERSION` in `js/version.js`.
 2. Add what changed to the top of `release-notes.html`, and to the list below.
-3. Commit, then tag it: `git tag v0.0.7 && git push --tags`.
+3. Commit, then tag it: `git tag v0.0.8 && git push --tags`.
 
 | Number | When it goes up |
 | --- | --- |
@@ -124,6 +125,7 @@ To test in the browser's console, try `zelduke.go('Rose Library')` or `zelduke.h
 
 ## Release history
 
+- **0.0.7** (December 30, 2026): All 26 buildings on the Quad have their real shapes, materials, windows, porches, front steps and roof details, from photos. You can walk up every flight of front steps and along the long porches.
 - **0.0.6** (December 30, 2026): Carrier Drive crosses I-81 on one bridge with a raised sidewalk. The Union, D-Hall, Dukes Dining and the parking decks have their real materials. Holland Yates Hall has its bell tower, colonnade and pavilion. The Village's main walk has twin concrete lanes, kerbs, trees and lamps. Eight sand volleyball courts have nets. The stairs between the stadium and D-Hall are rebuilt.
 - **0.0.5** (December 30, 2026): Shmosby, a 14-pound Jack Russell and Chihuahua mix, stands in bronze outside the stadium, at life size.
 - **0.0.4** (December 30, 2026): A bow with 12 arrows, a sword with three cuts, and a practice yard. Bridgeforth Stadium has gates, a concourse and an upper deck. Duke Dog Alley's entrances and UREC's front are rebuilt from photos. Grass is mown on the Quad and along paths.

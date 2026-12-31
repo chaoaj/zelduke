@@ -35,11 +35,16 @@ export function hip(x0, x1, z0, z1, y0, y1, c) {
 export const chainLink = () => { const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d'); x.strokeStyle = '#8d9c95'; x.lineWidth = 6; x.beginPath(); x.moveTo(0, 0); x.lineTo(64, 64); x.moveTo(64, 0); x.lineTo(0, 64); x.stroke(); const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return toon({ map: t, transparent: true, side: THREE.DoubleSide, depthWrite: false }); };
 // Bluestone: rough blocks, blue-grey with a little tan. Only the stone-coloured parts of a mesh get the pattern.
 export const STONE = '#8f989b';
+// Glass parts mirror the sky by day, and some of the rooms behind them are lit at night.
+export const GLASS = '#2f4a68';
 export const stoneWork = () => toon({ vertexColors: true }, {
+  fPars: 'float pane1;',
   fColor: /* glsl */`
+    { vec3 q=diffuseColor.rgb; pane1=step(abs(q.r-.0284),.004)*step(abs(q.g-.0685),.004)*step(abs(q.b-.1384),.005);
+      if(pane1>.5){ vec3 dir=normalize(vW-cameraPosition), r=reflect(dir,normalize(cross(dFdx(vW),dFdy(vW)))); r.y=abs(r.y)*.8+.12; diffuseColor.rgb=mix(vec3(.035,.045,.06),skyColor(normalize(r))*.55,.34)*(.85+.3*h31(floor(vW*.45))); } }
     { vec3 q=diffuseColor.rgb; float is=step(abs(q.r-.275),.02)*step(abs(q.g-.314),.02)*step(abs(q.b-.328),.02);
       if(is>.5){ float u=dot(vW.xz,vec2(.985,.17)), v=vW.y, row=floor(v/.34), h=h21(vec2(row,3.)), cu=u/(.55+.5*h)+h*7., id=floor(cu), r=h21(vec2(id,row)); vec2 f=vec2(fract(cu),fract(v/.34)); vec3 st=q*mix(.70,1.30,r); st=mix(st,q*vec3(1.35,1.15,.86),step(.80,h21(vec2(row,id)))*.7);
         float w=max(fwidth(u),fwidth(v)), gap=smoothstep(0.,.08,min(min(f.x,1.-f.x)*(.55+.5*h)/.34,min(f.y,1.-f.y))); diffuseColor.rgb=mix(q,st*mix(.62,1.,gap),smoothstep(.20,.04,w)); }
       else diffuseColor.rgb*=.95+.09*vnoise(vW.xz*2.3+vW.y*1.7); }`,
-  fLight: 'if(diffuseColor.r>.90&&diffuseColor.b>.45&&diffuseColor.b<.70) outgoingLight=mix(outgoingLight,vec3(2.4,1.75,.95),smoothstep(.2,.8,uNight)); outgoingLight+=diffuseColor.rgb*uHorizon*.10;',
+  fLight: 'outgoingLight=mix(outgoingLight,diffuseColor.rgb*(uSunCol*.25+uHorizon*.55),pane1*.55)+vec3(1.5,.92,.42)*pane1*step(.5,h31(floor(vW*.45)+3.))*smoothstep(.25,.9,uNight)*.8; if(diffuseColor.r>.90&&diffuseColor.b>.45&&diffuseColor.b<.70) outgoingLight=mix(outgoingLight,vec3(2.4,1.75,.95),smoothstep(.2,.8,uNight)); outgoingLight+=diffuseColor.rgb*uHorizon*.10;',
 });

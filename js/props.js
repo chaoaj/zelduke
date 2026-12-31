@@ -13,6 +13,7 @@ import { makeCommons } from './commons.js';
 import { makeHolland } from './holland.js';
 import { makeVillage } from './village.js';
 import { makeSand } from './sand.js';
+import { makeQuad } from './quad.js';
 
 const paint = (g, c) => { const n = g.attributes.position.count, a = new Float32Array(n * 3), k = new THREE.Color(c); for (let i = 0; i < n; i++) k.toArray(a, i * 3); g.setAttribute('color', new THREE.BufferAttribute(a, 3)); g.deleteAttribute('uv'); if (!g.index) g.setIndex([...Array(n).keys()]); return g; };
 const box = (w, h, d, x, y, z, c) => paint(new THREE.BoxGeometry(w, h, d).translate(x, y, z), c), cyl = (r0, r1, h, x, y, z, c, n = 6) => paint(new THREE.CylinderGeometry(r0, r1, h, n).translate(x, y, z), c);
@@ -76,7 +77,7 @@ export function makeProps() {
     const [ax, az] = line[i - 1], [bx, bz] = line[i], n = Math.max(1, Math.round(Math.hypot(bx - ax, bz - az) / 1.8)), at = k => [ax + (bx - ax) * k / n, az + (bz - az) * k / n]; if (Math.max(Math.abs(ax), Math.abs(bx)) > X1 - 6 || Math.max(az, bz) > Z1 - 6) continue;
     for (let k = i === 1 ? 0 : 1; k <= n; k++) post(...at(k), 0.92, 0.025, BLACK); for (let k = 0; k < n; k++) for (const h of [0.92, 0.5]) rail(...at(k), ...at(k + 1), h, h > 0.6 ? 0.03 : 0.018, BLACK);
   }
-  parts.push(...stadiumParts({ paint, box, cyl, bar })); group.add(stadiumSigns(), ...[makeUrec, makeOverpass, makeCommons, makeHolland, makeVillage, makeSand].map(make => make({ paint, box, cyl, bar })));
+  parts.push(...stadiumParts({ paint, box, cyl, bar })); group.add(stadiumSigns(), ...[makeUrec, makeOverpass, makeCommons, makeHolland, makeVillage, makeSand, makeQuad].map(make => make({ paint, box, cyl, bar })));
   // Sort the leftovers into big squares too.
   const squares = new Map(); for (const g of parts) { const p = g.attributes.position, k = `${Math.floor(p.getX(0) / 420)},${Math.floor(p.getZ(0) / 420)}`; squares.has(k) ? squares.get(k).push(g) : squares.set(k, [g]); } for (const list of squares.values()) { const g = mergeGeometries(list); g.computeBoundingSphere(); add(g); }
   // Purple and gold flags that ripple.

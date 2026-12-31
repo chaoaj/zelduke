@@ -7,7 +7,7 @@ import { rng } from './util.js';
 
 const BLOCK = 320;                                            // buildings are drawn in 320-metre squares, so squares behind you can be skipped
 // Wall kinds, in the order the shader knows them, with a few colours each.
-const WALLS = { stone: [0, ['#a9aba8', '#a2a5a6', '#b0b0ab']], brick: [1, ['#9a5d48', '#a2654c', '#8f5644', '#a56f57']], dark: [2, ['#93604c', '#8c5a48']], tan: [3, ['#c2ae8b', '#b9a27e', '#cbb999']], pale: [4, ['#cdc6b6', '#c4c1b8', '#d4ccba']], deck: [5, ['#b9b3a7']], stand: [6, ['#a9a7a6']], glass: [8, ['#c3ccd0']], metal: [9, ['#d9dcdc', '#cfd3d6']], buff: [1, ['#b98f5e', '#b48a5a']], white: [3, ['#d9d6cc', '#d2d0c8']], bronze: [9, ['#35332f']], cream: [4, ['#d8d0bc']], greydeck: [5, ['#968f84']], brickdeck: [5, ['#a06a52']], bronzeglass: [8, ['#8f8578']], blueglass: [8, ['#6d86a4']], cobrick: [1, ['#9c5d47']], siding: [7, ['#e2dccd', '#c9d0cc', '#d8c9a8', '#a9b7bd', '#c7b7a4', '#eee9df', '#b5bda5']] };
+const WALLS = { stone: [0, ['#a9aba8', '#a2a5a6', '#b0b0ab']], brick: [1, ['#9a5d48', '#a2654c', '#8f5644', '#a56f57']], dark: [2, ['#93604c', '#8c5a48']], tan: [3, ['#c2ae8b', '#b9a27e', '#cbb999']], pale: [4, ['#cdc6b6', '#c4c1b8', '#d4ccba']], deck: [5, ['#b9b3a7']], stand: [6, ['#a9a7a6']], glass: [8, ['#c3ccd0']], metal: [9, ['#d9dcdc', '#cfd3d6']], buff: [1, ['#b98f5e', '#b48a5a']], white: [3, ['#d9d6cc', '#d2d0c8']], bronze: [9, ['#35332f']], cream: [4, ['#d8d0bc']], greydeck: [5, ['#968f84']], brickdeck: [5, ['#a06a52']], bronzeglass: [8, ['#8f8578']], aggregate: [4, ['#b0aaa0']], panel: [4, ['#e6dcc6']], blueglass: [8, ['#6d86a4']], cobrick: [1, ['#9c5d47']], siding: [7, ['#e2dccd', '#c9d0cc', '#d8c9a8', '#a9b7bd', '#c7b7a4', '#eee9df', '#b5bda5']] };
 const ROOFS = { tile: ['#b86244', '#ae5a3e'], slate: ['#6d727a', '#787c80', '#62676f', '#7f776d'], brown: ['#75614f', '#7d6855'], flat: ['#a29f98', '#aeaaa2', '#969490'], light: ['#bdb6a8', '#c4beb2'], blue: ['#4a6076'], teal: ['#4c8f8c', '#478683'], grey: ['#76747b'], white: ['#dfe1e0'], purple: ['#4d3390'], rust: ['#8f5140'], cobalt: ['#3f62b4'] };
 export const LOOK = { purple: '#450084', gold: '#cbb677' };
 
@@ -93,7 +93,7 @@ export function makeBuildings() {
     const g = geometry(t), n = g.attributes.normal; for (let i = 0; i < n.count; i++) if (n.getY(i) < 0) n.setXYZ(i, -n.getX(i), -n.getY(i), -n.getZ(i));      // roofs always face the sky
     for (const m of [new THREE.Mesh(geometry(w), wm), new THREE.Mesh(g, rm)]) { m.castShadow = m.receiveShadow = true; group.add(m); }
   }
-  group.add(makeDoors(), makeSigns(), makePorches(), makeCupola()); return group;
+  group.add(makeDoors(), makeSigns(), makePorches()); return group;
 }
 
 // ---------- FRONT DOORS ----------
@@ -106,7 +106,7 @@ function makeDoors() {
   const group = new THREE.Group(), mat = toon({ vertexColors: true }, { shine: 0.2 });
   const kinds = [
     [b => b.d && !b.s, mergeGeometries([box(1.3, 2.35, 0.16, 0, 1.17, 0, '#e9e4d8'), box(0.96, 2.08, 0.2, 0, 1.06, 0.02, '#5b2f28'), box(0.07, 0.07, 0.3, 0.36, 1.05, 0.03, '#d2ab5c'), box(1.7, 0.4, 1.3, 0, -0.2, 0.55, '#a7a196')])],
-    [b => b.d && b.s && b.w !== 'stand' && !porchOf(b) && !NO_DOOR.has(b.n), mergeGeometries([box(3.1, 3.1, 0.22, 0, 1.55, 0, '#e6e0d2'), box(2.5, 2.7, 0.27, 0, 1.36, 0.02, '#2c3138'), ...[-0.62, 0.62].map(x => box(1.08, 2.2, 0.31, x, 1.18, 0.02, '#3f5561')), box(0.07, 0.9, 0.45, -0.12, 1.15, 0.03, '#d2ab5c'), box(0.07, 0.9, 0.45, 0.12, 1.15, 0.03, '#d2ab5c'), box(4.2, 0.22, 1.9, 0, 3.22, 0.8, '#6d6a72'), box(4.4, 0.6, 2.2, 0, -0.3, 0.9, '#b0a99b')])],
+    [b => b.d && b.s && b.w !== 'stand' && !porchOf(b) && !NO_DOOR.has(b.n) && !W.fronts[b.n]?.fronts, mergeGeometries([box(3.1, 3.1, 0.22, 0, 1.55, 0, '#e6e0d2'), box(2.5, 2.7, 0.27, 0, 1.36, 0.02, '#2c3138'), ...[-0.62, 0.62].map(x => box(1.08, 2.2, 0.31, x, 1.18, 0.02, '#3f5561')), box(0.07, 0.9, 0.45, -0.12, 1.15, 0.03, '#d2ab5c'), box(0.07, 0.9, 0.45, 0.12, 1.15, 0.03, '#d2ab5c'), box(4.2, 0.22, 1.9, 0, 3.22, 0.8, '#6d6a72'), box(4.4, 0.6, 2.2, 0, -0.3, 0.9, '#b0a99b')])],
   ];
   const o = new THREE.Object3D();
   for (const [pick, g] of kinds) { const list = W.buildings.filter(pick), m = new THREE.InstancedMesh(g, mat, list.length); list.forEach((b, i) => { const [x, z, nx, nz, y] = b.d; o.position.set(x, y, z); o.rotation.y = Math.atan2(nx, nz); o.updateMatrix(); m.setMatrixAt(i, o.matrix); }); m.castShadow = m.receiveShadow = true; m.frustumCulled = false; group.add(m); }
@@ -121,7 +121,7 @@ function makeSigns() {
   halls.forEach((b, i) => {
     const cx = i % cols * cw, cy = Math.floor(i / cols) * ch; let size = 40; do x.font = `700 ${size--}px "Atkinson Hyperlegible", system-ui, sans-serif`; while (x.measureText(b.n).width > cw - 48);
     x.fillStyle = LOOK.gold; x.fillRect(cx + 4, cy + 4, cw - 8, 3); x.fillRect(cx + 4, cy + ch - 7, cw - 8, 3); x.fillStyle = '#fff'; x.fillText(b.n, cx + cw / 2, cy + ch / 2 + 2);
-    const at = b.d || [b.x, b.z1, 0, 1, heightAt(b.x, b.z1)], [dx, dz, nx, nz] = at, tx = nz, tz = -nx, o = porchOf(b), out = b.n === UREC ? 12.4 : b.n === 'Holland Yates Hall' ? 14.6 : o ? o.d + o.run + 0.4 : 3.4, over = b.n === UREC ? 0 : o ? o.w / 2 + 2.6 : 4.2, sx = dx + nx * out + tx * over, sz = dz + nz * out + tz * over, y = heightAt(sx, sz), w = 2, h = 0.25; b.sign = [sx, sz];
+    const at = b.d || [b.x, b.z1, 0, 1, heightAt(b.x, b.z1)], [dx, dz, nx, nz] = at, tx = nz, tz = -nx, o = porchOf(b), q = W.fronts[b.n]?.fronts?.[0], out = q ? (q.k === 'arcade' ? q.d + 2 : q.end - q.b + 0.5) : b.n === UREC ? 12.4 : b.n === 'Holland Yates Hall' ? 14.6 : o ? o.d + o.run + 0.4 : 3.4, over = q ? q.sw / 2 + 2.9 : b.n === UREC ? 0 : o ? o.w / 2 + 2.6 : 4.2, sx = dx + nx * out + tx * over, sz = dz + nz * out + tz * over, y = heightAt(sx, sz), w = 2, h = 0.25; b.sign = [sx, sz];
     for (const s of [1, -1]) { const k = P.length / 3; for (const [a, v] of [[-1, 0], [1, 0], [1, 1], [-1, 1]]) { P.push(sx + tx * a * w * s + nx * 0.06 * s, y + 1.05 + v * h * 2, sz + tz * a * w * s + nz * 0.06 * s); N.push(nx * s, 0, nz * s); U.push((cx + (a + 1) / 2 * cw) / c.width, 1 - (cy + (1 - v) * ch) / c.height); } I.push(k, k + 1, k + 2, k, k + 2, k + 3); }
     const turn = Math.atan2(nx, nz); posts.push(box(2 * w + 0.1, 2 * h + 0.1, 0.1, 0, 1.3, 0, '#2b0a52').rotateY(turn).translate(sx, y, sz)); for (const s of [-1, 1]) posts.push(box(0.12, 2.0, 0.12, s * (w - 0.3), 0.6, 0, '#4a4b50').rotateY(turn).translate(sx, y, sz));
   });
@@ -157,13 +157,4 @@ function makePorches() {
     const m = mergeGeometries(g.map(q => (q.index || q.setIndex([...Array(q.attributes.position.count).keys()]), q))); parts.push(m.rotateY(Math.atan2(o.nx, o.nz)).translate(o.x, o.y, o.z));
   }
   const group = new THREE.Group(); if (!parts.length) return group; const o = new THREE.Mesh(mergeGeometries(parts), toon({ vertexColors: true }, { fLight: 'outgoingLight+=vec3(1.4,1.1,.6)*step(.9,diffuseColor.r)*step(diffuseColor.b,.8)*uNight;' })); o.castShadow = o.receiveShadow = true; group.add(o); return group;
-}
-
-// The white lantern on top of Wilson Hall, so you can find the Quad from far away.
-function makeCupola() {
-  const g = new THREE.Group(), b = W.buildings.find(q => q.n === 'Wilson Hall'); if (!b) return g;
-  let hi = [b.x, b.top, b.z]; const mid = b.p.reduce((s, q) => [s[0] + q[0] / b.p.length, s[1] + q[1] / b.p.length], [0, 0]); let bd = 1e9; for (const q of b.roof) if (q[1] > b.top - 0.6) { const d = Math.hypot(q[0] - mid[0], q[2] - mid[1]); if (d < bd) { bd = d; hi = q; } }
-  const cyl = (r0, r1, h, y, c, n = 8) => coloured(new THREE.CylinderGeometry(r0, r1, h, n).translate(0, y, 0), c), parts = [cyl(2.3, 2.5, 2.6, 0.2, '#efeade'), cyl(2.7, 2.7, 0.3, 1.6, '#f6f2e8'), cyl(1.6, 1.6, 2.6, 3.0, '#39424c'), cyl(2.0, 2.0, 0.3, 4.4, '#f6f2e8'), coloured(new THREE.SphereGeometry(1.75, 16, 8, 0, 6.3, 0, 1.571).scale(1, 1.15, 1).translate(0, 4.5, 0), '#7f8f86'), cyl(0.06, 0.1, 1.8, 7.2, '#d2ab5c', 6)];
-  for (let i = 0; i < 8; i++) { const a = i / 8 * Math.PI * 2; parts.push(cyl(0.16, 0.16, 2.6, 3.0, '#f6f2e8', 6).translate(Math.cos(a) * 1.72, 0, Math.sin(a) * 1.72)); }
-  const m = new THREE.Mesh(mergeGeometries(parts), toon({ vertexColors: true })); m.position.set(...hi); m.castShadow = true; g.add(m); return g;
 }
