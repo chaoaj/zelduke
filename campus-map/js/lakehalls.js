@@ -1,9 +1,10 @@
 // The Lake Area's halls up close: Hartman Hall, Showker, Eagle, Shorts, Sonner, Lakeview, the Tree Houses and Greek Row. They follow aerial photos, Google
 // Street View and JMU's own photos. The blocks come from tools/massing.py, by way of data/world.json. Each block has a style, x, and every wall is dressed by it.
 import * as THREE from 'three';
+import { later } from './regions.js';
+const round1 = all => { const x0 = Math.min(...all.map(b => b.x0)), x1 = Math.max(...all.map(b => b.x1)), z0 = Math.min(...all.map(b => b.z0)), z1 = Math.max(...all.map(b => b.z1)); return [(x0 + x1) / 2, (z0 + z1) / 2, Math.hypot(x1 - x0, z1 - z0) / 2]; };
 import { W, heightAt, within } from './world.js';
 import { mergeGeometries } from './merge.js';
-import { plantShrubs } from './shrubs.js';
 import { Sheet } from './quad.js';
 import { stoneWork, GLASS, BRICK } from './shapes.js';
 import { board } from './tunnel.js';
@@ -23,13 +24,13 @@ export class Walls extends Sheet {
 }
 
 export function makeLakeHalls({ paint, box, cyl }) {
-  const group = new THREE.Group(), shrubs = [], bush = (kind, x, z, s) => shrubs.push([kind, x, heightAt(x, z) - 0.05, z, s]), r = rng(207);
+  const group = new THREE.Group(), mat = stoneWork(), shrubs = [], bush = (kind, x, z, s) => shrubs.push([kind, x, heightAt(x, z) - 0.05, z, s]), r = rng(207);
   const hall = (name, dress, more) => {
-    const all = W.buildings.filter(b => b.n === name || b.o === name), main = all.find(b => b.n === name); if (!main) return; const sh = new Walls(main.g), g = [];
+    const all = W.buildings.filter(b => b.n === name || b.o === name), main = all.find(b => b.n === name); if (!main) return; later(name, ...round1(all), () => { const sh = new Walls(main.g), g = [];
     const buried = (b, x, y) => { const [px, pz] = sh.spot(x, 0.35); return all.some(o => o !== b && !(o.u && main.g + y < o.b) && main.g + y < o.e && within(o.p, px, pz)); };
     for (const b of all) if (b.style) b.p.forEach((_, i) => { sh.wall(b.p, i); if (sh.l > 0.4) dress(sh, b, b.style, (x, y) => buried(b, x, y), g); });
     more?.(sh, main, g, all); if (sh.i.length) g.push(sh.geometry()); for (const q of g) if (!q.index) q.setIndex([...Array(q.attributes.position.count).keys()]);
-    const m = new THREE.Mesh(mergeGeometries(g), stoneWork()); m.castShadow = m.receiveShadow = true; group.add(m);
+    const m = new THREE.Mesh(mergeGeometries(g), mat); m.castShadow = m.receiveShadow = true; group.add(m); }, group, shrubs);
   };
   // Things that stand in front of a door: X to its right, Y up, Z outwards.
   const door = (main, g, d = main.d) => { const [x, z, nx, nz, y] = d, turn = Math.atan2(nx, nz); return { put: (...q) => { for (const o of q) g.push(o.rotateY(turn).translate(x, y, z)); }, add: (o, X, Y, Z) => { o.rotation.y = turn; o.position.set(x + nz * X + nx * Z, y + Y, z - nx * X + nz * Z); group.add(o); }, at: (X, Z) => [x + nz * X + nx * Z, z - nx * X + nz * Z] }; };
@@ -148,5 +149,5 @@ export function makeLakeHalls({ paint, box, cyl }) {
     if (m.d) { const D = door(m, g); D.put(box(1.7, 2.6, 0.4, 0, 1.3, 0.1, DARK), box(1.0, 2.1, 0.5, 0, 1.05, 0.1, '#3a1f55'), box(0.24, 1.7, 0.52, 0.26, 1.15, 0.1, GLASS), box(0.06, 0.1, 0.6, -0.36, 1.02, 0.12, '#d2ab5c'), box(2.6, 0.18, 1.5, 0, 2.75, 0.75, SLATE), box(2.8, 0.5, 1.8, 0, -0.24, 0.9, '#b8b1a2'), cyl(0.1, 0.1, 0.16, 1.05, 2.1, 0.4, LAMP, 10)); for (const e of [-1, 1]) bush(e > 0 ? 'round' : 'low', ...D.at(e * 2.5, 1.2), 0.9); }
     const big = all.filter(b => b.style === 'unit').sort((a, b) => b.e - a.e)[0], [a, , c] = [big.p[0], 0, big.p[2]], x = a[0] * 0.72 + big.x * 0.28, z = a[1] * 0.72 + big.z * 0.28; g.push(box(1.3, 4.4, 0.8, x, big.e + 0.9, z, BRICK), box(1.5, 0.16, 1.0, x, big.e + 3.15, z, '#b9b3a4'));
   });
-  group.add(plantShrubs(shrubs, true)); return group;
+  return group;
 }

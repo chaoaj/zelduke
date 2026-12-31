@@ -4,6 +4,7 @@ import { toon } from './materials.js';
 import { mergeGeometries } from './merge.js';
 import { noise3, rng } from './util.js';
 import { crowd } from './plants.js';
+import { onWay } from './world.js';
 
 // kind: 'round' clipped ball, 'low' hedge plant, 'juniper' tall and feathery, 'white' covered in white blossom, 'gold' covered in yellow flowers, 'plum' dark red leaves
 const LEAF = { round: ['#2f5a2a', '#5b8a3c'], low: ['#34612c', '#6f9a45'], juniper: ['#1f4a33', '#4f8456'], white: ['#4d7638', '#88a85a'], gold: ['#4b7333', '#7fa04c'], plum: ['#451c28', '#7c3340'] };
@@ -20,18 +21,20 @@ function clump(kind, seed, fine) {
   }
   return mergeGeometries(parts);
 }
-// Every shrub on the map waits here until makeShrubs() plants them all at once. That takes far fewer trips to the graphics card than one patch at a time.
-const waiting = [];
+// Shrubs wait here until the place they belong to is built. All of them are drawn together, which takes far fewer trips to the graphics card than one patch at a time.
+const waiting = [], fields = new Map(), CAP = 1400;
 /** Add shrubs to the map. list: [kind, x, y, z, size]. Returns an empty group, so callers can add it like anything else. */
 export function plantShrubs(list) { waiting.push(...list); return new THREE.Group(); }
-/** Plant everything that is waiting. Close shrubs are detailed, and they get simpler as they get farther away. */
+/** For js/regions.js: the shrubs asked for since last time, then planting them, then digging them up. */
+export const takeShrubs = () => waiting.splice(0);
+export function growShrubs(list) {
+  const o = new THREE.Object3D(), out = []; for (const [kind, x, y, z, s] of list) { if (!clear(x, z, s)) continue; const r = Math.abs(Math.sin(x * 12.9898 + z * 78.233) * 43758.5453) % 1, F = fields.get(kind + (r < 0.5 ? 0 : 1)); if (!F) continue; o.position.set(x, y, z); o.rotation.y = r * 97; o.scale.set(s, s * (0.9 + (r * 7 % 1) * 0.2), s); o.updateMatrix(); const q = { x, z, y: y + s * 0.6, r: s * 1.5, matrix: o.matrix.toArray() }; F.push(q); out.push([F, q]); } return out;
+}
+export function cutShrubs(list) { const gone = new Set(list.map(q => q[1])); for (const F of new Set(list.map(q => q[0]))) { let k = 0; for (const q of F) if (!gone.has(q)) F[k++] = q; F.length = k; } }
+// No shrub may stand on a path, a road, a step or the way up to a door, or lean over one.
+const clear = (x, z, s) => !onWay(x, z, s * 0.42);
+/** Get ready to draw shrubs. Close ones are detailed, and they get simpler as they get farther away. */
 export function makeShrubs(phone) {
-  const group = new THREE.Group(), mat = toon({ vertexColors: true }, { fColor: 'diffuseColor.rgb*=.80+.40*vnoise3(vW*9.);', fLight: 'outgoingLight+=diffuseColor.rgb*uHorizon*.12;' }), o = new THREE.Object3D(), r = rng(31), tiers = phone ? [22, 60, 260] : [16, 110, 460];
-  for (const kind of Object.keys(LEAF)) {
-    const all = waiting.filter(q => q[0] === kind); for (const v of [0, 1]) {
-      const spots = all.filter((_, i) => i % 2 === v).map(([, x, y, z, s]) => { o.position.set(x, y, z); o.rotation.y = r() * 6.28; o.scale.set(s, s * (0.9 + r() * 0.2), s); o.updateMatrix(); return { x, z, y: y + s * 0.6, r: s * 1.5, matrix: o.matrix.toArray() }; });
-      if (spots.length) group.add(crowd([{ geos: [clump(kind, 7 + v * 13, phone ? 1 : 2), clump(kind, 7 + v * 13, 1), clump(kind, 7 + v * 13, 0)], mat }], spots, tiers));
-    }
-  }
-  waiting.length = 0; return group;
+  const group = new THREE.Group(), mat = toon({ vertexColors: true }, { fColor: 'diffuseColor.rgb*=.80+.40*vnoise3(vW*9.);', fLight: 'outgoingLight+=diffuseColor.rgb*uHorizon*.12;' }), tiers = phone ? [22, 60, 160] : [16, 110, 340];
+  for (const kind of Object.keys(LEAF)) for (const v of [0, 1]) { const spots = []; fields.set(kind + v, spots); group.add(crowd([{ geos: [clump(kind, 7 + v * 13, phone ? 1 : 2), clump(kind, 7 + v * 13, 1), clump(kind, 7 + v * 13, 0)], mat }], spots, tiers, CAP)); } return group;
 }

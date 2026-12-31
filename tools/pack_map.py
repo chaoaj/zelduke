@@ -13,7 +13,7 @@ import mapbox_earcut as earcut
 ROOT = Path(__file__).resolve().parent.parent; FROM, OUT = ROOT / 'tools/campus-map', ROOT / 'campus-map'
 
 # ---------- THE THREE.JS VERSION ----------
-START = ['materials', 'world', 'land', 'buildings', 'marks', 'props', 'plants', 'shrubs', 'sky', 'post', 'far', 'cubes']
+START = ['materials', 'world', 'land', 'buildings', 'marks', 'props', 'plants', 'shrubs', 'sky', 'post', 'far', 'cubes', 'regions']
 def gather():
     need, queue = {}, [ROOT / f'js/{n}.js' for n in START] + [ROOT / 'ranger/textures.js']
     while queue:
@@ -47,7 +47,7 @@ def geojson():
 NAMED = {b['n'] for b in W['buildings'] if b.get('s')}
 
 # ---------- GLB ----------
-WALL = dict(stone='a9aba8', brick='85594b', dark='7a5446', tan='c2ae8b', pale='cdc6b6', deck='b9b3a7', stand='a9a7a6', glass='7f95a3', metal='d3d6d8', buff='b98f5e', white='d9d6cc', bronze='54403a', cream='d8d0bc', greydeck='968f84', brickdeck='a06a52', bronzeglass='6f6458', aggregate='b0aaa0', panel='e6dcc6', blueglass='6d86a4', cobrick='80574b', limestone='d8d1be', stucco='e2ddd0', umber='7f6350', creamrib='e8e0c6', tanrib='b7aa92', zinc='a5abae', curtain='b9c0c2', siding='dcd6c8')
+WALL = dict(stone='a9aba8', brick='85594b', dark='7a5446', tan='c2ae8b', pale='cdc6b6', deck='b9b3a7', stand='a9a7a6', glass='7f95a3', metal='d3d6d8', buff='b98f5e', white='d9d6cc', bronze='54403a', cream='d8d0bc', greydeck='968f84', brickdeck='a06a52', bronzeglass='6f6458', aggregate='b0aaa0', charcoal='666a66', panel='e6dcc6', blueglass='6d86a4', cobrick='80574b', limestone='d8d1be', stucco='e2ddd0', umber='7f6350', creamrib='e8e0c6', tanrib='b7aa92', zinc='a5abae', curtain='b9c0c2', siding='dcd6c8')
 ROOF = dict(tile='a05f47', slate='6d727a', brown='75614f', flat='a29f98', light='bdb6a8', blue='4a6076', teal='4c8f8c', grey='76747b', white='d9d9d5', bronze='5a463e', purple='450084', cobalt='2f4f8f', rust='8a5a44')
 COLOURS = ['7f9150', '7a9a4a', '56683a', '5f8a4c', 'b9b2a4', '5b5d61', '6b675f', '58809a', '6f7f7a', '7b746b']      # one for each kind of ground, in the order of KIND in js/world.js
 linear = lambda h: [((c / 255 + .055) / 1.055) ** 2.4 if c > 10.3 else c / 255 / 12.92 for c in bytes.fromhex(h)]

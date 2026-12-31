@@ -1,5 +1,6 @@
 // Landmarks from JMU's campus map: rocks, the fountain, and marker stones where other things will go later. The statues are in statues.js.
 import * as THREE from 'three';
+import { later } from './regions.js';
 import { toon, NOISE } from './materials.js';
 import { W, heightAt } from './world.js';
 import { mergeGeometries } from './merge.js';
@@ -52,11 +53,11 @@ function kissingRock(m) {
 
 export function makeMarks() {
   const group = new THREE.Group(), parts = [];
-  const statues = W.marks.filter(m => m.k.endsWith('jimmy') || m.k === 'dog' || m.k === 'bulldog'); group.add(makeStatues(statues));
+  const statues = W.marks.filter(m => m.k.endsWith('jimmy') || m.k === 'dog' || m.k === 'bulldog'); for (const m of statues) later(m.n, m.x, m.z, 8, () => makeStatues([m]));
   for (const m of W.marks) {
     if (statues.includes(m) || m.k === 'yard' || m.k === 'tunnel' || m.k === 'castle' || m.k === 'cubes') continue;      // these are built in yard.js, tunnel.js, castle.js and cubes.js
-    if (m.k === 'rock') { group.add(kissingRock(m)); continue; }
-    if (m.k === 'seal') { group.add(court()); continue; }
+    if (m.k === 'rock') { later(m.n, m.x, m.z, 12, () => kissingRock(m)); continue; }
+    if (m.k === 'seal') { later(m.n, m.x, m.z, 40, court); continue; }
     const y = heightAt(m.x, m.z);
     if (m.k === 'rock' || m.k === 'spirit') {
       const big = m.k === 'spirit' ? 1.75 : 1.25, g = new THREE.IcosahedronGeometry(1, 5), p = g.attributes.position; g.deleteAttribute('uv'); g.deleteAttribute('normal');

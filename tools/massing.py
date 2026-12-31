@@ -266,13 +266,13 @@ QUADS = {
     'Alumnae Hall': dict(face='SW', floors=2, lh=3.7, base=1.1, add=[part(-3.4, 3.4, -5, .9, 8.4)], fronts=[dict(k='columns', a=0, b=.9, w=5.0, d=2.4, sw=3.4, n=4, roof='#9c4a38')]),
     'Moody Hall': dict(face='NW', floors=2, lh=3.8, base=1.3, cap=4.2, add=[part(-4.4, 4.4, -6, 1.1, 7.7, shape=GABLE, turn=1)], fronts=[dict(k='stoop', a=0, b=1.1, w=5.0, d=2.0, sw=3.0, door='arch')]),
     'Varner House': dict(face='NW', floors=2, lh=3.3, base=.7, only=1, add=[part(-10.5, 5.2, -10.6, 0, 6.6, shape=GABLE), part(4.4, 8.6, -9.6, -2.4, 5.4, shape=GABLE), flat(5, 10.5, -5.5, 0, 3.3, roof=SLATE, plain=1), flat(8.4, 10.5, -11.2, -5.4, 3.3, roof=SLATE)], fronts=[dict(k='columns', a=-3.4, b=0, w=3.8, d=1.9, sw=2.6, n=2, roof='flat', side=1)]),
-    'Roop Hall': dict(face='SE', floors=3, lh=3.9, base=.3, wall=AGGREGATE, roof=LIGHT, fronts=[dict(k='stoop', a=0, b=0, w=7.0, d=2.4, sw=6.0, door='glass', hood='canopy')]),
+    'Roop Hall': dict(face='SE', floors=3, lh=3.9, base=.3, wall='charcoal', roof=LIGHT, fronts=[dict(k='stoop', a=0, b=0, w=7.0, d=2.4, sw=6.0, door='glass', hood='canopy')]),
     'Burruss Hall': dict(face='SW', floors=3, lh=4.0, base=1.9, wall=PANEL, cap=4.2, grow=[(-6.6, 6.6, -4, 1.3)], parts=[flat(19.4, 35, -37, -11.3, 8.8, PANEL), flat(-35, -19.4, -37, -11.7, 8.8, PANEL)], fronts=[dict(k='stoop', a=0, b=1.3, w=11, d=2.6, sw=11, door='glass')]),
     'Music Building': dict(face='SW', floors=3, lh=3.7, base=.5, parts=[flat(-24, 10.9, -38, -19.7, 10.6, roof=SLATE), flat(-31, -22.0, -19.8, -14, 4.6, roof=LIGHT)], void=[(-31, -22.0, -14, 1)], round=(-26.6, -10.8, 5.6, 6.4), fronts=[dict(k='stoop', a=4, b=0, w=7.6, d=2.0, sw=7.0, door='tall', cols=1)]),
     'Miller Hall': dict(face='SW', floors=3, lh=4.2, base=.4, wall=AGGREGATE, roof=SLATE, parts=[flat(-20, 3, -24.4, 1, 6.4, AGGREGATE, SLATE), flat(2, 17.3, -24.3, 1, 8.8, AGGREGATE, SLATE)], dome=(-9, -13, 5.1, 6.4), fronts=[dict(k='stoop', a=24, b=-24.3, w=7.0, d=2.0, sw=7.0, door='glass', hood='canopy')]),
     'Frye Building': dict(face='SE', floors=2, lh=3.6, base=.3, wall=PANEL, roof=SLATE, only=1, add=[flat(-14.8, 14.8, -13.6, -1.7, 3.4, AGGREGATE, SLATE), flat(-16.1, 16.1, -15.1, 0, 7.8, PANEL, SLATE, foot=3.3, plain=1)], fronts=[dict(k='stoop', a=-3, b=-1.7, w=4.0, d=1.6, sw=4.0, door='double')]),
     'Hoffman Hall': dict(face='NE', floors=3, lh=3.6, base=.4, roof=LIGHT, fronts=[dict(k='stoop', a=-25, b=0, w=5.6, d=2.2, sw=5.6, door='glass', hood='canopy')]),
-    'Carrier Library': dict(face='NW', floors=2, lh=4.5, base=1.6, cap=3.6, void=[(-3.4, 14.2, -2.0, 1)], parts=[flat(-31, 31, -95, -37.4, 12.6, AGGREGATE, LIGHT)], fronts=[dict(k='temple', a=5.4, b=-2.0, w=12.4, d=4.6, sw=12.4)]),
+    'Carrier Library': dict(face='NW', floors=2, lh=4.5, base=1.6, cap=3.6, void=[(-8.8, 8.8, -2.0, 1)], fronts=[dict(k='temple', a=0, b=-2.0, w=12.4, d=4.6, sw=12.4)]),
 }
 for _n in QUADS: BASE.pop(_n, None); CUT.pop(_n, None)
 ADD.pop('Burruss Hall'); ADD['Miller Hall'] = [(ADD['Miller Hall'][0][0], 13, 15.5, AGGREGATE, SLATE, LEVEL)]
@@ -418,3 +418,24 @@ SCIENCE = {'front': ('Engineering/Geosciences Building', (550.8, 33.35, -.09, .9
            'doors': {'court': (491.3, 27.2, .09, .996), 'south': (550.8, 33.35, -.09, .996), 'lane': (582.9, 15.2, .998, .06), 'north': (616.2, -8.2, .09, -.996), 'dock': (496.6, 8.35, .087, -.996), 'dockk': (486.05, -2, .997, .075)},
            # The loading dock: its floor, and steps down at the end by King Hall. x and z of the middle of the wall side, how wide, how deep, how high.
            'dock': {'mid': (498.7, 8.5), 'w': 13.0, 'd': 3.0, 'up': 1.09}, 'alley': [(480, -21), (512, -24), (513, 12), (480, 12)]}
+
+# ---------- CARRIER LIBRARY, REOPENED IN 2026 ----------
+# The outline comes from the library's own floor maps, the heights from its published elevations, and the looks from JMU's photos. The 1939 hall keeps its walls and porch.
+# lib(s, t): s runs back from the old front, t runs north-east along it, in metres from the hall's west corner.
+def lib(s, t): return (-356.2 + .7433 * s + .6703 * t, -506.7 + .6690 * s - .7420 * t)
+LIBRARY = {'y': 38.22, 'old': [(-356.2, -506.7), (-325.7, -540.4), (-297.5, -515.1), (-328.4, -481.7)], 'mid': lib(60.6, 33), 'axis': (.7433, .6690), 'r': 30.6, 'arc': (0, 1.381), 'low': -4.5,
+    'core': [(45.7, 10), (45.7, 36), (41.9, 36), (41.9, 57.9), (36, 57.9), (36, 70.7), (77.6, 70.7), (77.6, 50.9), (81.5, 50.9), (84, 45.9), (84, 43.6), (86, 43.6), (86, 30), (60.6, 30), (60.6, 10)],
+    'link': [(37.95, 6), (45.7, 6), (45.7, 36), (41.9, 36), (41.9, 39.6), (37.95, 39.6)], 'towers': [[(45.7, -2.2), (60.6, -2.2), (60.6, 10), (45.7, 10)], [(86, 27.3), (94.5, 27.3), (94.5, 43.6), (86, 43.6)]],
+    'jones': [(33.5, 70.7), (80, 70.7), (80, 88.3), (33.5, 88.3)], 'tops': dict(core=14.9, link=8.8, tower=16.7, jones=12.7)}
+
+# ---------- THE EAST CAMPUS LAND BRIDGE ----------
+# Driver Drive runs through a wide arch of corrugated steel, with a path and planting over it. From Google Street View and an aerial photo.
+# a, b: the middle of the road at the north face and at the south foot.  crown: how far along the arch's top reaches.  wall: the north face, as (metres to the west, metres south of a, height of its top)
+LANDBRIDGE = {'a': (390.7, 418.3), 'b': (401.8, 461.9), 'w': 16.6, 'h': 6.6, 'crown': 34, 'top': 46.2, 'half': 6.5, 'fall': .36,
+    'path': [(289, 400, 45.5), (303.5, 400.6, 45.7), (316, 403.2, 45.8), (334, 411.1, 45.9), (348.1, 421.2, 46.0), (355.4, 427.8, 46.1), (367.1, 434.8, 46.2), (375.9, 436.7, 46.3), (384.7, 437.2, 46.4), (397.5, 434.9, 46.4), (428.6, 426.3, 46.1), (437.1, 423.5, 45.9), (447, 419.9, 45.6), (454.2, 416.6, 45.4), (461.1, 409.8, 45.1), (466, 400.9, 45.0), (470.6, 388.5, 46.7)],
+    'wall': [(-20.5, -.9, 44.6), (-13, 0, 45.5), (-8, 0, 45.6), (0, 0, 45.6), (8, 0, 45.6), (10.7, -1.3, 45.5), (14.5, -2.3, 45.3), (18.7, -3.6, 44.9), (22.5, -7.4, 44.5)]}
+
+# ---------- THE STAIRS UP TO KING HALL ----------
+# Two wide concrete stairs climb the lawn from the service road, each in flights of seven steps with landings between. From Google Street View and an aerial photo. top: the middle of the top step. way: downhill
+KING_STEPS = [dict(top=(409.9, 31.0), way=(-.9596, .2808), w=5.6, foot=(382.7, 38.9), pave=[(409.1, 28.2), (412, 25), (416, 33.2), (410.7, 33.9)]),
+              dict(top=(406.8, -1.5), way=(-.8991, -.4378), w=5.4, foot=(387.7, -10.8), pave=[(408.1, -4.0), (414.5, 1.0), (413.4, 5.5), (411.8, 7.6), (405.6, 1.0)])]

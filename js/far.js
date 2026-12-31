@@ -7,6 +7,8 @@ import * as THREE from 'three';
 const view = new THREE.Matrix4(), frustum = new THREE.Frustum(), ball = new THREE.Sphere(), jobs = [], last = { x: 1e9, z: 0, a: 0, p: 0 };
 /** Can the camera see a ball at this spot? */
 export const sees = (x, y, z, r) => { ball.center.set(x, y, z); ball.radius = r; return frustum.intersectsSphere(ball); };
+/** For js/regions.js: how many jobs there are, take the ones added since then, and drop them again. */
+export const taken = () => jobs.length, takeJobs = n => jobs.slice(n), giveJobs = list => { const gone = new Set(list); for (let i = jobs.length - 1; i >= 0; i--) if (gone.has(jobs[i])) jobs.splice(i, 1); };
 /** Call job(x, z) with the camera's place whenever it has moved. */
 export const onMove = job => { jobs.push(job); };
 // Everything is sorted again only after the camera has moved or turned a little. A slightly wider view hides the wait.

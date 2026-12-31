@@ -15,7 +15,7 @@ const frame = (s, a) => { const h = s / 2, out = []; for (const u of [-h, h]) fo
 const lamps = []; let pool = null, board = null, pieces = [];
 
 export function makeCubes() {
-  const group = new THREE.Group(), m = W.marks.find(q => q.k === 'cubes'); if (!m) return group; const y = heightAt(m.x, m.z), metal = []; group.position.set(m.x, y, m.z); group.rotation.y = m.turn;
+  lamps.length = 0; pieces = []; const group = new THREE.Group(), m = W.marks.find(q => q.k === 'cubes'); if (!m) return group; const y = heightAt(m.x, m.z), metal = []; group.position.set(m.x, y, m.z); group.rotation.y = m.turn;
   const glow = (g, c, key) => { const k = toon({ color: '#d9d2c0', emissive: c, emissiveIntensity: 0 }), o = new THREE.Mesh(g, k); lamps.push({ k, key }); group.add(o); return o; };
   // The lattice: four bars each way on four levels. Inside each chamber is a thinner frame that glows.
   for (const u of [-1.5, -0.5, 0.5, 1.5]) for (const v of [-1.5, -0.5, 0.5, 1.5]) { const a = u * SIZE, b = v * SIZE, L = SIZE * 3 + 0.12; metal.push(paint(new THREE.BoxGeometry(L, 0.12, 0.12).translate(0, a + HALF + 0.04, b), '#7b5732'), paint(new THREE.BoxGeometry(0.12, L, 0.12).translate(a, HALF + 0.04, b), '#7b5732'), paint(new THREE.BoxGeometry(0.12, 0.12, L).translate(a, b + HALF + 0.04, 0), '#7b5732')); }

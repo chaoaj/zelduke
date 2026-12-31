@@ -66,7 +66,7 @@
   <div class="titlebox">
     <h1><small>The Legend of </small>Zelduke</h1>
     <div class="intro"><p class="lead">Explore a life-size JMU campus as Bowers the ranger. Explore the tunnels under the Quad, face the Turf Titan, and find out why the geese are angry.</p>
-    <p id="loading" role="status">Unrolling the map…</p><progress id="progress" max="7" value="0.4" aria-label="Loading campus"></progress>
+    <p id="loading" role="status">Unrolling the map…</p><progress id="progress" max="8" value="0.4" aria-label="Loading campus"></progress>
     <div class="row"><button id="start" class="big" disabled>Start walking</button><button id="again" hidden>Start again</button><button data-open="saves">Save and load</button><button data-open="help">How to play</button><button data-open="options">Options</button><button data-full hidden>Full screen</button></div></div>
     <div class="foot"><p>Play with a mouse and keyboard, the keyboard alone, a game controller, or touch.</p>
       <p class="version"><span id="version"></span> <a href="walkthrough.html">Walkthrough</a> <a href="release-notes.html">Release notes</a></p>
@@ -75,7 +75,7 @@
 </main>
 
 <dialog id="pause" aria-labelledby="pauseh"><button class="x" data-close aria-label="Close"></button><h2 id="pauseh">Paused</h2>
-  <div class="col"><button data-close class="big">Back to campus</button><button data-open="journal">Journal</button><button id="playkal" hidden>Play the kalimba</button><button data-open="map">Map and places</button><button data-open="saves">Save and load</button><button data-open="help">How to play</button><button data-open="options">Options</button><button data-full hidden>Full screen on or off</button><button id="home">Return to the Quad</button></div>
+  <div class="col"><button data-close class="big">Keep playing</button><button id="getout" hidden>Leave the building</button><button data-open="journal">Journal</button><button id="playkal" hidden>Play the kalimba</button><button data-open="map">Map and places</button><button data-open="saves">Save and load</button><button data-open="help">How to play</button><button data-open="options">Options</button><button data-full hidden>Full screen on or off</button><button id="home">Return to the Quad</button><button id="mainmenu">Main menu</button></div>
 </dialog>
 
 <dialog id="map" aria-labelledby="maph"><button class="x" data-close aria-label="Close the map"></button><h2 id="maph" tabindex="-1" autofocus>Map of campus</h2>
@@ -111,9 +111,9 @@
 
 <dialog id="floor" aria-labelledby="floorh"><button class="x" data-close aria-label="Close the floor plan"></button><h2 id="floorh" tabindex="-1" autofocus></h2><p id="floorgo"></p><div id="floorpic" tabindex="0" role="group" aria-label="Floor plan"></div>
   <p class="key">Red arrow: you. Gold diamond: where to go next. White squares: stairs and elevators. Green dots: ways out.</p>
-  <div class="cols"><section><h3>Stairs and elevators</h3><ul id="floorups"></ul></section><section><details><summary>Rooms on this floor</summary><ul id="floorrooms"></ul></details></section></div><button data-close class="big">Close</button></dialog>
+  <div class="cols"><section><h3>Stairs and elevators</h3><ul id="floorups"></ul></section><section><details><summary>Rooms on this floor</summary><ul id="floorrooms"></ul></details></section></div><div class="row"><button data-close class="big">Close</button><button id="getout2">Leave the building</button></div></dialog>
 
-<div id="dungeon" role="status" hidden><p class="big">King Hall</p><p>EnGeo and Physics/Chemistry are inside too.</p><p id="dungeonsay"></p><div class="bar" aria-hidden="true"><i></i></div></div>
+<div id="dungeon" role="status" hidden><p class="big" id="dungeonname"></p><p id="dungeonline"></p><p id="dungeonsay"></p><div class="bar" aria-hidden="true"><i></i></div></div>
 
 <dialog id="ending" aria-labelledby="endingh"><button class="x" data-close aria-label="Close"></button><h2 id="endingh" tabindex="-1" autofocus>Ranger of All Campus</h2>
   <div id="endpic"></div><p>The mace and the chain were lost in five parts. You found them under the Quad, beside the lake, in the turf, in a sack of flour and among eight look-alike halls. Now they are whole, and campus has a ranger again.</p><p id="endstats"></p><p>That is the end of the story for now. The mace and the chain are yours to keep. You can put them away, or take them out again, in the journal.</p><div class="col"><button data-close class="big">Keep exploring</button><button data-open="journal" data-close>Open the journal</button></div></dialog>
@@ -143,7 +143,7 @@
   <h3>Arrows</h3><p>You start with 12. Walk up to a spent arrow to take it back. The rack in the practice yard, beside your starting spot on the Quad, fills your quiver.</p>
   <h3>Hearts and quests</h3><p>Foes knock off hearts. Food mends them, and the market in Warner Commons sells it. If you run out, you wake up nearby and lose nothing. Gold markers float over people with something to say. In Options you can turn harm off, or ask for more time in fights and fishing.</p>
   <h3>Water</h3><p>Walk into deep water to swim. You can’t use weapons there.</p>
-  <h3>About campus</h3><p>The land, streets and buildings are life size, taken from real map and elevation data. Seventeen halls and the stadium have rooms you can enter. King Hall, EnGeo and Physics/Chemistry are one dungeon with five floors: press M inside, or tap the small map or the map button in the pause menu, for its floor plan. King Hall and EnGeo follow JMU’s own plans, and the layout inside Physics/Chemistry is a guess. The rooms, people and stories are made up. Your game saves by itself in this browser. To carry on with it on another computer or phone, use Save and load in the pause menu.</p>
+  <h3>About campus</h3><p>The land, streets and buildings are life size, taken from real map and elevation data. Eighty big buildings are dungeons you can enter. Each hides a key, a locked vault and something guarding it. Press M inside, or tap the small map or the map button in the pause menu, for the floor plan. To get out, use the front door, or Leave in the pause menu. Only King Hall and EnGeo follow JMU’s own floor plans. The other insides are made up to fit the size of the real building. The rooms, people and stories are made up. Your game saves by itself in this browser. To carry on with it on another computer or phone, use Save and load in the pause menu.</p>
   <p>Stuck? The <a href="walkthrough.html" target="_blank">walkthrough (opens in a new tab)</a> has maps and every answer, and prints to PDF.</p>
   <button data-close class="big">Close</button>
   </section></div>

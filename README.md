@@ -2,7 +2,7 @@
 
 An open-world adventure across a life-size James Madison University campus, made with [Three.js](https://threejs.org/) r188. You play Bowers, the ranger from [Hunt the Wumpus 3D](https://github.com/chaoaj/hunt-the-wumpus-2d).
 
-**Version 0.5.10.** The first five sections are finished: the Quad, the Lake Area, Bridgeforth Stadium, Warner Commons and the Village. Each has rooms to enter, people to talk to, a quest and five small finds. Every named JMU building now has a detailed outside.
+**Version 0.5.11.** The first five sections are finished: the Quad, the Lake Area, Bridgeforth Stadium, Warner Commons and the Village. Each has rooms to enter, people to talk to, a quest and five small finds. Every named JMU building now has a detailed outside.
 
 - **Play it:** <https://chaoaj.github.io/zelduke/> (once GitHub Pages is on for this repo)
 - **What comes next:** [PLAN.md](PLAN.md) builds campus out one section at a time
@@ -94,6 +94,7 @@ The 3D view is still mostly visual. Finding your way through it without sight is
 | `js/castle.js` | Kids Castle and the picnic shelters in Purcell Park |
 | `js/lakehalls.js` | Up-close outsides of the Lake Area's halls: Hartman, Showker, Eagle, Shorts, Sonner, Lakeview, the Tree Houses and Greek Row |
 | `js/facades.js` | Up-close outsides of the halls everywhere else: Skyline, East Campus, Hillside, the Village, the Convocation Center, Godwin, Grace Street and West Campus. `LOOKS` sets each hall's colors and windows |
+| `js/carrier.js`, `js/kingsteps.js`, `js/landbridge.js` | Carrier Library's new wings, the stairs up to King Hall, and the tunnel on Driver Drive |
 | `js/lake.js` | The footbridge, the culvert wall and the stone banks at the north end of Newman Lake |
 | `js/village.js`, `js/sand.js` | The Village's main walk, and the sand volleyball courts |
 | `js/shapes.js` | Arches, kerbs, stonework and other shapes those files share |
@@ -101,7 +102,9 @@ The 3D view is still mostly visual. Finding your way through it without sight is
 | `js/far.js` | Decides what is near enough, and in view, to be worth drawing |
 | `js/story.js` | Quests, hearts, coins, talking, doors, fishing, the big fight, the journal and saving |
 | `js/saves.js` | Saving a game to a JSON file, checking one, and loading it |
-| `js/king.js`, `js/kingplans.js` | The dungeon inside King Hall, EnGeo and Physics/Chemistry: five floors, stairs, furniture, bugs and the floor plan window. Only downloaded when you go in |
+| `js/regions.js` | Builds the close-up detail of campus one place at a time, near you first, and takes it down when you are far away |
+| `js/plans.js`, `js/dungeon.js` | The insides of the 80 big buildings: a floor plan made to fit each outline, then its rooms, furniture, key, vault and boss. Only downloaded when you go in |
+| `js/king.js`, `js/kingplans.js` | King Hall, EnGeo and Physics/Chemistry: their traced floor plans and their quest |
 | `js/labs.js` | Its three puzzles: the robot, the switchboard and the laser table |
 | `walkthrough.html`, `pictures/guide/` | A guide to every quest, made to print or save as a PDF |
 | `js/three.js`, `js/rows.js` | Three in a row inside the cube at Duke Hall: the window, and the rules with the computer's moves |
@@ -151,7 +154,7 @@ To test in the browser's console, try `zelduke.go('Rose Library')` or `zelduke.h
 
 1. Change `VERSION` in `js/version.js`.
 2. Add what changed to the top of `release-notes.html`, and to the list below.
-3. Commit, then tag it: `git tag v0.5.10 && git push --tags`.
+3. Commit, then tag it: `git tag v0.5.11 && git push --tags`.
 
 | Number | When it goes up |
 | --- | --- |
@@ -168,6 +171,7 @@ To test in the browser's console, try `zelduke.go('Rose Library')` or `zelduke.h
 
 ## Release history
 
+- **0.5.11** (December 31, 2026): All 80 big buildings are dungeons, each with a key, a vault and a boss, and a way out from the pause menu. Campus is built one region at a time as you walk, which halves the graphics memory. New from photos: the Driver Drive tunnel and land bridge, Carrier Library's 2026 wings, Roop Hall, the stairs up to King Hall, and the railings by White Hall. Paths are clear of trees and fittings, there are fewer squirrels and passers-by, the stadium's bulldog faces the right way, and the ground beside the Cantrell Avenue deck has no gaps.
 - **0.5.10** (December 31, 2026): King Hall, EnGeo and Physics/Chemistry are one dungeon with five floors, a floor plan, three puzzles, a boss and a new quest, Debug the Building. King Hall and EnGeo follow JMU's floor plans. Outside, the loading dock and all eight ways in are built. `walkthrough.html` is a printable guide to every quest.
 - **0.5.9** (December 31, 2026): The game is now called The Legend of Zelduke. The title picture shows at once and fades into the live view. King Hall's front is rebuilt from Street View, with its open tower, portico, glass lobby and plaza. The light sculpture at Duke Hall is an even cube, three chambers each way, and Vera will play you at three in a row inside it. The kalimba has eight prongs.
 - **0.5.8** (December 31, 2026): The Kalimba of History, played with number keys. Tilly in the Music Building gives it to you, and you use it to open three practice rooms. This is the first part of a music quest.

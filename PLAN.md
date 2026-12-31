@@ -1,6 +1,6 @@
 # Building out campus
 
-Version 0.5.10 has the first five sections finished: the Quad, the Lake Area, Bridgeforth Stadium, Warner Commons and the Village. The other sections have their land, streets, grounds and detailed building outsides, but no rooms, people or quests of their own yet. One section at a time gets finished, and each one raises the middle number. Next is Hillside, 0.6.0.
+Version 0.5.11 has the first five sections finished: the Quad, the Lake Area, Bridgeforth Stadium, Warner Commons and the Village. The other sections have their land, streets, grounds and detailed building outsides, but no rooms, people or quests of their own yet. One section at a time gets finished, and each one raises the middle number. Next is Hillside, 0.6.0.
 
 Section names follow [JMU's campus map](https://map.jmu.edu) where it has them.
 
@@ -162,6 +162,7 @@ The Forbes Center's other four theaters stay closed for now, so the theater ques
 - **0.0.9: Lake crossings and the Quad's details.** Done. The Newman Lake footbridge and road, the maple by Kissing Rock, the brick court with its seal, and porches you can walk end to end.
 - **0.0.10: The Lake Area's halls.** Done. Hartman Hall from photos, with its grounds, and true shapes and materials for Showker, Eagle, Shorts, Sonner, Lakeview, the Tree Houses and Greek Row.
 - **0.5.9: King Hall, the cube and the title.** Done. King Hall's front from Street View and an aerial photo, an even 3 x 3 x 3 cube at Duke Hall with a game of three in a row inside it, eight prongs on the kalimba, a new name, and a title picture that shows while the game loads.
+- **0.5.11: Eighty dungeons, and a campus that loads as you walk.** Done. Floor plans are made by rule in `js/plans.js` to fit each building's outline and number of floors, so only King Hall and EnGeo match real rooms. `js/regions.js` builds and takes down the detail. Outside: the Driver Drive tunnel, Carrier Library, Roop Hall, King Hall's stairs, and the railings by White Hall.
 - **0.5.10: The King Hall dungeon and the walkthrough.** Done. Five floors: ground, first, second, and two third floors that do not meet, as in the real building. King Hall and EnGeo are traced from JMU's published plans. JMU publishes no plan of Physics/Chemistry, so its rooms use the registrar's list of numbers and sizes and their places are a guess: check them on foot, then change `js/kingplans.js`. The loading dock and the eight ways in are built outside. `walkthrough.html` covers every quest. When a quest changes, update the guide too.
 - **0.5.8: The Kalimba of History.** Done. An instrument played with the number keys, the Music Building with its practice rooms, and the first part of the music quest.
 - **0.5.7: Save files.** Done. Save a game to a JSON file and load it on another computer. The code is in `js/saves.js`.
@@ -179,13 +180,13 @@ Still to do, in any order:
 - **The music quest.** The Forbes Center and Wilson Hall steps, described above.
 - **Saving the time of day.** Bowers's place, quests, bag and finds are saved. The clock is not.
 
-## Buildings that still need detail
+## Buildings that still need work outside
 
 Checked against [JMU's building list](https://www.jmu.edu/directory/buildings/index.shtml) of 155 entries on December 31, 2026. Tick a line when it matches photos.
 
-**In the game, but plain or partly guessed**
+**No photo work yet: windows, doors and colors are guesses or follow one rule**
 
-| Done | Building | Section | What is missing |
+| Done | Building | Section | What is there now |
 |---|---|---|---|
 | [ ] | Anthony-Seeger Hall | Grace Street | Windows, entrance and colors are guesses |
 | [ ] | Memorial Hall Arts Complex | West Campus | Windows and entrance are guesses |
@@ -193,20 +194,30 @@ Checked against [JMU's building list](https://www.jmu.edu/directory/buildings/in
 | [ ] | JMAC 2 | West Campus | Built like JMAC 4. Only seen from far away |
 | [ ] | The Hub (D-Hub on JMU's list) | The Village | No clear photo found |
 | [ ] | Cardinal House | The Village | Repeating windows only |
-| [ ] | Potomac Hall | The Village | Front follows a photo, the rest repeats |
-| [ ] | Power Plant | Bridgeforth Stadium | Pipes and yard are missing |
-| [ ] | Bookstore | Bridgeforth Stadium | Back and loading side |
+| [ ] | Hillcrest Annex | Warner Commons | Drawn as part of Hillcrest Hall |
+| [ ] | Edith J. Carrier Arboretum Visitor Center (Frances Plecker Education Center) | The Arboretum | Windows, porch and pavilion are guesses |
 | [ ] | East Campus Power Plant | Convocation and UREC | A plain metal box with stacks |
+| [ ] | The Tree Houses: Cedar, Dogwood, Magnolia and Oak | The Lake Area | All four follow one rule |
+| [ ] | Greek Row's 12 houses: Alpha Delta Pi, Alpha Phi, Alpha Sigma Alpha, Alpha Sigma Tau, Delta Gamma, Kappa Alpha Theta, Phi Mu, Phi Sigma Sigma, Sigma Kappa, Tri-Delta, Tri-Sigma and Zeta Tau Alpha | The Lake Area | All twelve follow one rule |
+| [ ] | Mauck Stadium, Veterans Memorial Park and Sentara Park buildings | Several | Dugouts, gatehouses and concession stands are simple boxes |
+
+**The front follows photos, and the rest needs work**
+
+| Done | Building | Section | What is missing |
+|---|---|---|---|
+| [ ] | Potomac Hall | The Village | Everything but the front repeats |
+| [ ] | Power Plant | Bridgeforth Stadium | Pipes and yard |
+| [ ] | Bookstore | Bridgeforth Stadium | Back and loading side |
 | [ ] | Paul Jennings Hall | Convocation and UREC | Courtyard side |
 | [ ] | Chandler, Chesapeake and Shenandoah Halls | Skyline | Lobbies and backs |
 | [ ] | East Campus Dining Hall | Skyline | Terrace and back |
+| [ ] | Ballard Deck | Skyline | Stair towers |
 | [ ] | Leeolou Alumni Center | East Campus | Porches and garden side |
 | [ ] | Bioscience, Physics/Chemistry and Engineering/Geosciences | East Campus | Backs and rooftop equipment |
 | [ ] | Bell, Hillside and McGraw-Long Halls | Hillside | Backs and courtyards |
-| [ ] | Hillcrest Annex | Warner Commons | Drawn as part of Hillcrest Hall |
-| [ ] | Edith J. Carrier Arboretum Visitor Center (Frances Plecker Education Center) | The Arboretum | Windows, porch and pavilion |
-| [ ] | Ballard Deck | Skyline | Stair towers |
-| [ ] | Mauck Stadium, Veterans Memorial Park and Sentara Park buildings | Several | Dugouts, gatehouses and concession stands are simple boxes |
+| [ ] | Hoffman, Johnston, Frye and Harrison Hall Annex | The Quad | Their front doors are guesses |
+| [ ] | Grafton-Stovall Theatre | Warner Commons | Which side has the lobby, and the back |
+| [ ] | D-Hall | Warner Commons | The side away from the train tracks |
 
 **On JMU's list, but only an unnamed shape in the game, or not there at all**
 
@@ -248,7 +259,12 @@ These came from my reading of the map, not from a survey. Someone who walks camp
 - [ ] **Duke Hall's lawn side.** The tall glass and columns follow one evening photo, and their size is by eye.
 - [ ] **Town buildings** beyond campus are still simple shapes. Most houses near campus have the same porch and chimney.
 - [ ] **Heights and wings.** Floor counts for many residence halls come from JMU Residence Life. The rest, and where wings and towers sit, are read by eye from JMU's campus map. Expect a floor or a few metres of error.
-- [ ] **Carrier Library's east side** isn't in the open map data, so its outline is traced by eye from JMU's map. **Hartman Hall** isn't either: its outline is traced from an aerial photo, good to a metre or two.
+- [ ] **Carrier Library.** The outline comes from the library's own floor maps, the heights from its published drawings, and the looks from JMU's photos of the south and Grace Street fronts. The sides between them follow a drawing from 2023. The ground and walks round it are by eye.
+- [ ] **The Driver Drive tunnel.** Place, length and looks follow Street View and an aerial photo. The arch is about 17 metres wide and 6.6 high, measured off those photos. The land over it is newer than the elevation data, so its shape is worked out from the path at each end.
+- [ ] **King Hall's stairs.** Places, width, landings and rails follow Street View from 2013 and an aerial photo. The game's ground needs 44 steps on each. The real count may differ by a few.
+- [ ] **Roop Hall.** The front and the back door follow photos. The number of window strips on the two ends is by eye.
+- [ ] **The big buildings' insides.** Made up, apart from King Hall and EnGeo. They fit each building's outline and number of floors.
+- [ ] **Hartman Hall** isn't in the open map data: its outline is traced from an aerial photo, good to a metre or two.
 - [ ] **The Lake Area's halls.** Only Hartman's front and east end, Showker's street sides, Eagle's south side and Sonner's front were seen up close. Hartman's lake side follows an architect's picture from 2017. Each house on Greek Row is worked out from its outline by one rule, so its windows, doors and chimneys are in likely spots, not exact ones.
 - [ ] **Stadium, UREC and tunnel.** Their layout follows photos and maps, but the heights and small measurements are by eye.
 - [ ] **Wall and roof colors.** Bluestone, brick, buff and tile are matched by type. The Quad, Warner Commons, Holland Yates Hall, the Student Success Center, the Forbes Center, UREC, the stadium and most halls in the other sections are checked against photos.

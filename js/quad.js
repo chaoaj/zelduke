@@ -2,9 +2,9 @@
 // photos and the Society of Architectural Historians' photos. The walls and roofs come from QUADS in tools/massing.py, by way of data/world.json.
 // Each hall has its own space: x runs along its front (to the right as you face it), y is up from its ground floor, and +z comes out of the front.
 import * as THREE from 'three';
+import { later } from './regions.js';
 import { W, heightAt, within, kindAt, KIND } from './world.js';
 import { mergeGeometries } from './merge.js';
-import { plantShrubs } from './shrubs.js';
 import { HALL_LOOKS, hallFronts, hallExtras } from './halls.js';
 import { stoneWork, archWall, archRing, hip, STONE, GLASS, BRICK } from './shapes.js';
 
@@ -24,7 +24,7 @@ const LOOKS = {
   'Harrison Hall Annex': { every: 4.3, rows: [row(0.9, 1.5, 2), row(4.4, 2.2, 2, { arch: true, blind: true, w: 0.95 }), row(9.0, 1.2, 2)] }, 'Harper Allen-Lee Hall': two(3.6, 2, { every: 4.1, plain: true }), 'Alger Hall': two(3.6, 2, { every: 4.1, plain: true }), 'Darcus Johnson Hall': two(3.6, 2, { every: 4.1, plain: true }),
   'Wampler Hall': three(3.6), 'Converse Hall': dorm, 'Cleveland Hall': dorm, 'Gifford Hall': three(3.6, 2, false, { every: 3.6, small: 1 }), 'Wayland Hall': three(3.6, 2, false, { every: 3.6, small: 1 }), 'Logan Hall': three(3.6, 2, false, { every: 3.6, small: 1 }),
   'Johnston Hall': two(3.8, 2, { skip: 22.4 }), 'Sheldon Hall': two(3.8, 2, { arches: true }), 'Alumnae Hall': two(3.7), 'Moody Hall': two(3.8, 1, { every: 3.0, plain: true, w: 1.15 }), 'Varner House': { every: 3.6, rows: [row(0.8, 1.6, 2, { w: 0.9 }), row(4.05, 1.5, 1, { w: 1.05 })] },
-  'Hoffman Hall': three(3.6, 2, true, { every: 3.6, framed: true }), 'Roop Hall': { every: 3.7, rows: [0, 1, 2].map(i => row(3.9 * i + 0.9, 2.1, 1, { w: 0.7 })), frames: true }, 'Miller Hall': slits(4.2), 'Burruss Hall': { every: 3.1, rows: [0, 1, 2].map(i => row(4 * i + 1.0, 1.6, 1, { w: 0.95 })), panels: true },
+  'Hoffman Hall': three(3.6, 2, true, { every: 3.6, framed: true }), 'Roop Hall': { every: 3.7, rows: [], strips: true }, 'Miller Hall': slits(4.2), 'Burruss Hall': { every: 3.1, rows: [0, 1, 2].map(i => row(4 * i + 1.0, 1.6, 1, { w: 0.95 })), panels: true },
   'Music Building': three(3.7, 2, false, { every: 4.1, belt: 3.5, small: 1 }), 'Carrier Library': { every: 4.1, rows: [row(0.95, 2.1, 2, { w: 1.1 }), row(5.1, 1.9, 2, { arch: true, w: 1.05 })], belt: 0 }, 'Frye Building': { every: 3.7, rows: [row(1.0, 1.4, 1, { w: 1.3 })] },
 };
 
@@ -51,7 +51,7 @@ export class Sheet {
 
 export function makeQuad({ paint, box, cyl, bar }) {
   const group = new THREE.Group(), mat = stoneWork(), shrubs = [];
-  for (const [name, F] of Object.entries(W.fronts)) if (F.fronts) {
+  for (const [name, F] of Object.entries(W.fronts)) if (F.fronts) later(name, F.mid[0], F.mid[1], 45, () => {
     const s = Math.sin(F.yaw), c = Math.cos(F.yaw), g = [], sh = new Sheet(), whole = LOOKS[name] || HALL_LOOKS[name], T = F.top, blocks = W.buildings.filter(b => b.n === name || b.o === name);
     const local = (x, z) => { const a = x - F.mid[0], b = z - F.mid[1]; return [c * a - s * b, s * a + c * b]; }, world = (a, b) => [F.mid[0] + c * a + s * b, F.mid[1] - s * a + c * b], land = (a, b) => heightAt(...world(a, b)) - F.y;
     F.max = Math.max(...blocks.flatMap(b => b.p.map(q => Math.abs(local(...q)[0]))));
@@ -132,7 +132,11 @@ export function makeQuad({ paint, box, cyl, bar }) {
         for (const e of [-1, 1]) g.push(box(0.5, 0.5, 0.5, F.fronts[0].a + e * 1.75, 0.05, 2.5, '#a9573c')); g.push(box(4.6, 0.2, 2.2, -3, 2.95, -12.2, '#9c4a38')); for (const x of [-5, -1]) g.push(cyl(0.09, 0.09, 3.4, x, 1.2, -13.1, WHITE, 10));
         shrubs.push(...[[-9.2, 1.4], [7.2, 1.6], [9.4, 1.5], [10.9, -2]].map(([a, b]) => { const [x, z] = world(a, b); return ['round', x, heightAt(x, z), z, 1.9]; }));
       },
-      'Roop Hall'() { const z = -5.0; sh.face([0, 0], [1, 0], [0, 1]); for (const y of [4.3, 8.2]) { sh.slab(-4.9, 4.9, y, y + 2.5, 0, 0.1, '#4b4238'); for (let k = 0; k < 8; k++) sh.pane(-4.8 + k * 1.2 + 0.06, -4.8 + (k + 1) * 1.2 - 0.06, y + 0.1, y + 2.4, 0.115, GLASS); } },
+      // Two bands of dark glass in a white frame over a deep white canopy, as in JMU's photos and Street View. The back door has a small canopy of its own.
+      'Roop Hall'() { sh.face([0, 0], [1, 0], [0, 1]); const C2 = '#dcdad2'; sh.slab(-4.6, 4.6, 3.3, T + 0.4, 0, 0.14, C2); for (const y of [4.6, 8.4]) { sh.slab(-3.9, 3.9, y - 0.12, y + 2.62, 0.14, 0.2, '#25282a'); for (let k = 0; k < 6; k++) sh.pane(-3.8 + k * 1.267 + 0.05, -3.8 + (k + 1) * 1.267 - 0.05, y, y + 2.5, 0.215, GLASS); }
+        for (const e of [-1, 1]) { sh.slab(e * 4.35 - 0.3, e * 4.35 + 0.3, 3.3, T + 0.4, 0.14, 0.62, C2); g.push(box(0.5, 3.3, 2.2, e * 4.35, 1.65, 1.5, C2)); } g.push(box(9.8, 1.35, 3.2, 0, 3.75, 1.6, C2), box(8.2, 0.05, 2.6, 0, 3.06, 1.5, '#c9c5b8')); for (const x of [-2.4, 0, 2.4]) g.push(cyl(0.16, 0.16, 0.05, x, 3.03, 1.6, LAMP, 12));
+        const [bx, bz] = local(-540.6, -381.2), low = land(bx, bz - 3); g.push(box(5.6, 0.95, 2.2, bx, low + 3.5, bz - 0.9, C2), box(0.45, 3.1, 0.5, bx - 2.5, low + 1.5, bz - 1.6, C2), box(0.45, 3.1, 0.5, bx + 2.5, low + 1.5, bz - 1.6, C2), box(2.3, 2.6, 0.2, bx, low + 1.3, bz - 0.1, '#3b362f'), box(0.95, 2.1, 0.26, bx - 0.52, low + 1.15, bz - 0.12, GLASS), box(0.95, 2.1, 0.26, bx + 0.52, low + 1.15, bz - 0.12, GLASS));
+        for (const [x, z] of [[-6.4, 5.4], [-8.6, 5.9]]) { const y = land(x, z); g.push(box(1.9, 0.07, 0.8, x, y + 0.75, z, '#2f6a4a')); for (const e of [-0.65, 0.65]) g.push(box(1.9, 0.06, 0.28, x, y + 0.45, z + e, '#2f6a4a')); for (const e of [-0.6, 0.6]) g.push(box(0.08, 0.75, 1.2, x + e, y + 0.36, z, '#2b3d34')); } },
       'Burruss Hall'() {
         const z = 1.3, h = T - 0.5; for (const x of [-5.9, -3.6, 3.6, 5.9]) g.push(box(0.75, h, 0.4, x, h / 2, z + 0.2, WHITE), box(1.0, 0.3, 0.55, x, h - 0.15, z + 0.25, WHITE), box(1.0, 0.3, 0.55, x, 0.2, z + 0.25, WHITE)); for (const x of [-4.75, 4.75]) g.push(box(1.5, h, 0.08, x, h / 2, z + 0.05, STONE)); sh.face([0, z], [1, 0], [0, 1]); sh.slab(-3.2, 3.2, 3.6, h, 0, 0.06, STONE); for (const y of [4.6, 8.4]) for (const x of [-2.05, 0, 2.05]) sh.window(x, y, 1, 1.15, 2.2, { z: 0.06 });
         g.push(box(13.6, 0.9, 0.7, 0, T - 0.2, z + 0.3, WHITE)); pediment(0, 6.8, T + 0.35, z + 0.6, -7, 2.9); g.push(paint(new THREE.ExtrudeGeometry(new THREE.Shape([[-3.6, 0], [3.6, 0], [0, 1.5]].map(q => new THREE.Vector2(...q))), { depth: 0.05, bevelEnabled: false }).translate(0, T + 0.75, z + 0.6), '#9a978d')); for (let i = 1; i < 6; i++) g.push(box(7.0 * (1 - i / 6), 0.05, 0.12, 0, T + 0.75 + i * 0.25, z + 0.6, WHITE));
@@ -141,7 +145,7 @@ export function makeQuad({ paint, box, cyl, bar }) {
       'Music Building'() { chimney(-19, -14, 8, T + 6); dormer(4, -1.1, 0, lift(1.1) - 0.2, { w: 3.2, h: 0.9, wall: STONE, deep: 3.6 }); const [x, z, r] = [-26.6, -10.8, 5.6]; for (let i = 0; i < 8; i++) { const t = i * Math.PI / 4; sh.face([x + Math.sin(t) * r * 0.924, z + Math.cos(t) * r * 0.924], [Math.cos(t), -Math.sin(t)], [Math.sin(t), Math.cos(t)]); if (x + Math.sin(t) * 6.4 < -22) for (const e of [-0.9, 0.9]) sh.window(e, 1.2, 1, 1.1, 2.9); } },
       'Miller Hall'() { const [x, z, r, y] = F.dome; g.push(cyl(r + 0.5, r + 0.5, 1.5, x, y + 0.6, z, '#d3cdbf', 40), cyl(r + 0.25, r + 0.25, 0.3, x, y + 1.4, z, WHITE, 40), paint(new THREE.SphereGeometry(r, 44, 16, 0, Math.PI * 2, 0, Math.PI / 2).translate(x, y + 1.5, z), '#dad8d0')); for (let i = 0; i < 12; i++) { const a = i * Math.PI / 6; let p = null; for (let k = 0; k <= 8; k++) { const t = k / 8 * Math.PI / 2, q = [x + Math.cos(a) * Math.cos(t) * (r + 0.01), y + 1.5 + Math.sin(t) * (r + 0.01), z + Math.sin(a) * Math.cos(t) * (r + 0.01)]; if (p) g.push(bar(p, q, 0.022, '#c9c8c0', 3)); p = q; } } },
       'Frye Building'() { for (const b of [0, -15.1]) g.push(box(32.6, 0.7, 0.3, 0, 3.45, b, '#aaa292'), box(32.6, 0.6, 0.3, 0, 7.9, b, '#aaa292')); for (const a of [-16.1, 16.1]) g.push(box(0.3, 0.7, 15.4, a, 3.45, -7.55, '#aaa292'), box(0.3, 0.6, 15.4, a, 7.9, -7.55, '#aaa292')); for (const a of [-14.8, 14.8]) g.push(box(0.5, 4.2, 0.5, a, 1.2, -0.6, '#aaa292')); },
-      'Carrier Library'() { sh.face([5.4, -2], [1, 0], [0, 1]); for (const x of [-3.6, 3.6]) sh.window(x, 0.95, 2, 1.0, 2.1); for (const x of [-3.6, 0, 3.6]) sh.window(x, 5.3, 2, 1.0, 2.0); },
+      'Carrier Library'() { sh.face([0, -2], [1, 0], [0, 1]); for (const x of [-3.6, 3.6]) sh.window(x, 0.95, 2, 1.0, 2.1); for (const x of [-3.6, 0, 3.6]) sh.window(x, 5.3, 2, 1.0, 2.0); },
     };
     for (const b of blocks) if (b.q) walls(b);
     const kit = { name, F, T, g, sh, box, cyl, bar, paint, land, world, local, shrubs, column, rail, turned, doors, chimney, pediment, disc, dormer, floor, add(m) { const o = new THREE.Group(); o.position.set(F.mid[0], F.y, F.mid[1]); o.rotation.y = F.yaw; o.add(m); group.add(o); } }, OWN = hallFronts(kit);
@@ -165,6 +169,11 @@ export function makeQuad({ paint, box, cyl, bar }) {
         if (b.q === 2 || !look) continue;
         if (seen && F.lh && b.w === 'stone' && !b.u) sh.slab(-0.07, l + 0.07, -0.24, -0.06, 0, 0.08, '#a9aeac'); if (look.belt && seen && top > 6) sh.slab(-0.08, l + 0.08, look.belt - 0.15, look.belt + 0.15, 0, 0.1, '#b9bab3');
         if (look.panels && land(...spot(l / 2, 0.5)) < 0.8) { sh.slab(-0.12, l + 0.12, -6, 0.35, 0, 0.12, STONE); sh.slab(-0.16, l + 0.16, 0.35, 0.52, 0, 0.17, CREAM); }
+        // Roop Hall: panels of dark stone chips, with white strips between them that hold a slit window on every floor. Where the ground falls away, a white floor shows below.
+        if (look.strips) { if (!seen) continue; const C2 = '#dcdad2', deep = Math.min(...[0.1, 0.5, 0.9].map(k => land(...spot(l * k, 0.8)))), face = n[1] > 0.9 && A[0] * D[0] < 0 && Math.abs(A[1]) < 0.5; sh.slab(-0.1, l + 0.1, top - 0.75, top + 0.36, 0, 0.1, C2); if (deep < -1.4) sh.slab(-0.1, l + 0.1, deep - 0.5, -0.12, 0, 0.1, C2); if (face) continue;
+          const xs = []; if (l < 4) { if (l > 2) xs.push(l / 2); } else if (l < 9) xs.push(1.0, l - 1.0); else { const m = Math.max(1, Math.round(l / 8.8)), w = l / m; for (let k = 0; k < m; k++) for (const e of [-1, 0, 1]) xs.push(w * (k + 0.5) + e * 2.15); }
+          for (const x of xs) { sh.slab(x - 0.55, x + 0.55, -0.2, top - 0.7, 0, 0.16, C2); for (let j = 0; j < 3; j++) { const y = 3.9 * j + 1.0; if (hidden(...spot(x, 0.6), y)) continue; sh.slab(x - 0.29, x + 0.29, y - 0.06, y + 1.96, 0.16, 0.2, '#a5a49c'); sh.pane(x - 0.22, x + 0.22, y, y + 1.9, 0.215, GLASS); if (j) sh.slab(x - 0.56, x + 0.56, 3.9 * j + 0.1, 3.9 * j + 0.16, 0.16, 0.17, '#a5a49c'); } if (deep < -2.6) { sh.slab(x - 0.29, x + 0.29, -3.06, -1.24, 0.1, 0.14, '#a5a49c'); sh.pane(x - 0.22, x + 0.22, -3.0, -1.3, 0.155, GLASS); } }
+          for (let x = 2.15; x < l - 1; x += 2.15) if (!xs.some(q => Math.abs(q - x) < 0.8)) sh.slab(x - 0.025, x + 0.025, deep < -1.4 ? -0.1 : -0.5, top - 0.75, 0, 0.012, '#3f423f'); continue; }
         if (l < 1.7) continue;
         const wide = look.ends && l > 9 && l < 13 ? look.ends : 0, count = wide ? 1 : Math.max(1, Math.floor((l - 0.9) / look.every)), gap = l / count, outer = n[1] > 0.9;
         for (let k = 0; k < count; k++) {
@@ -225,6 +234,6 @@ export function makeQuad({ paint, box, cyl, bar }) {
       if (tiers > 1) { g.push(eight(1.3, 1.4, 0.4, 4.9, WHITE), eight(1.12, 1.12, 1.4, 5.7, WHITE), eight(1.4, 1.25, 0.2, 6.45, WHITE)); for (let i = 0; i < 4; i++) turned([cyl(0.32 * k, 0.32 * k, 0.1, 0, 0, 0, '#39424c', 16).rotateX(Math.PI / 2).translate(0, y + 5.7 * k, 1.05 * k)], i * Math.PI / 2, x, z); }
       const d = tiers > 1 ? 6.5 : 4.7, r = tiers > 1 ? 1.25 : 1.95; g.push(paint(new THREE.SphereGeometry(r * k, 20, 8, 0, Math.PI * 2, 0, Math.PI / 2).scale(1, 0.85, 1).translate(x, y + d * k, z), tiers > 1 ? '#5f6d66' : '#7a3a30'), cyl(0.03, 0.09 * k, 1.5 * k, x, y + (d + r * 0.85 + 0.65) * k, z, '#b08c45', 8), paint(new THREE.SphereGeometry(0.14 * k, 10, 8).translate(x, y + (d + r * 0.85 + 0.25) * k, z), '#b08c45')); if (tiers > 1) g.push(box(1.3 * k, 0.07, 0.05, x, y + (d + r * 0.85 + 1.1) * k, z, DARK), box(0.4 * k, 0.26 * k, 0.05, x + 0.6 * k, y + (d + r * 0.85 + 1.1) * k, z, DARK));
     }
-  }
-  const mid = -510; for (const west of [true, false]) group.add(plantShrubs(shrubs.filter(q => q[1] < mid === west), true)); return group;
+  }, group, shrubs);
+  return group;
 }

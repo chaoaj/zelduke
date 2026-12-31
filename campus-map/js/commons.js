@@ -2,6 +2,7 @@
 // Warren and Taylor Halls, and D-Hall's stone arches, terrace and clock. The walls and roofs come from tools/build_world.py.
 // Each hall has its own space: x runs along its front, y is up from its ground floor, and +z comes out of the front.
 import * as THREE from 'three';
+import { later } from './regions.js';
 import { W, heightAt } from './world.js';
 import { mergeGeometries } from './merge.js';
 import { stoneWork, archPane, archRing, STONE } from './shapes.js';
@@ -9,7 +10,7 @@ import { stoneWork, archPane, archRing, STONE } from './shapes.js';
 const CONCRETE = '#d8d0bc', SHADE = '#b9b09b', GLASS = '#2c4350', FRAME = '#c9c2b2', DARK = '#2b2d2f';
 
 export function makeCommons({ paint, box, cyl, bar }) {
-  const group = new THREE.Group(), mat = stoneWork(), hall = (n, draw) => { const F = W.fronts[n], g = [], s = Math.sin(F.yaw), c = Math.cos(F.yaw); draw(F, g, (x, z) => heightAt(F.mid[0] + c * x + s * z, F.mid[1] - s * x + c * z) - F.y); const m = new THREE.Mesh(mergeGeometries(g), mat); m.position.set(F.mid[0], F.y, F.mid[1]); m.rotation.y = F.yaw; m.castShadow = m.receiveShadow = true; group.add(m); };
+  const group = new THREE.Group(), mat = stoneWork(), hall = (n, draw) => { const F = W.fronts[n]; if (F) later(n, F.mid[0], F.mid[1], 50, () => { const g = [], s = Math.sin(F.yaw), c = Math.cos(F.yaw); draw(F, g, (x, z) => heightAt(F.mid[0] + c * x + s * z, F.mid[1] - s * x + c * z) - F.y); const m = new THREE.Mesh(mergeGeometries(g), mat); m.position.set(F.mid[0], F.y, F.mid[1]); m.rotation.y = F.yaw; m.castShadow = m.receiveShadow = true; group.add(m); }, group); };
   // ---------- WARREN HALL ----------
   hall('Warren Hall', (F, g, land) => {
     const [a, b] = F.half, e = a - F.ends, face = b + 1.1;

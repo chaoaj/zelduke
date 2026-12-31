@@ -3,9 +3,9 @@
 //  - LOOKS says what colour each hall is and how its windows repeat. js/buildings.js paints those on the walls, so they cost nothing to draw.
 //  - DRESS adds what stands out from the walls: glass corners, porches, piers, cornices, canopies and doors.
 import * as THREE from 'three';
+import { later } from './regions.js';
 import { W, heightAt, wall, within } from './world.js';
 import { mergeGeometries } from './merge.js';
-import { plantShrubs } from './shrubs.js';
 import { keepNear } from './far.js';
 import { Walls } from './lakehalls.js';
 import { toon } from './materials.js';
@@ -63,14 +63,16 @@ export function dressHalls() {
 const VILLAGE = Object.fromEntries(['Frederikson Hall', 'Hanson Hall', 'Chappelear Hall', 'Weaver Hall', 'White Hall', 'Huffman Hall', 'Garber Hall', 'Dingledine Hall'].map(n => [n, 1])); for (const n in VILLAGE) LOOKS[n] = village;
 const main = n => W.buildings.find(b => b.n === n), round = b => b.p.length > 17 && b.p.length < 23 && Math.abs((b.x1 - b.x0) - (b.z1 - b.z0)) < 0.8;
 
+/** The middle of some buildings, and how far they reach from it. */
+export const round1 = all => { const x0 = Math.min(...all.map(b => b.x0)), x1 = Math.max(...all.map(b => b.x1)), z0 = Math.min(...all.map(b => b.z0)), z1 = Math.max(...all.map(b => b.z1)); return [(x0 + x1) / 2, (z0 + z1) / 2, Math.hypot(x1 - x0, z1 - z0) / 2]; };
 export function makeFacades({ paint, box, cyl, bar }) {
   const group = new THREE.Group(), shrubs = [], mat = stoneWork(), bush = (kind, x, z, s) => shrubs.push([kind, x, heightAt(x, z) - 0.05, z, s]);
   const hall = (name, dress, more) => {
-    const all = W.buildings.filter(b => nameOf(b) === name), M = main(name); if (!M) return; const s = new Walls(M.g), g = [];
+    const all = W.buildings.filter(b => nameOf(b) === name), M = main(name); if (!M) return; later(name, ...round1(all), () => { const s = new Walls(M.g), g = [];
     const buried = (b, x, y) => { const [px, pz] = s.spot(x, 0.35); return all.some(o => o !== b && M.g + y > o.b - 0.05 && M.g + y < o.e && within(o.p, px, pz)); };
     if (dress) for (const b of all) b.p.forEach((_, i) => { s.wall(b.p, i); if (s.l > 0.3) dress(s, b, { l: s.l, top: b.e - M.g, low: Math.max(-1, b.b - M.g + 0.9), hid: (x, y) => buried(b, x, y), up: b.b > M.g + 3, i, g, M }); });
     more?.(s, M, g, all); if (s.i.length) g.push(s.geometry()); if (!g.length) return; for (const q of g) if (!q.index) q.setIndex([...Array(q.attributes.position.count).keys()]);
-    const m = new THREE.Mesh(mergeGeometries(g), mat); m.castShadow = m.receiveShadow = true; group.add(m);
+    const m = new THREE.Mesh(mergeGeometries(g), mat); m.castShadow = m.receiveShadow = true; group.add(m); }, group, shrubs);
   };
   const door = (d, g) => { const [x, z, nx, nz, y] = d, turn = Math.atan2(nx, nz); return { put: (...q) => { for (const o of q) g.push(o.rotateY(turn).translate(x, y, z)); }, add: (o, X, Y, Z) => { o.rotation.y = turn; o.position.set(x + nz * X + nx * Z, y + Y, z - nx * X + nz * Z); group.add(o); }, at: (X, Z) => [x + nz * X + nx * Z, z - nx * X + nz * Z], post: (X, Z, r, h = 6) => W.round.push({ x: x + nz * X + nx * Z, z: z - nx * X + nz * Z, r, h }) }; };
   // ---------- SHARED PIECES ----------
@@ -388,7 +390,7 @@ export function makeFacades({ paint, box, cyl, bar }) {
   });
   for (const name of ['Edith J. Carrier Arboretum Visitor Center']) hall(name, (s, b, { l, top }) => { if (l > 1) { cap(s, top + 0.05, 0.3, 0.35, WHITE); s.slab(0, l, -2, 0.35, 0, 0.1, '#a59e8f'); } }, (s, M, g) => entry(M, g, { w: 2.0, h: 2.4, deep: 2.0, over: 0.8, posts: 1, post: 0.12, frame: WHITE, thick: 0.24 }));
 
-  group.add(homes(paint, box, cyl)); group.add(plantShrubs(shrubs, true)); return group;
+  group.add(homes(paint, box, cyl)); return group;
 }
 
 // Houses round campus get a front porch and a chimney. Only the ones near you are drawn.

@@ -76,7 +76,7 @@ LANDMARKS = [
     ('Little Jimmy', 38.4372, -78.87462, 'jimmy', 'A life-size James Madison in bronze, 5 feet 4 inches tall. Students dress him up for holidays.'),
     ('Big Jimmy', 38.434097, -78.863724, 'bigjimmy', 'A bronze James Madison about 10 feet tall, among the flagpoles in front of King Hall. He arrived for the university\'s 100th birthday in 2008.'),
     ('Shmosby', 38.4437323, -78.8679557, 'dog', 'Shmosby, a 14-pound Jack Russell and Chihuahua mix, in bronze at life size. He keeps watch over his own back yard, behind the house with the star on Mason Street.', 1.135),
-    ('Stadium Bulldog', 38.43434, -78.87267, 'bulldog', 'A bronze bulldog more than 10 feet long, standing guard outside the stadium. The sculpture is this game\'s own design.', 0.35),
+    ('Stadium Bulldog', 38.43434, -78.87267, 'bulldog', 'A bronze bulldog more than 10 feet long, standing guard outside the stadium. The sculpture is this game\'s own design.', 0.21),
     ('Warren Hall Duke Dog', 38.43783, -78.87074, 'marker', 'Another Duke Dog, outside the Union.'),
     ('Spirit Rock', 38.43293, -78.86112, 'spirit', 'Student groups paint this rock again and again.'),
     ('JMU Letters', 38.43757, -78.87032, 'marker', 'The big letters above the train tracks stand here.'),

@@ -17,7 +17,7 @@ export function read(text) {
   const t = d.story, s = { q: {}, f: {}, bag: {} }, q = own(t.q), f = own(t.f), bag = own(t.bag);
   for (const k of Object.keys(QUESTS)) if (Object.hasOwn(q, k)) s.q[k] = whole(q[k], 0, QUESTS[k].steps.length, 0);
   if (PARTS.some(p => (s.q[p.q] || 0) < QUESTS[p.q].steps.length)) delete s.q.mace; // it needs all the parts
-  for (const [k, v] of Object.entries(f).slice(0, 200)) if (/^[a-z][a-z0-9]{0,19}$/i.test(k) && k !== 'constructor' && (Number.isFinite(v) || typeof v === 'boolean' || ['have', 'look', 'done'].includes(v))) s.f[k] = v;
+  for (const [k, v] of Object.entries(f).slice(0, 600)) if (/^[a-z][a-z0-9]{0,19}$/i.test(k) && k !== 'constructor' && (Number.isFinite(v) || typeof v === 'boolean' || ['have', 'look', 'done'].includes(v))) s.f[k] = v;
   if ('placed' in s.f) s.f.placed = whole(s.f.placed, 0, 5, 0);
   for (const k of [...Object.keys(FOOD), 'fish']) if (Object.hasOwn(bag, k)) s.bag[k] = whole(bag[k], 0, 999, 0);
   s.finds = FINDS.map(x => x.id).filter(id => list(t.finds).includes(id)); s.fish = FISH.filter(x => list(t.fish).includes(x));

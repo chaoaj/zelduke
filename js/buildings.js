@@ -1,5 +1,6 @@
 // Empty shells for every building: walls, windows, roofs, front doors and name signs. All built from the outlines in data/world.json.
 import * as THREE from 'three';
+import { standIn } from './regions.js';
 import { toon } from './materials.js';
 import { W, heightAt } from './world.js';
 import { mergeGeometries } from './merge.js';
@@ -9,7 +10,7 @@ import { dressHalls } from './facades.js';
 
 const BLOCK = 320;                                            // buildings are drawn in 320-metre squares, so squares behind you can be skipped
 // Wall kinds, in the order the shader knows them, with a few colours each.
-const WALLS = { stone: [0, ['#a9aba8', '#a2a5a6', '#b0b0ab']], brick: [1, ['#85594b', '#8a6152', '#7e5548', '#8d6757']], dark: [2, ['#7a5446', '#745042']], tan: [3, ['#c2ae8b', '#b9a27e', '#cbb999']], pale: [4, ['#cdc6b6', '#c4c1b8', '#d4ccba']], deck: [5, ['#b9b3a7']], stand: [6, ['#a9a7a6']], glass: [8, ['#c3ccd0']], metal: [9, ['#d9dcdc', '#cfd3d6']], buff: [1, ['#b98f5e', '#b48a5a']], white: [3, ['#d9d6cc', '#d2d0c8']], bronze: [9, ['#35332f']], cream: [4, ['#d8d0bc']], greydeck: [5, ['#968f84']], brickdeck: [5, ['#a06a52']], bronzeglass: [8, ['#8f8578']], aggregate: [4, ['#b0aaa0']], panel: [4, ['#e6dcc6']], blueglass: [8, ['#6d86a4']], cobrick: [1, ['#80574b']], limestone: [4, ['#d8d1be']], stucco: [4, ['#e2ddd0']], umber: [1, ['#7f6350']], creamrib: [9, ['#e8e0c6']], tanrib: [9, ['#b7aa92']], zinc: [9, ['#a5abae']], curtain: [8, ['#b9c0c2']], siding: [7, ['#e2dccd', '#c9d0cc', '#d8c9a8', '#a9b7bd', '#c7b7a4', '#eee9df', '#b5bda5']] };
+const WALLS = { stone: [0, ['#a9aba8', '#a2a5a6', '#b0b0ab']], brick: [1, ['#85594b', '#8a6152', '#7e5548', '#8d6757']], dark: [2, ['#7a5446', '#745042']], tan: [3, ['#c2ae8b', '#b9a27e', '#cbb999']], pale: [4, ['#cdc6b6', '#c4c1b8', '#d4ccba']], deck: [5, ['#b9b3a7']], stand: [6, ['#a9a7a6']], glass: [8, ['#c3ccd0']], metal: [9, ['#d9dcdc', '#cfd3d6']], buff: [1, ['#b98f5e', '#b48a5a']], white: [3, ['#d9d6cc', '#d2d0c8']], bronze: [9, ['#35332f']], cream: [4, ['#d8d0bc']], greydeck: [5, ['#968f84']], brickdeck: [5, ['#a06a52']], bronzeglass: [8, ['#8f8578']], aggregate: [4, ['#b0aaa0']], charcoal: [4, ['#666a66']], panel: [4, ['#e6dcc6']], blueglass: [8, ['#6d86a4']], cobrick: [1, ['#80574b']], limestone: [4, ['#d8d1be']], stucco: [4, ['#e2ddd0']], umber: [1, ['#7f6350']], creamrib: [9, ['#e8e0c6']], tanrib: [9, ['#b7aa92']], zinc: [9, ['#a5abae']], curtain: [8, ['#b9c0c2']], siding: [7, ['#e2dccd', '#c9d0cc', '#d8c9a8', '#a9b7bd', '#c7b7a4', '#eee9df', '#b5bda5']] };
 const ROOFS = { tile: ['#a05f47', '#985842'], slate: ['#6d727a', '#787c80', '#62676f', '#7f776d'], brown: ['#75614f', '#7d6855'], flat: ['#a29f98', '#aeaaa2', '#969490'], light: ['#bdb6a8', '#c4beb2'], blue: ['#4a6076'], teal: ['#4c8f8c', '#478683'], grey: ['#76747b'], white: ['#dfe1e0'], purple: ['#4d3390'], rust: ['#8f5140'], cobalt: ['#3f62b4'], bronze: ['#5a5048'] };
 export const LOOK = { purple: '#450084', gold: '#cbb677' };
 
@@ -101,13 +102,18 @@ function build(b, wall, roof, r) {
 
 export function makeBuildings() {
   dressHalls();
-  const group = new THREE.Group(), blocks = new Map(), r = rng(77), wm = wallMaterial(), rm = roofMaterial();
-  for (const b of W.buildings) if (!b.k && !b.own) { const k = `${Math.floor(b.x / BLOCK)},${Math.floor(b.z / BLOCK)}`; if (!blocks.has(k)) blocks.set(k, [{ p: [], n: [], c: [], w: [], k: [], f: [], t: [], i: [] }, { p: [], c: [], k: [], i: [] }]); build(b, ...blocks.get(k), r); }
-  for (const [w, t] of blocks.values()) {
+  const group = new THREE.Group(), blocks = new Map(), r = rng(77), wm = wallMaterial(), rm = roofMaterial(), plain = [];
+  // Decks, and towers that are drawn whole in another file, get a plain shape of their own to show until you come near.
+  for (const b of W.buildings) if (b.k || b.own) b.far = `far ${b.n || b.o || 'deck'}`;
+  for (const b of W.buildings) { const k = b.far || `${Math.floor(b.x / BLOCK)},${Math.floor(b.z / BLOCK)}`; if (!blocks.has(k)) blocks.set(k, [{ p: [], n: [], c: [], w: [], k: [], f: [], t: [], i: [] }, { p: [], c: [], k: [], i: [] }]); const from = blocks.get(k)[0].k.length / 4; build(b, ...blocks.get(k), r); if (b.q && !b.far && (b.n || b.o) && blocks.get(k)[0].k[from * 4 + 3] === 2 && b.g - (W.buildings.find(o => o.n === (b.n || b.o))?.g ?? b.g) < 3 && b.e - b.g > 4) plain.push([b, k, from, blocks.get(k)[0].k.length / 4]); }
+  const made = new Map(); for (const [key, [w, t]] of blocks) {
     const g = geometry(t), n = g.attributes.normal; for (let i = 0; i < n.count; i++) if (n.getY(i) < 0) n.setXYZ(i, -n.getX(i), -n.getY(i), -n.getZ(i));      // roofs always face the sky
     { const q = g.index, p = g.attributes.position, v = k => q.getX(k); for (let k = 0; k < q.count; k += 3) { const [a, b, c] = [v(k), v(k + 1), v(k + 2)]; if ((p.getX(b) - p.getX(a)) * (p.getZ(c) - p.getZ(a)) > (p.getZ(b) - p.getZ(a)) * (p.getX(c) - p.getX(a)) && !t.under?.has(k)) { q.setX(k + 1, c); q.setX(k + 2, b); } } }
-    for (const m of [new THREE.Mesh(geometry(w), wm), new THREE.Mesh(g, rm)]) { m.castShadow = m.receiveShadow = true; group.add(m); }
+    for (const m of [new THREE.Mesh(geometry(w), wm), new THREE.Mesh(g, rm)]) { m.castShadow = m.receiveShadow = true; group.add(m); made.has(key) ? made.get(key).push(m) : made.set(key, [m]); }
   }
+  // Walls whose windows are drawn up close show painted ones from far away.
+  for (const [b, k, from, to] of plain) { const a = made.get(k)[0].geometry.attributes.aKind, was = a.array.slice(from * 4, to * 4), set = v => { for (let i = from; i < to; i++) if (was[(i - from) * 4 + 3] === 2) a.array[i * 4 + 3] = v; a.addUpdateRange(from * 4, (to - from) * 4); a.needsUpdate = true; }; set(0); standIn(b.n || b.o, near => set(near ? 2 : 0)); }
+  for (const [k, list] of made) if (k.startsWith('far ')) standIn(k.slice(4), near => { for (const m of list) m.visible = !near; });
   group.add(makeDoors(), makeSigns(), makePorches()); return group;
 }
 

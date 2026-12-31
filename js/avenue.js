@@ -3,7 +3,6 @@
 // Each house has its own space: x runs along its front (to the right as you face it), y is up from its ground floor, and +z comes out of the front.
 import * as THREE from 'three';
 import { W } from './world.js';
-import { plantShrubs } from './shrubs.js';
 import { GLASS, BRICK } from './shapes.js';
 import { kit } from './westside.js';
 
@@ -115,5 +114,5 @@ export function makeAvenue(tools) {
       if (n > 3) for (const e of [-1, 1]) { const x = a + e * (w / 2 - 0.05), k = name === 'avenue e8' ? IRON : WHITE; put(bar([x, F.up + 0.88, b], [x, F.up + 0.88 - n * 0.155, b + run], 0.035, k, 5)); for (let i = 0; i <= n; i += F.up ? 1 : 2) put(bar([x, F.up - i * 0.155, b + t * i], [x, F.up + 0.88 - i * 0.155, b + t * i], 0.022, k, 4)); if (F.up) fence(x, b, x, b + run, 1.2); } }
     HOUSES[name]?.({ ...tool, P, L, R, B, chimney, pot, stoop, porch, deck, dormer, ribs, garage, hood, skirt, picket, wallAlong, mailbox });
   });
-  group.add(plantShrubs(shrubs, true)); return group;
+  return group;
 }

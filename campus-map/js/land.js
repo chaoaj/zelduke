@@ -9,7 +9,7 @@ import { makeTunnels } from './tunnel.js';
 
 const TILE = 160; let N;                                      // the ground is cut into 160-metre squares, N steps along each side
 // Shared by the shaders that need to know the height of the ground or how tall the grass is.
-export const L = { uLand: { value: null }, uCover: { value: null }, uEdge: { value: null }, uLamps: { value: null }, uTA: { value: [0, 1].map(() => new THREE.Vector4(1e6, 0, 1e6, 1)) }, uTB: { value: [0, 1].map(() => new THREE.Vector4(0, 0, 0, 0)) }, uLampBox: { value: new THREE.Vector4() } };
+export const L = { uLand: { value: null }, uCover: { value: null }, uEdge: { value: null }, uLamps: { value: null }, uTA: { value: [0, 1, 2].map(() => new THREE.Vector4(1e6, 0, 1e6, 1)) }, uTB: { value: [0, 1, 2].map(() => new THREE.Vector4(0, 0, 0, 0)) }, uLampBox: { value: new THREE.Vector4() } };
 const LAND = /* glsl */`
 uniform highp sampler2D uLand; uniform sampler2D uCover, uEdge;
 float landAt(vec2 p){ vec2 q=(p-vec2(X0,Z0))/CELL; vec2 i=clamp(floor(q),vec2(0.),vec2(NX-2.,NZ-2.)), f=clamp(q-i,0.,1.); ivec2 k=ivec2(i);
@@ -47,11 +47,11 @@ export class Ground {
   }
   material() {
     return toon({ map: null }, { relief: 'world', uniforms: L,
-      fPars: `${landCode()} ${GRASS} uniform vec4 uTA[2],uTB[2],uLampBox; uniform sampler2D uLamps; varying vec2 vG;`, vPars: 'attribute vec2 aG; varying vec2 vG;', vPos: 'vG=aG;',
+      fPars: `${landCode()} ${GRASS} uniform vec4 uTA[3],uTB[3],uLampBox; uniform sampler2D uLamps; varying vec2 vG;`, vPars: 'attribute vec2 aG; varying vec2 vG;', vPos: 'vG=aG;',
       fColor: /* glsl */`
         // Cut the ground open where a tunnel runs through it.
         if(edgeAt(vW.xz)<-1.1) discard;
-        for(int i=0;i<2;i++){ vec4 A=uTA[i], B=uTB[i]; vec2 ab=A.zw-A.xy; float l=length(ab); vec2 u=ab/l, q=vW.xz-A.xy; float t=dot(q,u), s=abs(dot(q,vec2(-u.y,u.x))), y=mix(B.x,B.y,clamp(t/l,0.,1.)); if(t>-.05&&t<l+.05&&s<B.z*.5+.02&&vW.y<y+B.w+.1&&vW.y>y-.6) discard; }
+        for(int i=0;i<3;i++){ vec4 A=uTA[i], B=uTB[i]; vec2 ab=A.zw-A.xy; float l=length(ab); vec2 u=ab/l, q=vW.xz-A.xy; float t=dot(q,u), s=abs(dot(q,vec2(-u.y,u.x))), y=mix(B.x,B.y,clamp(t/l,0.,1.)); if(t>-.05&&t<l+.05&&s<B.z*.5+.02&&vW.y<y+B.w+.1&&vW.y>y-.6) discard; }
         vec4 on=diffuseColor; float slope=1.-normalize(vec3(vG.x,1.,vG.y)).y, near=smoothstep(130.,20.,length(vW-cameraPosition));
         vec3 g=lawnCol(vW.xz,.45);
         vec4 a=flatTx(vW.xz,.34,2.), b=flatTx(vW.zx+4.,.063,2.);

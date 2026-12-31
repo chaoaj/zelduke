@@ -1,6 +1,7 @@
 // Parking decks you can walk through: floors, one ramp up the middle, columns, painted stalls, lights and a few parked cars.
 // Where the floors and ways in are comes from DECKS in tools/massing.py. js/world.js uses the same numbers to decide where you can walk.
 import * as THREE from 'three';
+import { later } from './regions.js';
 import { toon } from './materials.js';
 import { W, heightAt, deckAt } from './world.js';
 import { mergeGeometries } from './merge.js';
@@ -22,7 +23,7 @@ export function makeDecks({ paint, box, cyl }) {
     fColor: 'diffuseColor.rgb*=.92+.14*vnoise(vW.xz*1.3+vW.y)*step(diffuseColor.r,.98);',
     fLight: 'if(diffuseColor.r>.97&&diffuseColor.b<.85) outgoingLight=vec3(1.9,1.8,1.45); else outgoingLight+=diffuseColor.rgb*vec3(1.,.93,.78)*lit1*.30;',
     fPars: 'varying float lit1;', vPars: 'attribute float aIn; varying float lit1;', vPos: 'lit1=aIn;' });
-  for (const b of W.buildings) if (b.k) {
+  for (const b of W.buildings) if (b.k) later(b.n || b.o || 'a deck', b.x, b.z, Math.hypot(b.x1 - b.x0, b.z1 - b.z0) / 2, () => {
     const K = b.k, L = LOOKS[K.style], g = [], inner = [], P = b.p, roof = K.y + (K.n - 1) * K.h, yaw = Math.atan2(-K.u[1], K.u[0]);
     const local = q => { const dx = q[0] - K.c[0], dz = q[1] - K.c[1]; return [dx * K.u[0] + dz * K.u[1], -dx * K.u[1] + dz * K.u[0]]; }, flat = P.map(local);      // a: along the deck. s: across it. Everything here is drawn in those directions, then turned.
     // ---------- FLOORS ----------
@@ -77,7 +78,7 @@ export function makeDecks({ paint, box, cyl }) {
       const f = Math.sign(s), at = (w, h, d, x, u, z, k) => inner.push(box(w, h, d, a + x, y + u, s + z * f, k)); at(1.72, 0.52, 4.3, 0, 0.62, 0, c); at(1.6, 0.16, 3.9, 0, 0.92, 0, c); at(1.42, 0.5, 2.1, 0, 1.2, 0.1, GLASS); at(1.36, 0.06, 1.7, 0, 1.47, 0.1, c);
       for (const x of [-0.8, 0.8]) for (const z of [-1.35, 1.35]) inner.push(cyl(0.33, 0.33, 0.2, 0, 0, 0, TYRE, 12).rotateZ(Math.PI / 2).translate(a + x, y + 0.33, s + z)); for (const x of [-0.6, 0.6]) { at(0.34, 0.14, 0.05, x, 0.72, -2.16, '#c33a2e'); at(0.34, 0.14, 0.05, x, 0.72, 2.16, '#e9e7de'); }
     }
-  }
+  }, group);
   return group;
 }
 const inside = (p, x, y) => { let c = false; for (let i = 0, j = p.length - 1; i < p.length; j = i++) if ((p[i][1] > y) !== (p[j][1] > y) && x < (p[j][0] - p[i][0]) * (y - p[i][1]) / (p[j][1] - p[i][1]) + p[i][0]) c = !c; return c; };

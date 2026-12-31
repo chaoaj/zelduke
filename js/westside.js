@@ -2,9 +2,9 @@
 // the Artworks Gallery, the Studio Center, University Services and its annex, and the low office on the tracks. Walls and roofs come from tools/build_world.py.
 // Each one has its own space: x runs along its front (to the right as you face it), y is up from its ground floor, and +z comes out of the front.
 import * as THREE from 'three';
+import { later } from './regions.js';
 import { W, heightAt, wall } from './world.js';
 import { mergeGeometries } from './merge.js';
-import { plantShrubs } from './shrubs.js';
 import { stoneWork, hip, GLASS, BRICK } from './shapes.js';
 import { board } from './tunnel.js';
 
@@ -14,14 +14,14 @@ const WHITE = '#e8e6df', TRIM = '#cfc9ba', LAMP = '#fff1cc', DARK = '#26292c', P
 export function kit({ paint, box, cyl, bar }) {
   const group = new THREE.Group(), shrubs = [], mat = stoneWork();
   const build = (name, draw) => {
-    const F = typeof name === 'string' ? W.fronts[name] : name; if (!F) return; F.run ??= [Math.cos(F.yaw), -Math.sin(F.yaw)]; const g = [], turn = Math.atan2(-F.run[1], F.run[0]);
+    const F = typeof name === 'string' ? W.fronts[name] : name; if (!F) return; later(typeof name === 'string' ? name : 'a house', F.mid[0], F.mid[1], 30, () => { F.run ??= [Math.cos(F.yaw), -Math.sin(F.yaw)]; const g = [], turn = Math.atan2(-F.run[1], F.run[0]);
     const at = (a, b) => [F.mid[0] + F.run[0] * a - F.run[1] * b, F.mid[1] + F.run[1] * a + F.run[0] * b], land = (a, b) => heightAt(...at(a, b)) - F.y, put = (...q) => { for (const o of q) g.push(o.rotateY(turn).translate(F.mid[0], F.y, F.mid[1])); };
     // Work on one wall at a time: x runs right from its left end, and z comes out of it.
     const side = (x0, z0, t = 0) => (...q) => put(...q.map(o => o.rotateY(t).translate(x0, 0, z0)));
     const add = (o, a, y, b, t = 0) => { const [x, z] = at(a, b); o.rotation.y = turn + t; o.position.set(x, F.y + y, z); group.add(o); }, bush = (kind, a, b, s) => { const [x, z] = at(a, b); shrubs.push([kind, x, heightAt(x, z) - 0.05, z, s]); };
     const post = (a, b, r, h) => { const [x, z] = at(a, b); W.round.push({ x, z, r, h }); }, fence = (a0, b0, a1, b1, h = 1) => wall(...at(a0, b0), ...at(a1, b1), h);
     draw({ F, put, at, land, side, add, bush, post, fence, g }); for (const q of g) if (!q.index) q.setIndex([...Array(q.attributes.position.count).keys()]); if (!g.length) return;
-    const m = new THREE.Mesh(mergeGeometries(g), mat); m.castShadow = m.receiveShadow = true; group.add(m);
+    const m = new THREE.Mesh(mergeGeometries(g), mat); m.castShadow = m.receiveShadow = true; group.add(m); }, group, shrubs);
   };
   // A window: nx panes by ny in a frame, with a sill and maybe shutters.
   const window = (P, x, w, y0, y1, { nx = 2, ny = 2, frame = WHITE, sill = TRIM, shut, glass = GLASS, z = 0 } = {}) => {
@@ -148,5 +148,5 @@ export function makeWestside(tools) {
     const X = main ? l * 0.62 : -99; if (main) { P(box(3.5, T - 0.2, 0.14, X, (T - 0.2) / 2, 0.05, WHITE)); for (const e of [-1, 0, 1]) { P(box(1.04, 0.62, 0.18, X + e * 1.13, T - 0.62, 0.06, '#d3d5d3'), box(1.04, 0.62, 0.18, X + e * 1.13, T - 1.3, 0.06, '#d3d5d3')); P(box(1.04, 2.3, 0.18, X + e * 1.13, 1.2, 0.06, GLASS)); } P(box(1.0, 0.06, 0.24, X, 1.05, 0.06, WHITE), box(0.06, 0.4, 0.3, X - 0.38, 1.15, 0.08, '#c9ccce'), box(3.8, 0.2, 2.0, X, -0.1, 1.0, PAVE)); }
     for (let x = 2.2; x < l - 1.2; x += 2.9) if (Math.abs(x - X) > 2.6) window(P, x, 0.95, 1.05, 2.25, { ny: 1, sill: BRICK }); if (main) for (let x = 1.4; x < l; x += 2.4) if (Math.abs(x - X) > 2.4) bush('low', x, 1.4, 0.8); }); }); }
 
-  group.add(plantShrubs(shrubs, true)); return group;
+  return group;
 }

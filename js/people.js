@@ -58,10 +58,10 @@ export class People {
   // Passers-by: they appear out of sight on a walk near you, and leave when you are far away. Fewer are out at night.
   stroll(dt, player, night) {
     const P = player.pos, L = this.strollers; if ((this.clock -= dt) < 0) {
-      this.clock = 0.5; for (let i = L.length - 1; i >= 0; i--) if (Math.hypot(L[i].x - P.x, L[i].z - P.z) > 95) L.splice(i, 1);
+      this.clock = 0.5; for (let i = L.length - 1; i >= 0; i--) if (Math.hypot(L[i].x - P.x, L[i].z - P.z) > 80) L.splice(i, 1);
       if (L.length < this.crowd * (night > 0.5 ? 0.35 : 1)) for (let k = 0; k < 24; k++) {
-        const w = this.walks[Math.floor(this.r() * this.walks.length)], t = this.r() * w.l, [x, z] = this.spot(w, t), d = Math.hypot(x - P.x, z - P.z); if (d > 85 || d < (L.length < 3 && !this.met ? 14 : 38) || lakeAt(x, z) || buildingsNear(x, z).some(b => inBuilding(b, x, z))) continue;
-        const s = this.r() < 0.5 ? 1 : -1; L.push({ ...this.look(), w, t, way: s, side: s * Math.min(0.75, w.w * 0.28), pace: 1.15 + this.r() * 0.5, x, z, y: 0, yaw: 0, phase: this.r() * 6, amp: 1, wave: 0 }); if (L.length > 8) this.met = true; break;
+        const w = this.walks[Math.floor(this.r() * this.walks.length)], t = this.r() * w.l, [x, z] = this.spot(w, t), d = Math.hypot(x - P.x, z - P.z); if (d > 70 || d < (L.length < 3 && !this.met ? 14 : 38) || lakeAt(x, z) || buildingsNear(x, z).some(b => inBuilding(b, x, z))) continue;
+        const s = this.r() < 0.5 ? 1 : -1; L.push({ ...this.look(), w, t, way: s, side: s * Math.min(0.75, w.w * 0.28), pace: 1.15 + this.r() * 0.5, x, z, y: 0, yaw: 0, phase: this.r() * 6, amp: 1, wave: 0 }); if (L.length > 4) this.met = true; break;
       }
     }
     for (const p of L) {
@@ -77,5 +77,5 @@ export class People {
     this.mesh.instanceMatrix.needsUpdate = true; for (const a of Object.values(A)) a.needsUpdate = true;
   }
 }
-export let PEOPLE_NEAR = 16;
+export let PEOPLE_NEAR = 7;
 export const fewer = n => { PEOPLE_NEAR = n; };

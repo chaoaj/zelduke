@@ -44,13 +44,22 @@ export async function loadWorld() {
     const at = d => { const [f, h] = wallLine(t, d); return [m.x + m.ox * f + m.oz * d, m.z + m.oz * f - m.ox * d, h]; }, e = t.w / 2 + t.wing[0], n = 5;
     for (const s of [-1, 1]) { const stops = [t.w / 2 + 0.1, ...[...Array(n + 1).keys()].map(k => e + t.wing[1] * k / n)]; for (let k = 1; k < stops.length; k++) { const p = at(s * stops[k - 1]), q = at(s * stops[k]); wall(p[0], p[1], q[0], q[1], (p[2] + q[2]) / 2 - 0.1, m.y); } }
   }
+  for (const t of W.tunnels) if (t.face) {      // the land bridge over Driver Drive: its front wall, and the rim of the arch at the other end
+    const at = (a, d) => [t.a[0] + t.ux * a - t.uz * d, t.a[1] + t.uz * a + t.ux * d]; for (let i = 1; i < t.face.length; i++) { const [d0, f0, y0] = t.face[i - 1], [d1, f1, y1] = t.face[i], over = Math.abs(d0 + d1) / 2 < 7.9, top = (y0 + y1) / 2, low = over ? top : t.ya - 1; wall(...at(f0, d0), ...at(f1, d1), top + 1.05 - low, low); }
+    const R = rimOf(t, 16); for (let i = 1; i < R.length; i++) wall(...at(R[i - 1][1], R[i - 1][0]), ...at(R[i][1], R[i][0]), 1.2, (R[i - 1][2] + R[i][2]) / 2);
+  }
+  for (const f of W.fronts['the stairs to King Hall'].flights) { const [x, z] = f.top, [nx, nz] = f.way, e = f.w / 2 + 0.16, at = (s, k) => [x + nx * s - nz * k, z + nz * s + nx * k]; f.f.forEach(([s0, , y0], i) => { for (const k of [-e, e]) wall(...at(i ? f.f[i - 1][1] : -0.5, k), ...at(s0, k), 1.2, y0); }); for (const [s0, s1, y0, y1] of f.f) for (const k of [-e, e]) for (let i = 0; i < 2; i++) { const a = s0 + (s1 - s0) * i / 2, b = s0 + (s1 - s0) * (i + 1) / 2, lo = y0 + (y1 - y0) * (i + 1) / 2, hi = y0 + (y1 - y0) * i / 2; wall(...at(a, k), ...at(b, k), hi - lo + 1.0, lo); } }
   { const U = W.urec, s = Math.sin(U.yaw), c = Math.cos(U.yaw), at = (x, z) => [U.mid[0] + c * x + s * z, U.mid[1] - s * x + c * z], low = (x0, z0, x1, z1, h = 0.95, y = 0) => wall(...at(x0, z0), ...at(x1, z1), h, U.y + y);      // low walls round the terrace at UREC
     for (const y of [0, -1.1]) { low(-4.5, 6.4, 4.5, 6.4, 1.1, y); low(-8.9, -4, -8.9, 6.4, 1.1, y); low(8.9, -1.8, 8.9, 6.4, 1.1, y); for (const x of [-4.5, 4.5, -8.95, 8.95]) low(x, 6.4, x, 9.1, 1.1, y); } low(9, -1.75, 22.4, -1.75, 2.1, -1.1); for (const x of [-5.75, -1.95, 1.95, 5.75]) W.round.push({ x: at(x, -0.4)[0], z: at(x, -0.4)[1], r: 0.5, h: 6 }); }
   for (const [x, z, r, h] of [...W.props.chimney, ...W.props.tank]) W.round.push({ x, z, r, h }); for (const [x, z] of W.props.mast) W.round.push({ x, z, r: 1.7, h: 30 });
   for (const [k, h] of [['net', 0], ['fence', 0], ['solar', 1.7]]) for (const [ax, az, bx, bz, tall] of W.props[k]) wall(ax, az, bx, bz, h || tall);
   W.kerbs = W.kerbs.map(points); W.handrails = W.handrails.map(points);
   { const O = W.overpass, [ux, uz] = O.axis, at = (s, d) => [O.start[0] + ux * s - uz * d, O.start[1] + uz * s + ux * d], y = s => O.y[0] + (O.y[1] - O.y[0]) * (s - O.deck[0]) / (O.deck[1] - O.deck[0]);      // lamp posts on the Carrier Drive bridge
-    for (const [line, d, h] of [[O.west.slice(4), 10.1, 2.6], [O.west.slice(4), -6.1, 0.85], [O.east, -6.1, 0.85]]) line.forEach((q, i) => { if (!i) return; const p = line[i - 1], l = Math.hypot(q[0] - p[0], q[1] - p[1]), nx = -(q[1] - p[1]) / l * d, nz = (q[0] - p[0]) / l * d; wall(p[0] + nx, p[1] + nz, q[0] + nx, q[1] + nz, h); });      // the rails and the fence on the ways up to it
+    // The black guard rail outside the sidewalk, and the grey pipe rails: beside the road, and round the landing at White Hall.
+    const by = (p, d) => p.map((q, i) => { const a = p[Math.max(0, i - 1)], b = p[Math.min(p.length - 1, i + 1)], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; return [q[0] - (b[1] - a[1]) / l * d, q[1] + (b[0] - a[0]) / l * d]; }), edge = by(O.west, 5.55);
+    O.guard = by(O.west.slice(1, 7), 9.9); O.pipes = [[[153.2, edge[3][1] + (edge[4][1] - edge[3][1]) * (153.2 - edge[3][0]) / (edge[4][0] - edge[3][0])], ...edge.slice(4), at(O.deck[0] + 0.3, O.walk[0] + 0.3)], [[143.4, -130.6], [148.9, -131.1]], [[153.4, -131.3], [156.6, -131.1], [156.8, -134.2]]];
+    for (const [p, h] of [[O.guard, 0.85], ...O.pipes.map(q => [q, 1.05])]) for (let i = 1; i < p.length; i++) wall(...p[i - 1], ...p[i], h); wall(...at(O.deck[0] + 0.3, O.walk[0] + 0.3), ...at(-4, O.walk[0] + 0.3), 1.2, y(-9));
+    for (const [line, d, h] of [[O.west.slice(6), 10.1, 2.6], [O.west.slice(4), -6.1, 0.85], [O.east, -6.1, 0.85]]) line.forEach((q, i) => { if (!i) return; const p = line[i - 1], l = Math.hypot(q[0] - p[0], q[1] - p[1]), nx = -(q[1] - p[1]) / l * d, nz = (q[0] - p[0]) / l * d; wall(p[0] + nx, p[1] + nz, q[0] + nx, q[1] + nz, h); });      // the rails and the fence on the ways up to it
     O.lamps = [5, 27, 49, 71, 93].map(s => [s, O.walk[0] + 0.45]); for (const [s, d] of O.lamps) wall(...at(s - 0.12, d), ...at(s + 0.12, d), 4, y(s)); W.round.push({ x: O.signal[0], z: O.signal[1], r: 0.25, h: 6 }); }
   // Parking decks: walls beside the ramps, columns, and a few parked cars.
   for (const b of W.buildings) if (b.k) {
@@ -84,7 +93,8 @@ const put = (map, size, x, z, o) => { const k = key(Math.floor(x / size) + 1000,
 function index(b) { for (let i = Math.floor((b.x0 - 1) / BOX); i <= Math.floor((b.x1 + 1) / BOX); i++) for (let j = Math.floor((b.z0 - 1) / BOX); j <= Math.floor((b.z1 + 1) / BOX); j++) { const k = key(i + 1000, j + 1000); cells.has(k) ? cells.get(k).push(b) : cells.set(k, [b]); } }
 // Thin walls: fences, nets and the like. h is how tall they are, so a low one can be jumped.
 // low: for a railing up on a deck, the height of the floor it stands on.
-export function wall(ax, az, bx, bz, h, low) { const o = { ax, az, bx, bz, h, low }; for (let i = Math.floor((Math.min(ax, bx) - 1) / BOX); i <= Math.floor((Math.max(ax, bx) + 1) / BOX); i++) for (let j = Math.floor((Math.min(az, bz) - 1) / BOX); j <= Math.floor((Math.max(az, bz) + 1) / BOX); j++) { const k = key(i + 1000, j + 1000); fences.has(k) ? fences.get(k).push(o) : fences.set(k, [o]); } }
+export const hush = { on: false };                             // set while a place is built again, so its walls are not noted twice
+export function wall(ax, az, bx, bz, h, low) { if (hush.on) return; const o = { ax, az, bx, bz, h, low }; for (let i = Math.floor((Math.min(ax, bx) - 1) / BOX); i <= Math.floor((Math.max(ax, bx) + 1) / BOX); i++) for (let j = Math.floor((Math.min(az, bz) - 1) / BOX); j <= Math.floor((Math.max(az, bz) + 1) / BOX); j++) { const k = key(i + 1000, j + 1000); fences.has(k) ? fences.get(k).push(o) : fences.set(k, [o]); } }
 export const buildingsNear = (x, z) => cells.get(key(Math.floor(x / BOX) + 1000, Math.floor(z / BOX) + 1000)) || none;
 export const trunkOf = t => (t.k === 3 ? 0.42 : t.k === 0 ? 0.36 : 0.26) * t.s;      // how thick a trunk is
 export function treesNear(x, z, visit) { const a = Math.floor(x / 8) + 1000, b = Math.floor(z / 8) + 1000; for (let i = a - 1; i <= a + 1; i++) for (let j = b - 1; j <= b + 1; j++) for (const t of trunks.get(key(i, j)) || none) visit(t); }
@@ -138,11 +148,19 @@ const span = { t: 0, d: 0, y: 0 };
 export function onSpan(o, x, z) { const dx = x - o.a[0], dz = z - o.a[1]; span.t = dx * o.ux + dz * o.uz; span.d = dx * -o.uz + dz * o.ux; const u = clamp(span.t / o.l); span.y = o.ya + (o.yb - o.ya) * u + (o.up || 0) * 4 * u * (1 - u); return span; }
 export function tunnelAt(x, y, z) { if (here.room) return null; for (const t of W.tunnels) { const s = onSpan(t, x, z); if (s.t > 0 && s.t < t.l && Math.abs(s.d) < t.w / 2 + 0.3 && y < s.y + 1.6) return t; } return null; }
 
+// The arch over Driver Drive: how high its roof is, d metres from the middle. Its south end is cut on a slope: rimOf gives points [d, t, y] along that edge.
+export const archAt = (t, d) => t.h * Math.sqrt(Math.max(0, 1 - (2 * d / t.w) ** 2));
+export const slopeAt = (t, a) => t.rim - (a - t.crown) * (t.rim - t.yb) / (t.l - t.crown);
+export function rimOf(t, n) { const k = (t.rim - t.yb) / (t.l - t.crown), m = (t.yb - t.ya) / t.l; return [...Array(n + 1).keys()].map(i => { const d = -Math.cos(i / n * Math.PI) * t.w / 2, a = (t.rim + k * t.crown - t.ya - archAt(t, d)) / (m + k); return [d, a, slopeAt(t, a)]; }); }
+export function faceAt(t, d) { const F = t.face; for (let i = 1; i < F.length; i++) if (d >= F[i - 1][0] && d <= F[i][0]) { const k = (d - F[i - 1][0]) / (F[i][0] - F[i - 1][0]); return [F[i - 1][1] + (F[i][1] - F[i - 1][1]) * k, F[i - 1][2] + (F[i][2] - F[i - 1][2]) * k]; } return null; }
+// Is this spot in the open cut south of the arch, where the bank has a hole in it?
+const inCut = (t, s) => t.crown && s.t > t.crown && s.t < t.l && s.y + archAt(t, s.d) > slopeAt(t, s.t) && Math.abs(s.d) < t.w / 2;
 // The planted bank behind the front walls of a tunnel. js/tunnel.js draws it. d: metres to the side. q: metres behind the wall.
 // Returns the height there, or a very low number away from the bank.
 export function mouths(t) { return t.mouths ||= [[t.a, -1, t.ya], [t.b, 1, t.yb]].map(([c, s, y]) => ({ x: c[0], z: c[1], ox: t.ux * s, oz: t.uz * s, y })); }
 export const wallLine = (t, d) => { const [start, out, lean, top, end] = t.wing, k = clamp((Math.abs(d) - t.w / 2 - start) / out); return [k * out * lean, top + (end - top) * k]; };      // how far forward the wall is there, and how tall
 export function bankAt(x, z) {
+  for (const t of W.tunnels) if (t.face) { const s = onSpan(t, x, z); if (s.t > 7 || s.t < -9 || Math.abs(s.d) > 24) continue; const f = faceAt(t, s.d); if (f && s.t > f[0] && s.t < f[0] + 6.6) return f[1] + 0.06 * (s.t - f[0]); }
   for (const t of W.tunnels) if (t.wing) for (const m of mouths(t)) {
     const dx = x - m.x, dz = z - m.z, p = dx * m.ox + dz * m.oz, d = dx * m.oz - dz * m.ox; if (Math.abs(d) > t.w / 2 + t.wing[0] + t.wing[1] || p > 6 || p < -10) continue;
     const [f, tall] = wallLine(t, d), q = f - p, deep = t.wing[5]; if (q < 0 || q > deep) continue;
@@ -161,6 +179,7 @@ export const kerb = (b, s) => b.walk && s.d > b.walk[0] && s.d < b.walk[1] ? b.w
 export function floorAt(x, y, z) {
   if (here.room) return here.room.floorAt(x, y, z);
   const t = tunnelAt(x, y, z); if (t) return onSpan(t, x, z).y;
+  for (const u of W.tunnels) if (u.crown) { const s = onSpan(u, x, z); if (inCut(u, s)) return s.y; }
   const D = deckIn(x, z); let f = D ? deckFloor(D, x, y, z) : heightAt(x, z);
   for (const b of W.bridges) { const s = onSpan(b, x, z); if (s.t > -0.5 && s.t < b.l + 0.5 && Math.abs(s.d) < b.w / 2 && y > s.y - 0.9) f = Math.max(f, s.y + kerb(b, s)); }
   const l = lakeAt(x, z); if (l && f < l.y - SWIM) f = l.y - SWIM;
@@ -179,7 +198,7 @@ export function slide(x, y, z, r, from) {
   if (here.room) return here.room.slide(x, y, z, r, from);
   push.x = x; push.z = z; push.hit = null;
   const t = tunnelAt(x, y, z);
-  if (t) { const s = onSpan(t, x, z), m = t.w / 2 - r; if (Math.abs(s.d) > m && s.t > 0.2 && s.t < t.l - 0.2) { const k = Math.sign(s.d) * m - s.d; push.x += -t.uz * k; push.z += t.ux * k; push.hit = t; } return push; }
+  if (t) { const s = onSpan(t, x, z), m = t.w / 2 - r - (t.face ? 0.4 : 0); if (Math.abs(s.d) > m && s.t > 0.2 && s.t < t.l - 0.2) { const k = Math.sign(s.d) * m - s.d; push.x += -t.uz * k; push.z += t.ux * k; push.hit = t; } return push; }
   for (let pass = 0; pass < 3; pass++) {
     let moved = false;
     for (const b of buildingsNear(push.x, push.z)) {
@@ -213,7 +232,7 @@ export function slide(x, y, z, r, from) {
 // What is solid at a point? Arrows and the sword use this. Returns 'ground', 'water', 'wall', 'tree' or null.
 export function hitAt(x, y, z) {
   if (here.room) return here.room.hitAt(x, y, z);
-  for (const t of W.tunnels) { const s = onSpan(t, x, z); if (s.t > -1 && s.t < t.l + 1 && Math.abs(s.d) < t.w / 2 && y < s.y + t.h) return y < s.y ? 'wall' : null; }
+  for (const t of W.tunnels) { const s = onSpan(t, x, z); if (s.t > -1 && s.t < t.l + 1 && Math.abs(s.d) < t.w / 2 && y < s.y + (t.face ? archAt(t, s.d) : t.h)) return y < s.y ? 'wall' : null; }
   const D = deckIn(x, z), g = D ? D.k.y : heightAt(x, z); if (y < g) return lakeAt(x, z) ? 'water' : 'ground'; const l = lakeAt(x, z); if (l && y < l.y) return 'water';
   if (y < porchAt(x, z)) return 'wall'; if (y < bankAt(x, z)) return 'ground';
   for (const b of buildingsNear(x, z)) if (b.k) { if (y < b.top && inBuilding(b, x, z) && deckSolid(b, x, y, z)) return 'wall'; } else if (y < b.top && !(b.u && y < b.b) && inBuilding(b, x, z) && y < roofAt(b, x, z)) return 'wall';
@@ -225,13 +244,26 @@ export function hitAt(x, y, z) {
 // Is this spot open air? The camera uses it to stay out of walls and hills.
 export function openAt(x, y, z, below = null) {
   if (here.room) return here.room.openAt(x, y, z);
-  if (below) { const s = onSpan(below, x, z); if (s.t > 0 && s.t < below.l) return Math.abs(s.d) < below.w / 2 - 0.12 && y > s.y + 0.15 && y < s.y + below.h - 0.12; }
+  if (below) { const s = onSpan(below, x, z); if (s.t > 0 && s.t < below.l) return Math.abs(s.d) < below.w / 2 - 0.12 && y > s.y + 0.15 && (y < s.y + (below.face ? archAt(below, s.d) : below.h) - 0.12 || inCut(below, s)); }
   if (y < Math.max(deckIn(x, z)?.k.y ?? heightAt(x, z), porchAt(x, z), bankAt(x, z)) + 0.25) return false;
   for (const b of buildingsNear(x, z)) if (b.k) { if (y < b.top + 0.1 && inBuilding(b, x, z) && (deckSolid(b, x, y, z) || deckSolid(b, x, y - 0.2, z) || deckSolid(b, x, y + 0.2, z))) return false; } else if (y < b.top + 0.15 && !(b.u && y < b.b - 0.2) && inBuilding(b, x, z) && y < roofAt(b, x, z) + 0.2) return false;
   return true;
 }
 
 // ---------- WHERE AM I? ----------
+// Is there a path, a road, steps or a way up to a door here? r: how wide the thing is that would stand there.
+let ways = null; const WIDE = 24;
+export function onWay(x, z, r = 0) {
+  if (!ways) {
+    ways = new Map(); const add = (ax, az, bx, bz, half) => { const o = [ax, az, bx, bz, half]; for (let i = Math.floor((Math.min(ax, bx) - half - 2) / WIDE); i <= Math.floor((Math.max(ax, bx) + half + 2) / WIDE); i++) for (let j = Math.floor((Math.min(az, bz) - half - 2) / WIDE); j <= Math.floor((Math.max(az, bz) + half + 2) / WIDE); j++) { const k = key(i + 1000, j + 1000); ways.has(k) ? ways.get(k).push(o) : ways.set(k, [o]); } };
+    for (const w of W.roads) if (!['stream', 'rail', 'pad'].includes(w.k)) for (let i = 1; i < w.p.length; i++) add(...w.p[i - 1], ...w.p[i], w.w / 2);
+    for (const b of W.buildings) if (b.d && b.s) add(b.d[0], b.d[1], b.d[0] + b.d[2] * 5, b.d[1] + b.d[3] * 5, 1.1);
+  }
+  for (const [ax, az, bx, bz, half] of ways.get(key(Math.floor(x / WIDE) + 1000, Math.floor(z / WIDE) + 1000)) || none) { const ex = bx - ax, ez = bz - az, u = clamp(((x - ax) * ex + (z - az) * ez) / (ex * ex + ez * ez || 1)); if (Math.hypot(x - ax - ex * u, z - az - ez * u) < half + r) return true; }
+  return false;
+}
+// The nearest spot with room for something r metres across, off every path.
+export function clearOf(x, z, r) { if (!onWay(x, z, r)) return [x, z]; for (let d = 0.5; d < 12; d += 0.5) for (let i = 0; i < 16; i++) { const a = i * 0.3927, u = x + Math.cos(a) * d, v = z + Math.sin(a) * d; if (!onWay(u, v, r) && !buildingsNear(u, v).some(b => inBuilding(b, u, v))) return [u, v]; } return [x, z]; }
 // The section of campus you are in: the one with the nearest hall, or the open ground you stand on.
 export function sectionAt(x, z) {
   let best = null, bd = 130;

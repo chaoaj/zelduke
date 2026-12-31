@@ -717,7 +717,15 @@ def king(f, n, sec, ref, bottom, door):
     put(box(-h, h, -2 * h, 0), y + legs, y + H['tower'], 'tower', under=True); king_late.update(blocks=[body, clean(box(a0, a1, back, b)), lobby], old=f, ghost=drawn([(431, -10), (438, -10), (438, -3), (431, -3)], 24), bed=clean(box(a0 + 1.2, a1 + .4, b, b + 2.6)))
     taken.append(king_late['ghost']); note(n, H['mid'], H['axis'], y, run=list(H['axis']), half=h, legs=legs, tower=H['tower'], lobby=list(H['lobby']), wing=list(H['wing']), side=[round(v, 2) for v in side], edge=H['edge'], seat=H['seat'])
 king_late = {}
-HALLS = {**{n: quad for n in M.QUADS}, 'Warren Hall': warren, 'Taylor Hall': taylor, 'D-Hall': dhall, 'Holland Yates Hall': holland, 'Showker Hall': showker, 'Sonner Admissions Hall': sonner, 'Lakeview Hall': lakeview, 'Massanutten Hall': massanutten, 'King Hall': king, 'JMAC 4': jmac4, 'JMAC 2': jmac2, 'JMAC 5': jmac5, 'Taaza 2.0': taaza, 'Studio Center': studio, 'Artworks Gallery': whitesel, 'University Services Building': usb, **{n: home for n in M.HOMES}, **{n: tower_hall for n in M.TOWERS}, **{n: row_house for n in M.ROW_HOUSES}}
+lib_ghosts = []
+def library(f, n, sec, ref, bottom, door):
+    """Carrier Library: the hall of 1939, and the wings that opened around and behind it in 2026. js/carrier.js draws their walls."""
+    H = M.LIBRARY; lib_ghosts.append(f); quad(clean(Polygon(H['old'])), n, sec, ref, bottom, door); y = next(b['g'] for b in blds if b.get('n') == n); at, box = framed(H['mid'], H['axis']); r = H['r']; P = lambda q: [M.lib(*c) for c in q]
+    low = min(height(*M.lib(s, t)) for s in range(34, 95, 6) for t in range(0, 89, 8)) - 2; put = lambda g, top, wall, roof, shape='level', **k: emit(clean(g), y, low, y + top, 4.5, wall, roof, shape, owner=n, blank=True, **k).update(q=2); T = H['tops']
+    curve = [at(r * math.sin(a), r * math.cos(a)) for a in np.linspace(*H['arc'], 25)]; drum = Polygon(curve + P([(86, 27.3), (86, 30), (60.6, 30)]))
+    put(drum, T['core'], 'cream', 'light'); put(Polygon(P(H['core'])), T['core'], 'cream', 'light'); put(Polygon(P(H['link'])), T['link'], 'cream', 'light'); [put(Polygon(P(q)), T['tower'], 'stone', 'light') for q in H['towers']]; put(Polygon(P(H['jones'])), T['jones'], 'stone', 'tile', 'hip', cap=9.5)
+    lib_ghosts.append(unary_union([Polygon(P(q)).buffer(.05) for q in (H['core'], H['link'], *H['towers'], H['jones'])] + [drum.buffer(.05)]))
+HALLS = {**{n: quad for n in M.QUADS}, 'Carrier Library': library, 'Warren Hall': warren, 'Taylor Hall': taylor, 'D-Hall': dhall, 'Holland Yates Hall': holland, 'Showker Hall': showker, 'Sonner Admissions Hall': sonner, 'Lakeview Hall': lakeview, 'Massanutten Hall': massanutten, 'King Hall': king, 'JMAC 4': jmac4, 'JMAC 2': jmac2, 'JMAC 5': jmac5, 'Taaza 2.0': taaza, 'Studio Center': studio, 'Artworks Gallery': whitesel, 'University Services Building': usb, **{n: home for n in M.HOMES}, **{n: tower_hall for n in M.TOWERS}, **{n: row_house for n in M.ROW_HOUSES}}
 HALLS.update({n: avenue_house for n in AV.AVENUE})
 small = [(Point(x, z), *rest) for x, z, *rest in M.SMALL]
 urec_front = {}
@@ -816,7 +824,9 @@ for m, H in AV.AVENUE.items():      # houses that the map data leaves out
     if 'size' in H: g = framed(H['at'], H['axis'])[1](-H['size'][0] / 2, H['size'][0] / 2, -H['size'][1], 0); avenue_house(g, m, None, 0, 0, None); taken.append(g)
 level(Polygon(M.TERRACE[0]), M.TERRACE[1], 3.2); pave(Polygon(M.TERRACE[0]))
 for n, sec, pts, lv, h0, h1, wall, roof, shape in M.EXTRA:
-    f = drawn(pts, h1); hs = [height(*q) for q in f.exterior.coords]; owner = sec if not n and sec not in SECTIONS else None
+    f = drawn(pts, h1)
+    if sec == 'Carrier Library': taken.append(f); lib_ghosts.append(f); continue      # the old plan of the new wing: it only keeps the trees elsewhere in their places
+    hs = [height(*q) for q in f.exterior.coords]; owner = sec if not n and sec not in SECTIONS else None
     if owner is None and any(f.intersection(g).area > 0.3 * f.area for g in taken): print('  already in the map data:', n or sec, [round(v) for v in f.centroid.coords[0]]); continue
     door = front_door(f, hs) if n else None; ref = (owner and refs.get(owner)) or (next(b['g'] for b in blds if b.get('n') == owner) if owner else door[4] if door else float(np.median(hs)))
     if n: refs[n] = ref
@@ -1004,6 +1014,99 @@ areas.append(('drive', list(alley.exterior.coords))); paved.append(alley); [(are
 im3 = Image.new('L', (W, H)); d3 = ImageDraw.Draw(im3); [d3.polygon([(x - X0, z - Z0) for x, z in p.exterior.coords], fill=1) for p in (alley, *pads)]; im3 = np.array(im3); ground[(im3 == 1) & (ground != HOUSE)] = PATH; props['lamp'] = [q for q in props['lamp'] if not alley.contains(Point(q[0], q[1])) and all(not p.contains(Point(q[0], q[1])) for p in pads)]
 fronts['Engineering/Geosciences Building'] = {'doors': doors3, 'dock': [*D0['mid'], nx, nz, D0['w'], D0['d'], dy, round(dy - D0['up'], 2)], 'steps': [round(ex, 2), round(ez, 2), round(tx * side, 4), round(tz * side, 4)]}
 next(b for b in blds if b.get('n') == M.SCIENCE['front'][0])['d'] = tuple(doors3['south'])
+# ---------- LATE CHANGES ----------
+# These come after the trees are planted, so that no tree anywhere else moves.
+def late(paths=(), plazas=(), houses=(), beds1=(), lawns=(), trees_off=(), gap=1.2):
+    """Paint new ground, and take away the trees and lamps that stood there."""
+    global trees; im = Image.new('L', (W, H)); d = ImageDraw.Draw(im); draw = lambda gs, v: [d.polygon([(x - X0, z - Z0) for x, z in q.exterior.coords], fill=v) for g in gs for q in parts(g)]
+    draw(lawns, 5); draw(plazas, 1); draw(paths, 1); draw(beds1, 2); draw(houses, 3); im = np.array(im)
+    for v, k in ((5, LAWN), (1, PATH), (2, BED), (3, HOUSE)): ground[im == v] = k
+    for k, gs in (('plaza', plazas), ('plaza', paths)): [(areas.append((k, list(q.exterior.coords))), paved.append(q)) for g in gs for q in parts(g)]
+    [beds.append(list(q.exterior.coords)[:-1]) for g in beds1 for q in parts(g)]; taken.extend(q for g in houses for q in parts(g)); off = unary_union([*paths, *plazas, *houses, *beds1, *trees_off]).buffer(gap); hit = lambda q: off.contains(Point(q[0], q[1]))
+    trees = [t for t in trees[:-1] if not hit(t)] + trees[-1:]
+    for k in ('lamp', 'bench', 'rack', 'bin', 'tall'): props[k] = [q for q in props[k] if not hit(q)]
+def crop(g, kinds, reroute=()):
+    """Stop roads and paths where they reach a new building."""
+    global roads; out = []
+    for r in roads:
+        l = LineString(r['p'])
+        if r['k'] not in kinds or not l.intersects(g): out.append(r); continue
+        out += [{**r, 'p': list(q.coords)} for q in getattr(l.difference(g), 'geoms', [l.difference(g)]) if q.length > 9]
+    roads = out
+# Carrier Library's new wings.
+Lb = M.LIBRARY; new1 = next(g for g in lib_ghosts if g.contains(Point(M.lib(60, 50))) and g.contains(Point(M.lib(60, 80)))); old1 = [g for g in lib_ghosts if g is not new1]
+taken = [t for t in taken if not any(t is g or t.equals(g) for g in old1)] + [clean(Polygon(Lb['old']))]
+l_at, l_box = framed(Lb['mid'], Lb['axis']); ring1 = lambda r0, r1, a0, a1: clean(Polygon([l_at(r1 * math.sin(a), r1 * math.cos(a)) for a in np.linspace(a0, a1, 30)] + [l_at(r0 * math.sin(a), r0 * math.cos(a)) for a in np.linspace(a1, a0, 30)]))
+was = unary_union(old1).difference(new1).difference(Polygon(Lb['old'])); im2 = Image.new('L', (W, H)); d2 = ImageDraw.Draw(im2); [d2.polygon([(x - X0, z - Z0) for x, z in q.exterior.coords], fill=1) for q in parts(was)]; ground[(np.array(im2) == 1) & (ground == HOUSE)] = LAWN
+crop(new1.buffer(1.6), ('walk', 'lane', 'trail', 'aisle'))
+ly = Lb['y']; level(ring1(26, 33.9, -.02, 1.40), ly - .06, 2.4); level(ring1(36.6, 41, -.05, 1.45), ly - .86, 3); gy = ly + Lb['low']; jones1 = l_box(-27.1, 19.4, -70, -55.3); level(jones1, gy - .04, 6); level(l_box(19.4, 24, -58, -30), gy + .2, 5)
+walk1 = ring1(33.4, 40.5, -.12, 1.62).union(l_box(-15.5, 1, 36, 40.5)).difference(new1); jones2 = l_box(-27.1, 19.4, -69, -55.3); side1 = LineString([l_at(34.6, 2), l_at(37.5, -9), l_at(33, -20), l_at(27, -34), l_at(24.5, -50), l_at(24, -64), l_at(17, -66)]).buffer(1.5)
+late(plazas=[walk1, jones2], paths=[side1.difference(new1.buffer(.3)).difference(jones2), LineString([l_at(-4, -69), l_at(-2.6, -74.5)]).buffer(3.2, cap_style='flat')], houses=[new1], trees_off=[new1.buffer(1.8)]); props['lamp'] += [[round(v, 2) for v in l_at(41.6 * math.sin(a), 41.6 * math.cos(a))] for a in (.2, .62, 1.04, 1.4)] + [[round(v, 2) for v in l_at(*q)] for q in ((-25, -70.2), (17, -70.2))]
+note('the new library', Lb['mid'], Lb['axis'], ly, arc=list(Lb['arc']), r=Lb['r'], low=Lb['low'], tops=Lb['tops'], cols=[[round(32.75 * math.sin(a), 2), round(32.75 * math.cos(a), 2), .36, 12] for a in np.linspace(.08, 1.30, 9)], walls=[])
+# The land bridge over Driver Drive: a long bank for the path, with the road going through it.
+B0 = M.LANDBRIDGE; (bax, baz), (bbx, bbz) = B0['a'], B0['b']; bl = math.dist(B0['a'], B0['b']); bux, buz = (bbx - bax) / bl, (bbz - baz) / bl; T0 = (gx - bax) * bux + (gz - baz) * buz; D1 = -(gx - bax) * buz + (gz - baz) * bux; b_at = lambda t, d: (bax + bux * t - buz * d, baz + buz * t + bux * d)
+nat0 = land.copy(); bya, byb = round(height(*B0['a']), 2), round(height(*B0['b']), 2); road_y = bya + (byb - bya) * T0 / bl; line0 = LineString([q[:2] for q in B0['path']]); at0 = [line0.project(Point(q[:2])) for q in B0['path']]; box0 = line0.bounds; dp, yp = np.full(land.shape, 1e3), np.zeros(land.shape)
+for j, i in np.argwhere((gx > box0[0] - 45) & (gx < box0[2] + 45) & (gz > box0[1] - 45) & (gz < box0[3] + 60)): q = Point(gx[j, i], gz[j, i]); dp[j, i] = line0.distance(q); yp[j, i] = np.interp(line0.project(q), at0, [v[2] for v in B0['path']])
+fill = np.where(dp < 900, yp - np.maximum(dp - B0['half'], 0) * B0['fall'], -1e3); hc = B0['h']; crown = B0['crown']; yc = bya + (byb - bya) * crown / bl + hc + .1
+fall1 = np.where(T0 <= crown, np.minimum(bya + (byb - bya) * T0 / bl + hc + .25, yc), yc - (T0 - crown) * (yc - byb) / (bl - crown)); fill = np.where((T0 > 9) & (T0 < bl) & (abs(D1) < 30), np.maximum(fill, fall1 - np.maximum(abs(D1) - 10.5, 0) * .42), fill)
+wd, wt, wy1 = zip(*B0['wall']); face_t, face_y = np.interp(D1, wd, wt), np.interp(D1, wd, wy1); q1 = T0 - face_t; inner = (D1 > wd[0] - 1) & (D1 < wd[-1] + 1); fill = np.where(inner & (q1 > 0) & (q1 < 14), np.maximum(fill, face_y + .06 * q1), fill)
+new0 = np.maximum(land, fill); front = road_y + np.maximum(abs(D1 + .4) - 9.6, 0) * .62; side0 = (abs(D1) < 34) & (T0 > -34) & (q1 < CELL * 1.15); new0 = np.where(side0, np.minimum(new0, front), new0)
+on_road = (abs(D1) < 7.6) & (((T0 > -34) & (T0 < CELL)) | ((T0 > bl) & (T0 < bl + 30))); new0 = np.where(on_road, np.where(T0 < 0, road_y * np.clip((T0 + 34) / 24, 0, 1) + nat0 * (1 - np.clip((T0 + 34) / 24, 0, 1)), road_y * np.clip((bl + 30 - T0) / 20, 0, 1) + nat0 * (1 - np.clip((bl + 30 - T0) / 20, 0, 1))), new0); land[:] = new0
+tunnels.append({'n': 'Driver Drive', 'a': B0['a'], 'b': B0['b'], 'ya': bya, 'yb': byb, 'w': B0['w'], 'h': hc, 'k': 'road', 'crown': crown, 'rim': round(yc - .1, 2), 'face': [list(q) for q in B0['wall']]})
+out0 = Polygon([b_at(.2, -6), b_at(bl - .2, -6), b_at(bl - .2, 6), b_at(.2, 6)]); top0 = Polygon([b_at(.2, -8), b_at(bl - .2, -8), b_at(bl - .2, 8), b_at(.2, 8)]); lane0 = line0.buffer(3.3); crop_n = []
+for r in roads:
+    if r.get('n') != 'Driver Drive': crop_n.append(r); continue
+    q = LineString(r['p']).difference(out0); crop_n += [{**r, 'p': list(g.coords)} for g in getattr(q, 'geoms', [q]) if g.length > .5]
+roads = crop_n; dd = LineString([(371.7, 347.1), (380.7, 378.5), (384.2, 392.3), (389.5, 413.5), b_at(bl, 0), (404.6, 471.2), (412, 499)]).offset_curve(-5.4); dd = dd if dd.distance(Point(b_at(20, 5.4))) < 1.5 else LineString([(371.7, 347.1), (380.7, 378.5), (384.2, 392.3), (389.5, 413.5), b_at(bl, 0), (404.6, 471.2), (412, 499)]).offset_curve(5.4)
+late(lawns=[top0.difference(lane0)], paths=[g for g in parts(dd.buffer(1.05, cap_style='flat').difference(top0))], trees_off=[Polygon([b_at(-12, -23), b_at(-12, 25), b_at(bl + 3, 14), b_at(bl + 3, -14)]), line0.buffer(5)], gap=1.6)
+for d in range(8, int(line0.length), 21): q, e = line0.interpolate(d), line0.interpolate(d + .5); ox, oz = (e.y - q.y) / .5, -(e.x - q.x) / .5; props['tall'].append([round(q.x + ox * 4.4, 2), round(q.y + oz * 4.4, 2), round(math.atan2(-ox, -oz), 2)])
+# The stairs up to King Hall.
+flights = []; kd = [[], []]; drop_steps = [((384.8, -13.4), (412.6, .8)), ((379.6, 41.7), (410.8, 33.7))]; roads = [r for r in roads if not (r['k'] == 'steps' and any(math.dist(r['p'][0], a) < 1 and math.dist(r['p'][-1], b) < 1 for a, b in drop_steps)) and not (r['k'] == 'walk' and any(math.dist(r['p'][0], a) < 1 and math.dist(r['p'][-1], b) < 1 for a, b in (((412.6, .8), (416.2, 2.8)), ((410.8, 33.7), (413.2, 32.8)))))]
+for q in M.KING_STEPS:
+    (tx0, tz0), (nx0, nz0), w0, foot = q['top'], q['way'], q['w'], q['foot']; ky0 = M.KING['y']; fy = height(*foot); n0 = round((ky0 - fy) / .155); m0 = max(1, round(n0 / 7)); each = [n0 // m0 + (i < n0 % m0) for i in range(m0)]; far = math.dist(q['top'], foot); run0 = .38 if far > 24 else .34; rest0 = max(1.2, (far - n0 * run0) / max(1, m0 - 1)) if m0 > 1 else 0
+    level(Polygon(q['pave']).convex_hull, ky0 - .03, 2.2); s0k, y1 = 0, ky0; prof = [(tx0 - nx0 * 1.5, tz0 - nz0 * 1.5, ky0 - .03), (tx0 + nx0 * .2, tz0 + nz0 * .2, ky0 - .35)]; rec = {'top': [tx0, tz0], 'way': [nx0, nz0], 'w': w0, 'run': run0, 'f': []}
+    for i, m in enumerate(each):
+        porches.append(['kstep', round(tx0 + nx0 * s0k, 2), round(tz0 + nz0 * s0k, 2), nx0, nz0, w0, .01 if not i else round(rest0, 2), round(y1, 2), round(m * run0, 2), m, 0]); s1k = s0k + (rest0 if i else 0); s2k = s1k + m * run0; y2 = y1 - m * .155; rec['f'].append([round(s1k, 2), round(s2k, 2), round(y1, 2), round(y2, 2), m])
+        prof += [(tx0 + nx0 * s1k, tz0 + nz0 * s1k, y1 - .45), (tx0 + nx0 * s2k, tz0 + nz0 * s2k, y2 - .45)]; s0k, y1 = s2k, y2
+    prof += [(tx0 + nx0 * (s0k + .5), tz0 + nz0 * (s0k + .5), y1 - .04), (tx0 + nx0 * (s0k + 5), tz0 + nz0 * (s0k + 5), None)]; slope_to(prof, out=5, half=w0 / 2 + 1.2); rec['l'] = round(s0k, 2); rec['lots'] = n0; flights.append(rec); print('King Hall stairs', n0, 'steps in', m0, 'flights,', round(s0k, 1), 'm long, landings', round(rest0, 1))
+    strip0 = LineString([q['top'], (tx0 + nx0 * (s0k + 1.8), tz0 + nz0 * (s0k + 1.8))]).buffer(w0 / 2 + .35, cap_style='flat'); link0 = LineString([(tx0 + nx0 * s0k, tz0 + nz0 * s0k), foot]).buffer(w0 / 2, cap_style='flat') if math.dist((tx0 + nx0 * s0k, tz0 + nz0 * s0k), foot) > .3 else strip0; kd[0] += [strip0, link0]; kd[1].append(clean(Polygon(q['pave']).convex_hull))
+off2 = unary_union(kd[0]).buffer(1); handrails[:] = [q for q in handrails if not off2.contains(LineString(q).interpolate(.5, normalized=True))]
+late(paths=kd[0], plazas=kd[1], trees_off=[g.buffer(1.4) for g in kd[0]]); fronts['the stairs to King Hall'] = {'mid': [405.0, 14.0], 'yaw': 0, 'y': ky0, 'flights': flights}
+# No bank stands higher than the wall of a parking deck beside it.
+for f in deck_shapes:
+    k = next(b['k'] for b in blds if b.get('k') and Polygon(b['p']).buffer(.5).contains(f)); top1 = k['y'] + k['h'] * (k['n'] - 1) + .55; x0, z0, x1, z1 = f.bounds; worst = 0
+    for j, i in np.argwhere((gx > x0 - 16) & (gx < x1 + 16) & (gz > z0 - 16) & (gz < z1 + 16)):
+        q = Point(gx[j, i], gz[j, i]); d = f.distance(q); lim = top1 + max(0, d - 2.6) * .42; worst = max(worst, land[j, i] - lim); land[j, i] = min(land[j, i], lim)
+    if worst > .3: print('  bank cut back beside a deck by', round(float(worst), 1), 'm at', [round(v) for v in f.centroid.coords[0]])
+# Carrier Drive's sidewalk meets the kerb: no grass between them on the way up to the bridge.
+late(paths=[Polygon([*[(x + ox, z + oz) for (x, z), ox, oz in [(q, 0, 5.0) for q in M.CARRIER['west']]], *[(q[0], q[1] + 8.6) for q in reversed(M.CARRIER['west'])]]).buffer(0)], gap=.3)
+# Nothing stands on a path. Trees, lamps, benches and racks that ended up on one step off it by the nearest side.
+ways3 = [(LineString(r['p']), r['w'] / 2) for r in roads if r['k'] not in ('stream', 'rail', 'pad') and len(r['p']) > 1]; ways_idx = STRtree([l for l, _ in ways3]); boxes3 = [Point(M.court(a, b)).buffer(1.6) for a, b in M.COURTYARD['trees']] + [Point(-230.1, -578.4).buffer(1.6), Point(-226.7, -574.4).buffer(1.6)]
+def on_way(x, z, r):
+    q = Point(x, z); return next((ways3[k] for k in ways_idx.query(q.buffer(9)) if ways3[k][0].distance(q) < ways3[k][1] + r), None)
+def step_off(x, z, r):
+    for _ in range(4):
+        w = on_way(x, z, r)
+        if not w: return x, z
+        q = w[0].interpolate(w[0].project(Point(x, z))); dx, dz = x - q.x, z - q.y; d = math.hypot(dx, dz)
+        if d < .05: e = w[0].interpolate(min(w[0].project(q) + .4, w[0].length)); f = w[0].interpolate(max(w[0].project(q) - .4, 0)); dx, dz = -(e.y - f.y), e.x - f.x; d = math.hypot(dx, dz) or 1
+        k = w[1] + r + .1; x, z = q.x + dx / d * k, q.y + dz / d * k
+    return None if on_way(x, z, r) else (x, z)
+moved = gone = 0; kept = []
+for t in trees[:-1]:
+    if not on_way(t[0], t[1], .3 + .3 * t[3]) or any(b.contains(Point(t[:2])) for b in boxes3): kept.append(t); continue
+    q = step_off(t[0], t[1], .7 + .4 * t[3])
+    if q and not any(f.contains(Point(q)) for f in taken): kept.append((*q, t[2], t[3])); moved += 1
+    else: gone += 1
+trees = kept + trees[-1:]
+for k, r in (('lamp', .25), ('bench', .5), ('rack', .9), ('bin', .4), ('tall', .35), ('pole', .3), ('callbox', .3)):
+    out = []
+    for q in props[k]:
+        if not on_way(q[0], q[1], r * .5): out.append(q); continue
+        c = step_off(q[0], q[1], r); moved += bool(c); gone += not c
+        if c: out.append([round(c[0], 2), round(c[1], 2), *q[2:]])
+    props[k] = out
+print('trees and fittings moved off paths', moved, 'taken away', gone)
 print('trees', len(trees))
 
 # ---------- WRITE ----------
