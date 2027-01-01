@@ -1,6 +1,6 @@
 # Building out campus
 
-Version 0.5.18 has the first five sections finished: the Quad, the Lake Area, Bridgeforth Stadium, Warner Commons and the Village. The other sections have their land, streets, grounds and detailed building outsides, but no rooms, people or quests of their own yet. One section at a time gets finished, and each one raises the middle number. Next is Hillside, 0.6.0.
+Version 0.5.19 has the first five sections finished: the Quad, the Lake Area, Bridgeforth Stadium, Warner Commons and the Village. The other sections have their land, streets, grounds and detailed building outsides, but no rooms, people or quests of their own yet. One section at a time gets finished, and each one raises the middle number. Next is Hillside, 0.6.0.
 
 Section names follow [JMU's campus map](https://map.jmu.edu) where it has them.
 
@@ -163,6 +163,7 @@ The Forbes Center's other four theaters stay closed for now, so the theater ques
 - **0.0.10: The Lake Area's halls.** Done. Hartman Hall from photos, with its grounds, and true shapes and materials for Showker, Eagle, Shorts, Sonner, Lakeview, the Tree Houses and Greek Row.
 - **0.5.9: King Hall, the cube and the title.** Done. King Hall's front from Street View and an aerial photo, an even 3 x 3 x 3 cube at Duke Hall with a game of three in a row inside it, eight prongs on the kalimba, a new name, and a title picture that shows while the game loads.
 - **0.5.15: King Hall's second floor.** Done. Rooms 236, 246, 251 and 260 match the building today, which is newer than the published plans.
+- **0.5.19: King Hall and EnGeo from their floor plans.** Done. Every room on the four plans is in, at its measured size. About 250 offices, restrooms and stores are shut doors. Slanted rooms are drawn by their corners. 260 stays one room, which is newer than the plans.
 - **0.5.18: real trees and five more backs.** Done. Trees from JMU's Tree Inventory, and the backs of Darcus Johnson, Wampler, Harper Allen-Lee, Wilson and Keezell Halls from photos.
 - **0.5.17: D-Hall and the backs of the Quad.** Done. D-Hall follows photos of all four sides. Harrison Hall's back entrance follows a photo, and twelve other halls have backs in its style.
 - **0.5.16: outsides from photos.** About 50 buildings from the list below, by Street View, photos on the web and pictures from above. The rest stay on the list.
