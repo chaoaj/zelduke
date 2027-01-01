@@ -439,3 +439,7 @@ LANDBRIDGE = {'a': (390.7, 418.3), 'b': (401.8, 461.9), 'w': 16.6, 'h': 6.6, 'cr
 # Two wide concrete stairs climb the lawn from the service road, each in flights of seven steps with landings between. From Google Street View and an aerial photo. top: the middle of the top step. way: downhill
 KING_STEPS = [dict(top=(409.9, 31.0), way=(-.9596, .2808), w=5.6, foot=(382.7, 38.9), pave=[(409.1, 28.2), (412, 25), (416, 33.2), (410.7, 33.9)]),
               dict(top=(406.8, -1.5), way=(-.8991, -.4378), w=5.4, foot=(387.7, -10.8), pave=[(408.1, -4.0), (414.5, 1.0), (413.4, 5.5), (411.8, 7.6), (405.6, 1.0)])]
+
+# ---------- OPEN FIELDS ----------
+# No tree is planted here. Hanson Field is the big lawn west of Hanson Hall, traced from a USGS aerial photo: open grass, with trees only past its south and east edges.
+OPEN = {'Hanson Field': [(-135, -153), (-96, -153), (-92, -112), (-92, -100), (-100, -93), (-100, -68), (-135, -68)]}

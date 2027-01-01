@@ -5,10 +5,11 @@ import { toon } from './materials.js';
 import { mergeGeometries } from './merge.js';
 import { paint, box, cyl, ball } from './rooms.js';
 import { Bits } from './machines.js';
+import { dataFile } from './world.js';
 import { clamp, damp, lerp, noise3, rng, wrapAngle } from './util.js';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z), PI = Math.PI, Q = new THREE.Quaternion(), UP = V(0, 1, 0); let DATA;
-export async function loadTitan() { if (DATA) return; const r = await fetch(new URL('../data/titan.dat', import.meta.url)); if (!r.ok) throw new Error('data/titan.dat is missing'); DATA = await new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer(); }
+export async function loadTitan() { if (DATA) return; const r = await fetch(dataFile('titan.dat')); if (!r.ok) throw new Error('data/titan.dat is missing'); DATA = await new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer(); }
 const linear = Float32Array.from({ length: 256 }, (_, i) => { const v = i / 255; return v < 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; });
 function cast(name) {
   const size = new DataView(DATA).getUint32(0, true), { n, t, scale, p, i: at, c } = JSON.parse(new TextDecoder().decode(new Uint8Array(DATA, 4, size)))[name], from = 4 + size, q = new Int16Array(DATA, from + p, n * 3), d = new Int32Array(DATA, from + at, t), k = new Uint8Array(DATA, from + c, n * 4), P = new Float32Array(n * 3), C = new Float32Array(n * 3), S = new Float32Array(n), I = new Uint32Array(t);

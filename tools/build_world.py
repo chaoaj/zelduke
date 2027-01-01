@@ -1011,6 +1011,7 @@ def by_place(x, z, i, j, g):
     if oncampus[j, i]: near = math.hypot(x + 330, z + 400) < 420; return (.75 if near else .30 + .4 * max(0, n - .4), 7.8 if near else 8.6, 5, (1.0, 1.6), .10, .03)      # the Quad, the Village and the ground between are thick with trees
     return (.45, 6.2, 5, (.95, 1.4), .16, .04) if g == WOOD else (.10 + .35 * max(0, n - .45), 8, 5, (.9, 1.35), .08, .04) if g == LAWN else (.02 + .30 * max(0, n - .5), 8, 5, (.9, 1.35), .10, .04)
 thicken(9000, -660, -390, -640, -330, by_quad); quad_n = len(trees) - before; thicken(45000, -700, 90, -820, 20, by_place); thicken(150000, X0 + 8, X1 - 8, Z0 + 8, Z1 - 8, by_place); print('trees', before, '+', quad_n, 'on the Quad +', len(trees) - before - quad_n, 'elsewhere')
+open_fields = unary_union([Polygon(q) for q in M.OPEN.values()]); had = len(trees); trees = [t for t in trees if not open_fields.contains(Point(t[0], t[1]))]; print('trees', had - len(trees), 'kept off open fields')
 trees.append((*M.MAPLE, 3, 1))      # last, so the others keep their places in the list
 # King Hall's plaza is laid after the trees are planted, so no tree anywhere else moves.
 K = M.KING; plaza = Polygon(K['plaza']); trees = [t for t in trees if plaza.buffer(1.6).distance(Point(t[0], t[1])) > 0 and not (396 < t[0] < 412 and 5 < t[1] < 29)]; trees[-1:-1] = K['pines']

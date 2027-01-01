@@ -193,6 +193,6 @@ new ResizeObserver(() => document.body.style.setProperty('--under', `${Math.ceil
 canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); $('live').textContent = 'The graphics stopped. Reload the page to carry on.'; });
 
 build().then(() => { $('loading').textContent = 'Campus is ready.'; $('progress').hidden = true; $('start').disabled = false; if (!location.hash.includes('hold')) requestAnimationFrame(frame); })
-  .catch(e => { console.error(e); $('progress').hidden = true; $('loading').textContent = location.protocol === 'file:' ? 'Open this page through a local web server. The README shows how.' : `Campus could not load. ${e.message}`; });
+  .catch(e => { console.error(e); $('progress').hidden = true; if (location.protocol === 'file:') $('loading').textContent = 'Open this page through a local web server. The README shows how.'; else window.loadFailed(e.message); });
 // For testing from the browser's console: zelduke.go('Rose Library')
 window.zelduke = { player, input, W, tick, options, renderer, scene, camera, put, get ready() { return !$('start').disabled; }, get atlas() { return atlas; }, get fight() { return fight; }, regions, get story() { return story; }, get hero() { return hero; }, get state() { return state; }, begin, hour: h => { hour = h; hourTo = null; }, go: n => go(atlas.places.find(p => p.n === n)) };

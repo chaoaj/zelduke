@@ -2,7 +2,7 @@
 
 An open-world adventure across a life-size James Madison University campus, made with [Three.js](https://threejs.org/) r188. You play Bowers, the ranger from [Hunt the Wumpus 3D](https://github.com/chaoaj/hunt-the-wumpus-2d).
 
-**Version 0.5.12.** The first five sections are finished: the Quad, the Lake Area, Bridgeforth Stadium, Warner Commons and the Village. Each has rooms to enter, people to talk to, a quest and five small finds. Every named JMU building now has a detailed outside.
+**Version 0.5.13.** The first five sections are finished: the Quad, the Lake Area, Bridgeforth Stadium, Warner Commons and the Village. Each has rooms to enter, people to talk to, a quest and five small finds. Every named JMU building now has a detailed outside.
 
 - **Play it:** <https://chaoaj.github.io/zelduke/> (once GitHub Pages is on for this repo)
 - **What comes next:** [PLAN.md](PLAN.md) builds campus out one section at a time
@@ -146,7 +146,7 @@ One unit is one metre. x runs east, z runs south, y is up. (0, 0) is beside Inte
 
 After a change to a dog statue, run `node tools/bake_statues.mjs`. After a change to the Turf Titan's shape, run `node tools/bake_titan.mjs`.
 
-`tools/source/spots.json` lists every place the story, the signs and the doors use, so that no tree is planted there. Add a new place to it before you build the world again.
+`tools/source/spots.json` lists every place the story, the signs and the doors use, so that no tree is planted there. Add a new place to it before you build the world again. To keep a whole field clear of trees, add its outline to `OPEN` in `tools/massing.py`.
 
 To test in the browser's console, try `zelduke.go('Rose Library')` or `zelduke.hour(22)`.
 
@@ -158,7 +158,8 @@ To test in the browser's console, try `zelduke.go('Rose Library')` or `zelduke.h
 
 1. Change `VERSION` in `js/version.js`.
 2. Add what changed to the top of `release-notes.html`, and to the list below.
-3. Commit, then tag it: `git tag v0.5.12 && git push --tags`.
+3. Run `python3 tools/stamp.py`. It gives each file an address that changes when the file does, so browsers never mix an old copy with new code. Do this last, before every push, even for a small fix.
+4. Commit, then tag it: `git tag v0.5.13 && git push --tags`.
 
 | Number | When it goes up |
 | --- | --- |
@@ -175,6 +176,7 @@ To test in the browser's console, try `zelduke.go('Rose Library')` or `zelduke.h
 
 ## Release history
 
+- **0.5.13** (January 1, 2027): Fixed a start-up error after an update, caused by browsers mixing old and new files. `tools/stamp.py` prevents it, and the title screen can fetch everything again. Hanson Field is clear of trees.
 - **0.5.12** (December 31, 2026): New bodies for Old Kettle, the Turf Titan and the Glitch. Trees on the Quad follow an aerial photo, with more across campus. New porches on Alger, Harper Allen-Lee and Darcus Johnson Halls. Much less work for the graphics card, and an option for 30 frames a second.
 - **0.5.11** (December 31, 2026): All 80 big buildings are dungeons, each with a key, a vault and a boss, and a way out from the pause menu. Campus is built one region at a time as you walk, which halves the graphics memory. New from photos: the Driver Drive tunnel and land bridge, Carrier Library's 2026 wings, Roop Hall, the stairs up to King Hall, and the railings by White Hall. Paths are clear of trees and fittings, there are fewer squirrels and passers-by, the stadium's bulldog faces the right way, and the ground beside the Cantrell Avenue deck has no gaps.
 - **0.5.10** (December 31, 2026): King Hall, EnGeo and Physics/Chemistry are one dungeon with five floors, a floor plan, three puzzles, a boss and a new quest, Debug the Building. King Hall and EnGeo follow JMU's floor plans. Outside, the loading dock and all eight ways in are built. `walkthrough.html` is a printable guide to every quest.
