@@ -25,7 +25,7 @@ export function makePost(renderer) {
       for(int i=0;i<22;i++){ float sky=step(.99999,texture2D(d,p).r); a+=sky*(1.-float(i)/26.)*smoothstep(.55,.0,distance(p,sun.xy)); p+=s; }
       gl_FragColor=vec4(col*a/22.*sun.z,1.); }`);
   // Soft shading where surfaces meet (ambient occlusion). For each pixel, rebuild its position from the depth
-  // buffer, look at 14 points around it, and darken it by how much nearby surface rises in front of it.
+  // buffer, look at 10 points around it, and darken it by how much nearby surface rises in front of it.
   const near = { d: { value: null }, inv: { value: new THREE.Matrix4() }, res: { value: new THREE.Vector2() }, proj: { value: 1 } };
   const occlude = pass(near, `uniform sampler2D d; uniform mat4 inv; uniform vec2 res; uniform float proj;
     vec3 at(vec2 u){ vec4 p=inv*vec4(vec3(u,texture2D(d,u).r)*2.-1.,1.); return p.xyz/p.w; }
@@ -33,9 +33,9 @@ export function makePost(renderer) {
       vec2 e=1./res; vec3 l=p-at(vUv-vec2(e.x,0.)), r=at(vUv+vec2(e.x,0.))-p, b=p-at(vUv-vec2(0.,e.y)), t=at(vUv+vec2(0.,e.y))-p;
       vec3 n=normalize(cross(abs(l.z)<abs(r.z)?l:r,abs(b.z)<abs(t.z)?b:t));
       float R=.55+min(1.6,-p.z*.035), turn=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))*6.283, o=0.; vec2 s=vec2(res.y/res.x,1.)*min(.22,R*proj/-p.z*.5);
-      for(int i=0;i<14;i++){ float k=(float(i)+.6)/14., a=turn+float(i)*2.399963; vec3 v=at(vUv+vec2(cos(a),sin(a))*s*k)-p; float q=dot(v,v);
+      for(int i=0;i<10;i++){ float k=(float(i)+.6)/10., a=turn+float(i)*2.399963; vec3 v=at(vUv+vec2(cos(a),sin(a))*s*k)-p; float q=dot(v,v);
         o+=max(0.,dot(v,n)/sqrt(q+1e-5)-.12-.004*-p.z)*smoothstep(R*R*1.4,0.,q); }
-      gl_FragColor=vec4(clamp(1.-o*2.3/14.,0.,1.),-p.z,0.,1.); }`);
+      gl_FragColor=vec4(clamp(1.-o*2.3/10.,0.,1.),-p.z,0.,1.); }`);
   // Blur away the grain, but not across edges.
   const soften = pass({ t: src, px }, `uniform sampler2D t; uniform vec2 px; void main(){ float z=texture2D(t,vUv).g, s=0., w=0.;
     for(int y=-2;y<=1;y++) for(int x=-2;x<=1;x++){ vec2 q=texture2D(t,vUv+(vec2(x,y)+.5)*px).rg; float k=exp(-abs(q.g-z)/(z*.02+.03)); s+=q.r*k; w+=k; } gl_FragColor=vec4(w>0.?s/w:1.,z,0.,1.); }`);
@@ -55,7 +55,7 @@ export function makePost(renderer) {
       c+=(h21(gl_FragCoord.xy+fract(uTime)*61.)-.5)/200.;
       gl_FragColor=vec4(c,1.); }`);
   const draw = (m, target) => { quad.material = m; renderer.setRenderTarget(target); renderer.render(scene, cam); };
-  const sunP = new THREE.Vector3();
+  const sunP = new THREE.Vector3(); let shone = true;
 
   return {
     u: U, get target() { return main; },
@@ -84,7 +84,7 @@ export function makePost(renderer) {
       for (let i = mips.length - 1; i > 0; i--) { src.value = mips[i].texture; px.value.set(1 / mips[i].width, 1 / mips[i].height); draw(up, mips[i - 1]); }
       sunP.copy(G.uSun.value).multiplyScalar(500).add(camera.position).project(camera);
       const ahead = camera.getWorldDirection(shaftDir).dot(G.uSun.value), on = Math.max(0, ahead) * (1 - G.uNight.value * 0.7) * Math.max(0, 1 - Math.max(0, Math.abs(sunP.x) - 1, Math.abs(sunP.y) - 1));
-      shaft.uniforms.sun.value.set(sunP.x * 0.5 + 0.5, sunP.y * 0.5 + 0.5, on * 0.9); shaft.uniforms.d.value = main.depthTexture; src.value = main.texture; draw(shaft, rays);
+      shaft.uniforms.sun.value.set(sunP.x * 0.5 + 0.5, sunP.y * 0.5 + 0.5, on * 0.9); shaft.uniforms.d.value = main.depthTexture; src.value = main.texture; if (on > 0.001) { draw(shaft, rays); shone = true; } else if (shone) { renderer.setRenderTarget(rays); renderer.clear(); shone = false; }      // no shafts unless you look towards the sun
       src.value = main.texture; U.b.value = mips[0].texture; U.r.value = rays.texture; draw(final, null);
       renderer.autoClear = auto;
     },

@@ -40,7 +40,7 @@ export class Ground {
     this.sheet = whole(2048); this.wide = texture(this.sheet, aniso);
     this.index = [0, 1, 2, 3].map(l => this.weave(1 << l));
     for (let z = Z0; z < Z1; z += TILE) for (let x = X0; x < X1; x += TILE) {
-      const mat = this.material(), m = new THREE.Mesh(undefined, mat); m.receiveShadow = true; this.group.add(m);
+      const mat = this.material(), m = new THREE.Mesh(undefined, mat); m.receiveShadow = true; m.renderOrder = 3; this.group.add(m);      // after what stands on it
       const far = this.wide.clone(); far.repeat.set(TILE / (X1 - X0), TILE / (Z1 - Z0)); far.offset.set((x - X0) / (X1 - X0), (z - Z0) / (Z1 - Z0)); mat.map = far;
       this.tiles.push({ x, z, m, far, geo: [], lod: -1, sharp: null });
     }

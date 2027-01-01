@@ -2,7 +2,7 @@
 import { box, cyl, ball } from './rooms.js';
 import { FLOORS, NAMES } from './kingplans.js';
 import { U, V } from './dungeon.js';
-import { makeBeetle } from './foes.js';
+import { makeBeetle, makeGlitch } from './foes.js';
 import { Labs } from './labs.js';
 
 const PURPLE = '#4a2480', BLACK = '#23262b', STEEL = '#8b9096', TOP = '#2d3035';
@@ -28,7 +28,7 @@ export class King {
   /** What belongs in a floor besides its furniture. */
   furnish(id) {
     const S = this.g, R = S.room, st = S.step('king');
-    const bug = (x, y, more = {}) => { const b = makeBeetle(S, { x: U(x), z: V(y), room: id, name: 'A bug', tint: '#3f9d8c', ...more, onDown: () => { more.big ? this.beaten() : (S.pay(2), S.say('The bug bursts into loose bits. You find 2 coins.', 3)); } }); S.foes.push(b); S.targets.push(b); return b; };
+    const bug = (x, y, more = {}) => { const b = (more.big ? makeGlitch : makeBeetle)(S, { x: U(x), z: V(y), room: id, name: 'A bug', tint: '#3f9d8c', ...more, onDown: () => { more.big ? this.beaten() : (S.pay(2), S.say('The bug bursts into loose bits. You find 2 coins.', 3)); } }); S.foes.push(b); S.targets.push(b); return b; };
     if (st >= 1 && st < 3) for (const [x, y] of { kh1: [[322, 340], [322, 620], [675, 380], [868, 380], [1062, 330], [1412, 600]], kh2: [[322, 340], [675, 380], [870, 370], [1064, 360], [500, 500]], kh3: [[322, 330], [260, 220], [240, 500]], kh4: [[770, 275], [868, 380], [1000, 474]], kh0: [[700, 500], [674, 330], [470, 500], [270, 280], [1000, 500]] }[id]) bug(x, y);
     for (const [k, p] of Object.entries(this.spots)) if (p.room === id && k !== 'boss') this.machine(k);
     if (id === 'kh2') { const [x, , , w] = [1064, 550, 'z', 1.15], g = [box(2.3, 2.34, 0.12, 0, 1.17, 0, '#5a3c8c'), box(0.06, 2.3, 0.14, 0, 1.15, 0, BLACK), box(0.3, 0.3, 0.16, -0.4, 1.2, 0, '#e0b64c')]; const door = S.prop(g, U(x), V(550)), o = R.solid(U(x) - w, U(x) + w, V(550) - 0.12, V(550) + 0.12, 2.4); this.block = o; if (st >= 2) { door.visible = false; o.off = true; } if (st === 2) { const [cx, cz] = [(975 + 1200) / 2, 690]; bug(cx, cz, { name: 'The Glitch', tint: '#7a3fd0', big: 2.6, hp: 14, speed: 2.5, sight: 16, bite: 2, reach: 1.9, wind: 0.7, size: 1.0 }); for (const x of [1010, 1165]) bug(x, 670); } }

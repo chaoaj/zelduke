@@ -59,7 +59,8 @@ export function makeSky(scene) {
         gl_FragColor=vec4(c,1.);
       }`,
   }));
-  dome.frustumCulled = false; dome.renderOrder = -1; scene.add(dome);
+  dome.frustumCulled = false; dome.renderOrder = 90;      // last, so the clouds are only worked out where the sky shows 
+  scene.add(dome);
 
   const col = (c, a, b, t) => c.setRGB(lerp(a[0], b[0], t), lerp(a[1], b[1], t), lerp(a[2], b[2], t));
   const light = new THREE.Vector3(); let inside = null;

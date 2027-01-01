@@ -23,7 +23,7 @@ def gather():
     for d in ('js', 'data', 'lib', 'fonts'): shutil.rmtree(OUT / d, ignore_errors=True)
     for f, s in need.items():
         shared = f.parent.name == 'ranger'; to = OUT / 'js' / ('shared' if shared else '') / f.name; to.parent.mkdir(parents=True, exist_ok=True); to.write_text(s.replace("'../ranger/", "'./shared/"))
-    for d in ('data', 'lib', 'fonts'): shutil.copytree(ROOT / d, OUT / d)
+    for d in ('data', 'lib', 'fonts'): shutil.copytree(ROOT / d, OUT / d, ignore=shutil.ignore_patterns('titan.dat'))      # the Titan belongs to the game, not the map
     for f in [*FROM.iterdir(), ROOT / 'LICENSE']:
         if f.exists(): shutil.copy(f, OUT / f.name)
     print(len(need), 'scripts')

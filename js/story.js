@@ -6,7 +6,7 @@ import { W, here, heightAt, floorAt, lakeAt, compass, feet } from './world.js';
 import { Room, paint, box, cyl, ball } from './rooms.js';
 import { PLANS } from './insides.js';
 import { People, fewer } from './people.js';
-import { Wildlife, Titan, makeBeetle, makeGoose } from './foes.js';
+import { Wildlife, Titan, makeBeetle, makeKettle, makeGoose } from './foes.js';
 import { KING_DOORS } from './places.js';
 import { regions } from './regions.js';
 import { GROUND, bigHalls, planHall, slug } from './plans.js';
@@ -166,7 +166,7 @@ export class Story {
   stand(x, z, yaw, y) { this.fight.rest(); this.fight.sweep(); this.player.reset(x, z, yaw, y); this.hero.fresh = true; this.player.follow(1); }
   prop(list, x, z, y = 0, mat = this.mat) { const m = new THREE.Mesh(mergeGeometries(list), mat); m.position.set(this.room.ox + x, y, this.room.oz + z); m.castShadow = m.receiveShadow = true; m.userData.inside = true; this.scene.add(m); (this.props ||= []).push(m); return m; }
   furnish(id) {
-    this.props ||= []; if (this.room.plan.site) return this.dungeon.furnish(id); if (this.dungeon) this.dungeon.below = null; if (id === 'wilson') this.setTable(); if (id === 'music') this.setDoors(); if (this.site?.ground === id && this.site.hall === this.room.hall) this.dungeon.steps(this.site); if (id !== 'tunnels') return; const R = this.room, T = R.plan, q = this.step('quad'); const beetle = (x, z, more = {}) => { const b = makeBeetle(this, { x, z, room: id, ...more, onDown: () => { this.pay(more.big ? 15 : 2); this.say(more.big ? 'Old Kettle clatters to pieces. The chest is yours.' : 'The beetle bursts into bolts. You find 2 coins.', 3); } }); this.foes.push(b); this.targets.push(b); };
+    this.props ||= []; if (this.room.plan.site) return this.dungeon.furnish(id); if (this.dungeon) this.dungeon.below = null; if (id === 'wilson') this.setTable(); if (id === 'music') this.setDoors(); if (this.site?.ground === id && this.site.hall === this.room.hall) this.dungeon.steps(this.site); if (id !== 'tunnels') return; const R = this.room, T = R.plan, q = this.step('quad'); const beetle = (x, z, more = {}) => { const b = (more.big ? makeKettle : makeBeetle)(this, { x, z, room: id, ...more, onDown: () => { this.pay(more.big ? 15 : 2); this.say(more.big ? 'Old Kettle clatters to pieces. The chest is yours.' : 'The beetle bursts into bolts. You find 2 coins.', 3); } }); this.foes.push(b); this.targets.push(b); };
     for (const [x, z] of [[-5, 32], [5, 35], [-32, 28], [-30, 33], [35, 38], [31, 25]]) beetle(x, z); if (q <= 4) beetle(0, 56, { name: 'Old Kettle', big: 2.1, hp: 9, speed: 2.1, sight: 12, bite: 2, reach: 1.7, wind: 0.75, size: 0.85 });
     const wheel = () => [paint(new THREE.TorusGeometry(0.42, 0.055, 8, 26), '#a8433a'), ...[0, 1, 2].map(i => box(0.8, 0.05, 0.05, 0, 0, 0, '#a8433a').rotateZ(i * 1.047)), cyl(0.08, 0.08, 0.5, 0, 0, 0, '#6f7478').rotateX(Math.PI / 2)]; this.wheels = T.valves.map(([x, z, i]) => { const m = this.prop(wheel(), x + (Math.abs(x) > 9 ? Math.sign(x) * 0.7 : -0.4), z, x > 30 ? 2.4 : 1.25); m.rotation.y = Math.PI / 2; if (this.s.f['valve' + i]) m.rotation.x = 1; return m; });
     const [x0, x1, z0] = T.gate; this.bars = this.prop([...[...Array(9)].map((_, i) => cyl(0.05, 0.05, 3.5, x0 + 0.2 + i * 0.45, 1.75, 0, '#5c6166', 8)), ...[0.5, 1.8, 3.1].map(y => box(x1 - x0, 0.1, 0.12, 0, y, 0, '#4a4e52'))], 0, z0 + 0.2); this.barrier = R.solid(x0, x1, z0, z0 + 0.4, 3.6); this.gate(q >= 4, true);

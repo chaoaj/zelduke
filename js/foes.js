@@ -5,6 +5,8 @@ import { toon, RIM } from './materials.js';
 import { W, here, floorAt, heightAt, slide, lakeAt, kindAt, KIND, buildingsNear, inBuilding, wall } from './world.js';
 import { mergeGeometries } from './merge.js';
 import { paint, box, cyl, ball } from './rooms.js';
+import { titanBody } from './titan.js';
+import { kettle, scorpion } from './machines.js';
 import { clamp, dampAngle, damp, rng, wrapAngle } from './util.js';
 
 const V3 = THREE.Vector3, one = (parts, more = {}) => { const m = new THREE.Mesh(mergeGeometries(parts), more.mat || creature()); m.castShadow = m.receiveShadow = true; m.userData.inside = true; return m; };
@@ -23,15 +25,16 @@ const beetle = (big = false, tint) => { const B = tint || (big ? '#8c4a2c' : '#b
 // A foe with health that chases, winds up, then lunges. The base for beetles and geese.
 class Chaser {
   constructor(game, o) {
-    Object.assign(this, { kind: 'foe', size: 0.4, hp: 2, speed: 2.4, sight: 9, bite: 1, reach: 1.15, wind: 0.55, high: 0.35, hops: true, down: false, state: 'idle', t: 0, yaw: Math.random() * 6, stun: 0, gone: false, room: null, ...o }); this.game = game; this.home = [this.x, this.z]; this.body = one(o.shape(), {}); this.body.scale.setScalar(o.big || 1); game.scene.add(this.body); const ox = this.room ? here.room.ox : 0, oz = this.room ? here.room.oz : 0; this.x += ox; this.z += oz; this.home = [this.x, this.z]; this.y = floorAt(this.x, 0.6 + (this.room ? 0 : heightAt(this.x, this.z)), this.z); this.pos = new V3(this.x, this.y + this.high * (o.big || 1), this.z); this.phase = Math.random() * 6;
+    Object.assign(this, { kind: 'foe', size: 0.4, hp: 2, speed: 2.4, sight: 9, bite: 1, reach: 1.15, wind: 0.55, high: 0.35, hops: true, down: false, state: 'idle', t: 0, yaw: Math.random() * 6, stun: 0, gone: false, room: null, ...o }); this.game = game; this.home = [this.x, this.z]; this.rig = o.rig?.(game); this.body = this.rig?.body || one(o.shape(), {}); this.body.scale.setScalar(o.big || 1); game.scene.add(this.body); const ox = this.room ? here.room.ox : 0, oz = this.room ? here.room.oz : 0; this.x += ox; this.z += oz; this.home = [this.x, this.z]; this.y = floorAt(this.x, 0.6 + (this.room ? 0 : heightAt(this.x, this.z)), this.z); this.pos = new V3(this.x, this.y + this.high * (o.big || 1), this.z); this.phase = Math.random() * 6;
   }
   struck(a, b) { if (this.down) return null; const p = this.pos, dx = b.x - a.x, dy = b.y - a.y, dz = b.z - a.z, l = dx * dx + dy * dy + dz * dz || 1, t = clamp(((p.x - a.x) * dx + (p.y - a.y) * dy + (p.z - a.z) * dz) / l), r = this.size + 0.06; return (a.x + dx * t - p.x) ** 2 + (a.y + dy * t - p.y) ** 2 + (a.z + dz * t - p.z) ** 2 < r * r ? {} : null; }
   shot(v) { const l = Math.hypot(v.x, v.z) || 1; this.hurt(1, v.x / l, v.z / l); }
   cut(yaw, k) { this.hurt(k > 1 ? 2 : 1, Math.sin(yaw), Math.cos(yaw)); return this.down; }
-  hurt(n, nx, nz) { if (this.down) return; this.hp -= n; this.stun = 0.45; this.kx = nx * 5; this.kz = nz * 5; this.state = 'chase'; this.angry = true; this.onHurt?.(); if (this.hp <= 0) { this.down = true; this.t = 0; this.game.sound.pop(); this.onDown?.(); } else this.game.sound.whack(); }
+  hurt(n, nx, nz) { if (this.down) return; this.hp -= n; this.stun = 0.45; this.kx = nx * 5; this.kz = nz * 5; this.state = 'chase'; this.angry = true; this.onHurt?.(); this.rig?.hit(this); if (this.hp <= 0) { this.down = true; this.t = 0; this.game.sound.pop(); this.onDown?.(); } else this.game.sound.whack(); }
   go(vx, vz, dt) { const p = slide(this.x + vx * dt, this.y, this.z + vz * dt, 0.34 * (this.big || 1), { x: this.x, z: this.z }), l = lakeAt(p.x, p.z); if (!this.swims && l && l.y - heightAt(p.x, p.z) > 0.3) return; this.x = p.x; this.z = p.z; }
   update(dt, player) {
     const P = player.pos, dx = P.x - this.x, dz = P.z - this.z, d = Math.hypot(dx, dz) || 1, m = this.body; this.phase += dt * (this.state === 'idle' ? 2 : 9); let lift = 0, tip = 0;
+    if (this.down && this.rig) { this.t += dt; this.gone = this.t > 0.45; this.rig.pose(this, dt); return; }      // a boss leaves a wreck behind
     if (this.down) { this.t += dt; m.scale.setScalar((this.big || 1) * Math.max(0.001, 1 - this.t * 2.2)); m.rotation.z = this.t * 5; if (this.t > 0.45 && !this.gone) { this.gone = true; m.removeFromParent(); m.geometry.dispose(); } return; }
     if (this.stun > 0) { this.stun -= dt; this.kx *= 1 - 5 * dt; this.kz *= 1 - 5 * dt; this.go(this.kx, this.kz, dt); tip = -0.35; }
     else if (this.state === 'idle') { if (this.calm?.()) { this.wander(dt, 0.7); } else if (d < this.sight && Math.abs(P.y - this.y) < 2.2 && !player.gone) { this.state = 'chase'; this.onSee?.(); } else this.wander(dt, 0.6); }
@@ -39,30 +42,28 @@ class Chaser {
     else if (this.state === 'wind') { tip = -0.28; lift = Math.sin(this.phase * 6) * 0.015; this.yaw = dampAngle(this.yaw, Math.atan2(dx, dz), 5, dt); if ((this.t -= dt) < 0) { this.state = 'lunge'; this.t = 0.32; this.lx = Math.sin(this.yaw) * 5.6; this.lz = Math.cos(this.yaw) * 5.6; this.hit = false; this.onLunge?.(); } }
     else if (this.state === 'lunge') { tip = 0.3; lift = Math.sin(clamp(this.t / 0.32) * Math.PI) * 0.22; this.go(this.lx, this.lz, dt); if (!this.hit && d < this.reach * (this.big ? 1.25 : 1) && Math.abs(P.y - this.y) < 1.2) { this.hit = true; this.game.hurt(this.bite, this.name, this.x, this.z); } if ((this.t -= dt) < 0) { this.state = 'rest'; this.t = 0.8; } }
     else if (this.state === 'rest') { if ((this.t -= dt) < 0) this.state = 'chase'; }
-    this.y = damp(this.y, Math.max(floorAt(this.x, this.y + 0.4, this.z), this.swims ? (lakeAt(this.x, this.z)?.y ?? -99) - 0.28 : -99), 14, dt); this.pos.set(this.x, this.y + this.high * (this.big || 1) + lift, this.z); m.position.set(this.x, this.y + lift, this.z); m.rotation.set(tip, this.yaw, 0, 'YXZ');
+    this.y = damp(this.y, Math.max(floorAt(this.x, this.y + 0.4, this.z), this.swims ? (lakeAt(this.x, this.z)?.y ?? -99) - 0.28 : -99), 14, dt); this.pos.set(this.x, this.y + this.high * (this.big || 1) + lift, this.z); m.position.set(this.x, this.y + lift, this.z); m.rotation.set(this.rig ? tip * 0.35 : tip, this.yaw, 0, 'YXZ'); this.rig?.pose(this, dt);
   }
   wander(dt, v) { if ((this.t -= dt) < 0) { this.t = 1.5 + Math.random() * 3; const a = Math.random() < 0.45 ? null : Math.atan2(this.home[0] - this.x, this.home[1] - this.z) + (Math.random() - 0.5) * 4; this.aim = a; } if (this.aim !== null && this.aim !== undefined) { this.yaw = dampAngle(this.yaw, this.aim, 3, dt); this.go(Math.sin(this.yaw) * v, Math.cos(this.yaw) * v, dt); } }
-  remove() { this.gone = this.down = true; this.body.removeFromParent(); }
+  remove() { this.gone = this.down = true; this.body.removeFromParent(); this.rig?.remove(); }
 }
 export const makeBeetle = (game, o) => new Chaser(game, { name: 'Boiler beetle', shape: () => beetle(!!o.big, o.tint), ...o });
+export const makeKettle = (game, o) => new Chaser(game, { rig: kettle, ...o });
+export const makeGlitch = (game, o) => new Chaser(game, { rig: scorpion, ...o });
 export const makeGoose = (game, o) => new Chaser(game, { name: 'Goose', shape: () => goose(o.head, o.back), size: 0.42, high: 0.55, hp: 99, speed: 4.3, sight: 5, reach: 1.0, wind: 0.4, swims: true, ...o });
 
 // ---------- THE TURF TITAN ----------
 // A giant of sod and bleacher boards. It charges in a straight line and slams the ground. When a charge ends it is dizzy, and the seed on its back can be hit.
 export class Titan {
   constructor(game, mid, axis, on) {
-    Object.assign(this, { game, mid, axis, on, kind: 'foe', name: 'The Turf Titan', size: 0.95, max: 16, hp: 16, down: false, state: 'sleep', t: 0, yaw: Math.PI, x: mid[0], z: mid[1] }); this.y = heightAt(...mid); const T = '#4d7f3a', D = '#5a4128', L = '#6f9a4a', W2 = '#b98a54', g = this.group = new THREE.Group(); g.userData.inside = false; const R = rng(5), clod = (x, y, z, s, c = D) => paint(new THREE.IcosahedronGeometry(s, 1).scale(1 + R() * 0.25, 0.85 + R() * 0.2, 1 + R() * 0.2).rotateY(R() * 6).translate(x, y, z), c);
-    const torso = [ball(1.25, 0, 0, 0, D, 1.15, 1.05, 0.85), ball(1.16, 0, 0.22, -0.02, T, 1.22, 1.0, 0.88)]; for (let i = 0; i < 26; i++) { const a = R() * 6.28, b = 0.2 + R() * 0.9; torso.push(clod(Math.cos(a) * 1.35 * Math.cos(b), 0.2 + Math.sin(b) * 1.1, Math.sin(a) * 1.0 * Math.cos(b), 0.24 + R() * 0.12, i % 3 ? T : L)); } for (const y of [-0.45, -0.05]) torso.push(box(2.1, 0.14, 0.08, 0, y, 1.02, '#ece7da')); for (const s of [-1, 1]) torso.push(box(0.18, 1.5, 0.22, s * 1.1, 0.35, -0.55, W2));
-    const head = [clod(0, 0, 0, 0.55, D), ball(0.52, 0, 0.18, -0.04, T, 1.1, 0.7, 1), box(0.72, 0.12, 0.2, 0, -0.16, 0.44, '#3a2917')]; for (const s of [-1, 1]) head.push(ball(0.10, s * 0.21, 0.06, 0.47, EMBER), cyl(0.03, 0.05, 0.85, 0, 0, 0, '#e0b93a', 8).rotateZ(-s * 0.35).translate(s * 0.5, 0.62, 0)); head.push(cyl(0.035, 0.035, 0.7, 0, 0, 0, '#e0b93a', 8).rotateZ(Math.PI / 2).translate(0, 0.42, 0.05));
-    const limb = (l, r) => { const q = [ball(r * 1.1, 0, -l * 0.25, 0, D, 1, 1.7, 1), ball(r * 1.0, 0, -l * 0.72, 0, D, 1, 1.6, 1), clod(0, -l, 0.1, r * 1.45, T)]; for (let i = 0; i < 6; i++) q.push(clod((R() - 0.5) * r * 1.6, -l * (0.1 + R() * 0.7), (R() - 0.5) * r * 1.6, r * 0.55, i % 2 ? T : L)); return q; };
-    const part = (list, x, y, z, up = g) => { const o = one(list); o.userData.inside = false; o.position.set(x, y, z); up.add(o); return o; }; this.torso = part(torso, 0, 2.45, 0); this.head = part(head, 0, 1.35, 0.35, this.torso); this.arms = [-1, 1].map(s => part(limb(1.75, 0.36), s * 1.5, 0.55, 0.1, this.torso)); this.legs = [-1, 1].map(s => part(limb(1.35, 0.42), s * 0.62, 1.65, 0));
-    this.seedMat = toon({ color: '#ffd23c' }, { fLight: 'outgoingLight=mix(outgoingLight,vec3(3.0,1.9,.35),.75+.25*sin(uTime*6.));' }); this.seed = new THREE.Mesh(new THREE.SphereGeometry(0.34, 16, 12).scale(1, 1.25, 0.8), this.seedMat); this.seed.position.set(0, 0.35, -1.02); this.torso.add(this.seed); this.pos = new V3(this.x, this.y + 2.4, this.z); game.scene.add(g); g.visible = false;
+    Object.assign(this, { game, mid, axis, on, kind: 'foe', name: 'The Turf Titan', size: 0.95, max: 16, hp: 16, down: false, state: 'sleep', t: 0, yaw: Math.PI, x: mid[0], z: mid[1] }); this.y = heightAt(...mid);
+    const rig = this.rig = titanBody(game, game.phone), g = this.group = rig.body; this.torso = rig.torso; this.head = rig.head; this.seed = rig.seed; this.pos = new V3(this.x, this.y + 2.4, this.z); game.scene.add(g); g.visible = false;
     // The strip of ground it is about to charge down, and the ring of a slam.
     const flat = (geo, c) => { const m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: 0.42, depthWrite: false, fog: false, side: THREE.DoubleSide })); m.visible = false; m.renderOrder = 2; game.scene.add(m); return m; }; this.lane = flat(new THREE.PlaneGeometry(3, 22).rotateX(-Math.PI / 2).translate(0, 0, 11), '#ffb02e'); this.ring = flat(new THREE.RingGeometry(0.86, 1, 48).rotateX(-Math.PI / 2), '#ffe08a');
   }
   local() { const dx = this.x - this.mid[0], dz = this.z - this.mid[1], [ux, uz] = this.axis; return [dx * ux + dz * uz, -dx * uz + dz * ux]; }
   wake() { if (this.state !== 'sleep') return; this.state = 'rise'; this.t = 2.4; this.hp = this.max; this.x = this.mid[0]; this.z = this.mid[1]; this.group.visible = true; this.down = false; this.game.sound.roar(); }
-  sleep() { this.state = 'sleep'; this.group.visible = this.lane.visible = this.ring.visible = false; }
+  sleep() { this.state = 'sleep'; this.rig.bits.m.count = this.rig.bits.L.length = 0; this.group.visible = this.lane.visible = this.ring.visible = false; }
   get weak() { return this.state === 'dizzy'; }
   struck(a, b) { if (this.down || !this.group.visible || this.state === 'rise') return null; const p = this.pos, mx = (a.x + b.x) / 2 - this.x, mz = (a.z + b.z) / 2 - this.z, my = (a.y + b.y) / 2 - this.y; if ((b.x - p.x) ** 2 + (b.y - p.y) ** 2 + (b.z - p.z) ** 2 < 0.75) return {}; return mx * mx + mz * mz < 1.7 && my > 0.2 && my < 4.6 ? {} : null; }
   shot(v) { this.hurt(1, true); } cut(yaw, k) { this.hurt(k > 1 ? 2 : 1); return this.down; }
@@ -82,8 +83,8 @@ export class Titan {
     else if (this.state === 'dizzy') { lean = 0.62; low = -0.95; turn = Math.sin(performance.now() * 0.004) * 0.10; arms = 0.5; if (this.t < 0) { this.next('stalk', 1.8); this.on.up(); } }
     else if (this.state === 'fall') { low = -(1 - clamp(this.t / 2.6)) * 5; turn = Math.sin(this.t * 14) * 0.08; lean = 0.5; if (this.t < 0) { this.sleep(); this.on.over(); } }
     if (this.wave) { this.wave += dt * 8.5; const r = this.wave; this.ring.visible = true; this.ring.position.set(this.x, this.y + 0.1, this.z); this.ring.scale.setScalar(r); this.ring.material.opacity = 0.75 * (1 - r / 10); if (!this.waveHit && Math.abs(d - r) < 0.75 && P.y - floorAt(P.x, P.y, P.z) < 0.35) { this.waveHit = true; this.game.hurt(1, 'The ground wave', this.x, this.z); } if (r > 9.6) { this.wave = 0; this.ring.visible = false; } }
-    const k = 1 - Math.exp(-9 * dt); this.lean = (this.lean || 0) + (lean - (this.lean || 0)) * k; this.swing = (this.swing || 0) + (arms - (this.swing || 0)) * k; this.low = (this.low || 0) + (low - (this.low || 0)) * (this.state === 'rise' || this.state === 'fall' ? 1 : k); const s = Math.sin(this.step || 0) * stomp;
-    g.position.set(this.x, this.y + this.low, this.z); g.rotation.set(0, this.yaw, turn, 'YXZ'); this.torso.rotation.x = this.lean; this.torso.position.y = 2.45 + Math.abs(s) * 0.12; this.legs.forEach((l, i) => { l.rotation.x = (i ? 1 : -1) * s * 0.7; }); this.arms.forEach((l, i) => { l.rotation.x = this.swing - (i ? 1 : -1) * s * 0.5; l.rotation.z = (i ? 1 : -1) * 0.12; }); this.seed.scale.setScalar(this.weak ? 1.35 + Math.sin(performance.now() * 0.01) * 0.12 : this.flash ? 0.7 : 0.55);
+    const k = 1 - Math.exp(-9 * dt); this.lean = (this.lean || 0) + (lean - (this.lean || 0)) * k; this.swing = (this.swing || 0) + (arms - (this.swing || 0)) * k; this.low = (this.low || 0) + (low - (this.low || 0)) * (this.state === 'rise' || this.state === 'fall' ? 1 : k);
+    g.position.set(this.x, this.y + this.low, this.z); g.rotation.set(0, this.yaw, turn, 'YXZ'); this.pace = damp(this.pace || 0, stomp, 6, dt); this.rig.pose(this, dt, this.pace, player);
     g.updateMatrixWorld(); if (this.weak) this.seed.getWorldPosition(this.pos); else this.pos.set(this.x, this.y + 2.4 + this.low, this.z);
   }
   next(s, t) { this.state = s; this.t = t; this.on.state?.(s); }

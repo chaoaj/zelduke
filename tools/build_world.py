@@ -10,7 +10,7 @@ Writes  data/world.json, data/terrain.dat, data/ground.dat, data/trees.dat
 
 Everything is in metres. x runs east, z runs south, and (0, 0) is 38.43425 N, 78.8685 W, beside I-81.
 """
-import gzip, json, math, random
+import gzip, json, math, random, re
 from pathlib import Path
 import numpy as np
 from PIL import Image, ImageDraw
@@ -498,11 +498,12 @@ def quad(f, n, sec, ref, bottom, door):
     pg = lambda p: clean(Polygon(p['world'])) if p.get('world') else clean(Polygon([at(*q) for q in p['poly']])) if p.get('poly') else box(*p['at'])
     for F in H['fronts']:
         if F.get('flat'): fronts1.append({**F, 'r': 0, 'flights': [], 'end': F['b'] + 1}); door = door if len(fronts1) > 1 else (*at(F['a'], F['b']), *v, y); continue
-        a, b, d, k = F['a'], F['b'], F['d'], F['k']; sa = F.get('sa', a); w = F.get('w') or F['a1'] - F['a0']; out = b + d; sw = F['sw']; flights = []; have = lambda s: height(*at(sa, s))
+        a, b, d, k = F['a'], F['b'], F['d'], F['k']; sa = F.get('sa', a); w = F.get('w') or F['a1'] - F['a0']; out = b + d; sw = F['sw']; half0 = w / 2 + .4; flights = []; have = lambda s: height(*at(sa, s))
         r = max(1, round((y - have(out + 1.5)) / .155)); r = max(1, round((y - have(out + r * .36 + .3)) / .155)); r = max(1, round((y - have(out + r * .36 + (1.6 if r > 11 else 0) + .3)) / .155)); foot = y - r * .155; end = out + r * .36 + (1.6 if r > 11 else 0)
         level(box(a - w / 2, a + w / 2, b, end + .5), foot, 2.6); q = lambda s, w1, d1, y1, run, r1: porches.append(['quad', *(round(c, 2) for c in at(sa if r1 else a, s)), round(v[0], 4), round(v[1], 4), round(w1, 2), round(d1, 2), round(y1, 2), round(run, 2), r1, 0])
-        if k == 'gallery':
-            for x0, x1 in ((F['a0'], a - F['bay']), (a + F['bay'], F['a1'])): carve(box(x0, x1, b - F['deep'], b), y - .3); porches.append(['quad', *(round(c, 2) for c in at((x0 + x1) / 2, b - F['deep'])), round(v[0], 4), round(v[1], 4), round(x1 - x0, 2), F['deep'], y, .01, 0, 0])
+        if k == 'gallery':      # the porch runs the whole length of the front, and passes before the stone bay in the middle
+            for x0, x1, deep in ((F['a0'], a - F['bay'], F['deep']), (a - F['bay'], a + F['bay'], F['set']), (a + F['bay'], F['a1'], F['deep'])): carve(box(x0, x1, b - deep, b), y - .3); porches.append(['quad', *(round(c, 2) for c in at((x0 + x1) / 2, b - deep)), round(v[0], 4), round(v[1], 4), round(x1 - x0, 2), deep, y, .01, 0, 0])
+            for x0, x1 in ((F['a0'], a - half0), (a + half0, F['a1'])): beds.append([at(x0, b + .1), at(x1, b + .1), at(x1, b + 1.9), at(x0, b + 1.9)])
         if d: q(b, w, d, y, .01, 0)
         s, y1, left = out, y, r
         for m in ([r] if r <= 11 else [r // 2, r - r // 2]):
@@ -518,13 +519,16 @@ def quad(f, n, sec, ref, bottom, door):
         elif k == 'temple': cols += [[a + (i / 3 - .5) * (w - 1.7), out - .8, .55, 13] for i in range(4)]
         elif k == 'columns': cols += [[a + (i / (F['n'] - 1) - .5) * (w - .7), out - .4, .26, 5] for i in range(F['n'])]
         elif k == 'gallery':
-            F = {**F, 'posts': []}
-            for x0, x1 in ((F['a0'], a - F['bay']), (a + F['bay'], F['a1'])):
-                near = x1 if x0 < a - 1 else x0; far = x0 if x0 < a - 1 else x1; m = max(2, round(abs(far - near) / 4.4))
-                for i in range(1, m + 1): c = near + (far - near) * i / m; c -= math.copysign(.55, far - near) * (i == m); F['posts'] += [round(c - .32, 2), round(c + .32, 2)]
-            cols += [[c, b - .4, .22, 5] for c in F['posts']]
+            # White columns in pairs, with a third behind at each corner, and an iron rail between the pairs.
+            post, rail = [], []; c0 = half - .35
+            for e in (-1, 1): post += [[a + e * c0, out - .4], [a + e * (c0 - .62), out - .4], [a + e * c0, out - 1.02]]; rail += [[a + e * c0, out - 1.02, a + e * c0, b - .4], [a + e * (c0 - .62), out - .4, a + e * (sw / 2 + .1), out - .4]]
+            for e, far in ((-1, F['a0'] + .3), (1, F['a1'] - .3)):
+                near = a + e * (half + .1); m = max(2, round(abs(far - near) / 4.3)); last = near
+                for i in range(1, m + 1): c = near + (far - near) * i / m - (e * .31 if i == m else 0); post += [[c - .31, b - .4], [c + .31, b - .4]]; rail.append([last, b - .4, c - e * .31, b - .4]); last = c + e * .31
+                post += [[far, b - 1.02]]; rail.append([far, b - 1.02, far, b - F['deep']])
+            F = {**F, 'pillars': [[round(c, 2) for c in q] for q in post], 'irons': [[round(c, 2) for c in q] for q in rail] if F.get('iron') else []}; cols += [[*q, .22, 5] for q in post]; walls += [[*q, y, 1.0] for q in F['irons']]
         fronts1.append({**F, 'w': round(w, 2), 'r': r, 'flights': flights, 'end': round(end, 2)}); paved.append(box(a - sw / 2 - .4, a + sw / 2 + .4, out, end + 1.4))
-        if F is H['fronts'][0] or len(fronts1) == 1: door = (*at(a, b), *v, y)
+        if F is H['fronts'][0] or len(fronts1) == 1: door = (*at(a, b - F.get('set', 0)), *v, y)
     if H.get('only'): body = Polygon()
     else:
         body = f
@@ -532,14 +536,14 @@ def quad(f, n, sec, ref, bottom, door):
         for g in H.get('void', []): body = body.difference(Polygon([at(*q) for q in g]) if isinstance(g, list) else box(*g))
         for F in H['fronts']:
             if F['k'] == 'arcade': body = body.difference(box(F['a0'] - .3, F['a1'] + .3, F['b'], 3))
-            if F['k'] == 'gallery': body = body.difference(box(F['a0'] - 1, a - F['bay'], F['b'] - F['deep'], 3)).difference(box(a + F['bay'], F['a1'] + 1, F['b'] - F['deep'], 3))
+            if F['k'] == 'gallery': body = body.difference(box(F['a0'] - 1, F['a1'] + 1, F['b'] - F['deep'], 3))
     cut = clean(Polygon(H['cut'])) if 'cut' in H else None; body = body.difference(cut) if cut else body
     bits = []
     for p in H.get('parts', []): bits += [(g, p) for g in big(body.intersection(pg(p)))]; body = body.difference(pg(p).buffer(.02))
     low = min(height(*q) for q in f.exterior.coords) - 1.4; named = False
     def tag(plain=0): nonlocal named; first = not named and not H.get('nameless'); named = True; return {'name': n, 'sec': sec, 'door': door} if first else {'owner': n}
     for g in sorted(big(body), key=lambda g: -g.area): emit(g, y, low, top, H['lh'], wall, roof, 'level' if H.get('level') or roof in ('light', 'slate') else 'hip', blank=True, cap=H.get('cap'), pitch=H.get('pitch'), **tag())
-    if n in M.HAS_BAY: x0 = H['fronts'][0]; emit(box(x0['a'] - x0['bay'], x0['a'] + x0['bay'], -8, 0), y, low, top + 1.2, H['lh'], wall, roof, 'hip', blank=True, **tag())
+    if n in M.HAS_BAY: x0 = H['fronts'][0]; emit(box(x0['a'] - x0['bay'], x0['a'] + x0['bay'], -8, -x0['set']), y, low, top + 1.35, H['lh'], wall, roof, 'hip', blank=True, **tag())
     for g, p in bits + [(q, p) for p in H.get('add', []) for q in ([pg(p)] if not cut or p.get('plain') else big(pg(p).difference(cut)))]:
         t = y + p['top'] if p['top'] else top; sides = None; under = 'foot' in p
         if p['shape'] == 'gable':
@@ -966,6 +970,8 @@ plant(*star_at(-8.6, 6.4), 0, .8)
 quad = Point(-520, -525)
 M.TREES += [(*c_at(a, b), 0, .42) for a, b in C['trees']] + [(*c_at(a, 13.2), 0, .4) for a in (-12, 0, 12)] + [(-845, -415, 0, 1.0), (-843, -434, 1, 1.0), (-838, -437, 1, .9), (-818, -441, 2, 1.0), (-812, -446, 2, 1.0), (-860, -391, 0, 1.0), (-867, -384, 0, .95)]
 for x, z, kind1, s in M.TREES: plant(x, z, kind1, s)
+more_trees = []      # beside the long porches: two spruces and a red maple at Alger Hall, and a purple plum at Darcus Johnson Hall
+for n, a, b, k, s in (('Alger Hall', 15.5, 6.2, 1, 1.75), ('Alger Hall', -10.5, 15.5, 1, 1.8), ('Alger Hall', 26.5, 9.5, 4, .72), ('Darcus Johnson Hall', 10.6, 4.6, 4, .78)): q = framed(fronts[n]['mid'], (math.cos(fronts[n]['yaw']), -math.sin(fronts[n]['yaw'])))[0](a, b); more_trees.append(q); plant(*q, k, s)
 for g in islands:      # a row of trees down the middle of each long grass island on the Village walk
     r = list(g.minimum_rotated_rectangle.exterior.coords)[:-1]; r = r if math.dist(r[0], r[1]) >= math.dist(r[1], r[2]) else r[1:] + r[:1]; L, B = math.dist(r[0], r[1]), math.dist(r[1], r[2]); a, b = [((r[i][0] + r[j][0]) / 2, (r[i][1] + r[j][1]) / 2) for i, j in ((0, 3), (1, 2))]; n = max(1, int((L - 4) // 9))
     for k in range(n):
@@ -986,6 +992,25 @@ for _ in range(210000):
     if rnd.random() > chance or not room(x, z, gap): continue
     pine = rnd.random() < (0.22 if g == WOOD else 0.10); gold = not pine and rnd.random() < 0.13
     plant(x, z, 1 if pine else 2 if gold else 0, rnd.uniform(0.75, 1.3) * (1.12 if g == WOOD else 1))
+# A second planting, checked against an aerial photo of the Quad: a band of tall trees down each long side, a grove at the Main Street end, and an open lawn
+# in the middle. Around it, the campus and the town are wooded too. The photo is thicker still. tools/source/spots.json lists every place the story, the signs and the doors use.
+planted = {(t[0], t[1]) for t in M.TREES} | set(more_trees); axis = (-.756, -.654); wil = (-423.6, -434.25); of_quad = lambda x, z: ((x - wil[0]) * axis[0] + (z - wil[1]) * axis[1], (x - wil[0]) * axis[1] - (z - wil[1]) * axis[0]); on_lawn = lambda x, z: (lambda q: 8 < q[0] < 172 and abs(q[1]) < 15)(of_quad(x, z))
+spots = json.loads((HERE / 'source/spots.json').read_text()); spot_tree = STRtree([Point(*q) for q in spots]); free = lambda x, z: spot_tree.query(Point(x, z).buffer(4.5), predicate='intersects').size == 0      # nothing in the story ends up behind a trunk
+trees = [(t[0], t[1], 0 if t[2] == 2 and -20 < of_quad(t[0], t[1])[0] < 270 and abs(of_quad(t[0], t[1])[1]) < 60 else t[2], t[3]) for t in trees if not (on_lawn(t[0], t[1]) and (t[0], t[1]) not in planted)]; buckets.clear(); [buckets.setdefault((int(t[0] // 6), int(t[1] // 6)), []).append((t[0], t[1])) for t in trees]; rnd2 = np.random.default_rng(1909); before = len(trees)
+def thicken(n, x0, x1, z0, z1, pick):
+    for _ in range(n):
+        x, z = rnd2.uniform(x0, x1), rnd2.uniform(z0, z1); i, j = int(x - X0), int(z - Z0); g = ground[j, i]
+        if g not in (ROUGH, LAWN, WOOD) or noplay[j, i] or clear[j, i] < 1.7 or on_lawn(x, z): continue
+        got = pick(x, z, i, j, g)
+        if got and rnd2.random() < got[0] and house[j, i] >= got[2] and room(x, z, got[1]) and free(x, z): s = rnd2.uniform(*got[3]); q = rnd2.random(); q = q if clear[j, i] > 2.4 * s + .5 else .5; plant(x, z, 1 if q < got[4] else 2 if q > 1 - got[5] else 0, s)
+def by_quad(x, z, i, j, g):
+    d, e = of_quad(x, z); e = abs(e)
+    return (.9, 8.6, 6.2, (1.25, 1.75), .20, 0) if 28 < d < 168 and 15 <= e < 47 else (.8, 9.2, 6.2, (1.3, 1.85), .12, 0) if 172 <= d < 262 and e < 50 else (.6, 10, 5, (.9, 1.3), .1, 0) if 0 < d < 270 and e < 90 else None
+def by_place(x, z, i, j, g):
+    n = noise[min(j // 8, noise.shape[0] - 1), min(i // 8, noise.shape[1] - 1)]
+    if oncampus[j, i]: near = math.hypot(x + 330, z + 400) < 420; return (.75 if near else .30 + .4 * max(0, n - .4), 7.8 if near else 8.6, 5, (1.0, 1.6), .10, .03)      # the Quad, the Village and the ground between are thick with trees
+    return (.45, 6.2, 5, (.95, 1.4), .16, .04) if g == WOOD else (.10 + .35 * max(0, n - .45), 8, 5, (.9, 1.35), .08, .04) if g == LAWN else (.02 + .30 * max(0, n - .5), 8, 5, (.9, 1.35), .10, .04)
+thicken(9000, -660, -390, -640, -330, by_quad); quad_n = len(trees) - before; thicken(45000, -700, 90, -820, 20, by_place); thicken(150000, X0 + 8, X1 - 8, Z0 + 8, Z1 - 8, by_place); print('trees', before, '+', quad_n, 'on the Quad +', len(trees) - before - quad_n, 'elsewhere')
 trees.append((*M.MAPLE, 3, 1))      # last, so the others keep their places in the list
 # King Hall's plaza is laid after the trees are planted, so no tree anywhere else moves.
 K = M.KING; plaza = Polygon(K['plaza']); trees = [t for t in trees if plaza.buffer(1.6).distance(Point(t[0], t[1])) > 0 and not (396 < t[0] < 412 and 5 < t[1] < 29)]; trees[-1:-1] = K['pines']

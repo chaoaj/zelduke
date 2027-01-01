@@ -23,6 +23,7 @@ import { Pad } from './pad.js';
 import { Atlas } from './map.js';
 import { Sound } from './audio.js';
 import { Fight } from './fight.js';
+import { loadTitan } from './titan.js';
 import { Story } from './story.js';
 import { savesWindow } from './saves.js';
 import { clamp, lerp } from './util.js';
@@ -31,11 +32,11 @@ const $ = id => document.getElementById(id), canvas = $('view');
 $('version').textContent = `Version ${VERSION}`;
 
 // ---------- OPTIONS ----------
-const SAVE = 'zelduke', options = { quality: 'auto', sens: 1, vol: 0.7, music: true, invert: false, gentle: false, slow: false, calm: matchMedia('(prefers-reduced-motion: reduce)').matches, clock: true, hour: 16.6 };
+const SAVE = 'zelduke', options = { quality: 'auto', fps: 60, sens: 1, vol: 0.7, music: true, invert: false, gentle: false, slow: false, calm: matchMedia('(prefers-reduced-motion: reduce)').matches, clock: true, hour: 16.6 };
 try { Object.assign(options, JSON.parse(localStorage.getItem(SAVE) || '{}')); } catch { /* private browsing */ }
 const TIERS = {
-  low: { grass: 0.2, msaa: 0, ratio: 0.7, shadow: 1024, contact: false }, medium: { grass: 0.45, msaa: 2, ratio: 1, shadow: 2048, every: 2 },
-  phone: { grass: 0.3, msaa: 2, ratio: 1.4, shadow: 1024, contact: false, every: 2 }, high: { grass: 0.8, msaa: 4, ratio: 1.25, shadow: 2048, every: 2 },
+  low: { dots: 1.2, grass: 0.2, msaa: 0, ratio: 0.7, shadow: 1024, contact: false }, medium: { dots: 2.1, grass: 0.45, msaa: 2, ratio: 1, shadow: 2048, every: 2 },
+  phone: { dots: 1.6, grass: 0.3, msaa: 2, ratio: 1.4, shadow: 1024, contact: false, every: 2 }, high: { dots: 3.2, grass: 0.8, msaa: 4, ratio: 1.25, shadow: 2048, every: 2 },
 };
 const tier = () => TIERS[options.quality] || (PHONE ? TIERS.phone : TIERS.high);
 
@@ -61,7 +62,8 @@ async function build() {
   await step('Laying the bluestone…', () => { const all = { makeBuildings, makeMarks, makeProps }; for (const k in all) { const g = all[k](); g.name = k; scene.add(g); if (k !== 'makeBuildings') hideFar(g, PHONE ? 650 : 1100); } });
   await step('Planting the trees…', () => { scene.add(makeTrees(PHONE), makeShrubs(PHONE)); grass = makeGrass(); scene.add(grass); });
   await step('Building the Quad…', async () => { regions.set({ phone: PHONE }); scene.add(regions.root); await regions.fill(-470, -470, PHONE ? 90 : 190, breathe); });
-  await step('Waking Bowers…', () => {
+  await step('Waking Bowers…', async () => {
+    await loadTitan();
     sky = makeSky(scene); post = makePost(renderer); hero = new Ranger(scene, { ground: (x, z) => floorAt(x, player.pos.y + 0.3, z) }); hero.group.updateMatrixWorld(true); hero.group.traverse(m => { if (!m.isMesh || !m.castShadow) return; const g = m.geometry; g.boundingSphere || g.computeBoundingSphere(); if (g.boundingSphere.radius * m.matrixWorld.getMaxScaleOnAxis() < 0.09) m.castShadow = false; });      // buckles and buttons are too small to throw a shadow of their own
     atlas = new Atlas(ground.sheet, player, { pick: () => openDialog('place') });
     hero.stepSound = run => sound.step(run, player.below || story?.room?.plan.id === 'tunnels' ? 'tunnel' : story?.room ? 'stone' : player.wet > 0.05 ? 'water' : [KIND.rough, KIND.lawn, KIND.wood, KIND.turf].includes(kindAt(player.pos.x, player.pos.z)) && player.pos.y - heightAt(player.pos.x, player.pos.z) < 0.2 ? 'grass' : 'stone');
@@ -80,14 +82,16 @@ let scaleNow = 1, grassNow = 1, frameMs = 16, tuned = 0;
 let dpr = 0;
 function applyQuality() {
   // Measure the canvas itself, not the window: on phones the two differ while the address bar slides or the phone turns.
-  dpr = devicePixelRatio || 1; const t = tier(), W1 = canvas.clientWidth || innerWidth, H1 = canvas.clientHeight || innerHeight, ratio = Math.min(dpr, t.ratio) * scaleNow, w = Math.max(2, Math.round(W1 * ratio)), h = Math.max(2, Math.round(H1 * ratio));
+  dpr = devicePixelRatio || 1; const t = tier(), W1 = canvas.clientWidth || innerWidth, H1 = canvas.clientHeight || innerHeight, ratio = Math.min(dpr, t.ratio, Math.sqrt(t.dots * 1e6 / (W1 * H1))) * scaleNow,      // a very big window is drawn a little softer, not at full size
+     w = Math.max(2, Math.round(W1 * ratio)), h = Math.max(2, Math.round(H1 * ratio));
   renderer.setSize(w, h, false); post.setSize(w, h, t.msaa, t.contact !== false && scaleNow > 0.7); camera.aspect = W1 / H1; camera.fov = widen(player.fov, camera.aspect); camera.updateProjectionMatrix(); grass.userData.set(t.grass * grassNow);
   if (sky.sun.shadow.mapSize.x !== t.shadow) { sky.sun.shadow.mapSize.set(t.shadow, t.shadow); sky.sun.shadow.map?.dispose(); sky.sun.shadow.map = null; }
 }
 // Automatic graphics: if frames are slow, draw fewer pixels, then less grass. Climb back when there is room.
 function tune(ms, dt) {
-  frameMs = lerp(frameMs, Math.min(ms, 100), 0.05); tuned += dt; if (options.quality !== 'auto' || tuned < 1.6 || document.hidden) return;
-  if (frameMs > 21 && (scaleNow > 0.5 || grassNow > 0.3)) { if (scaleNow > 0.72) scaleNow -= 0.1; else if (grassNow > 0.3) grassNow -= 0.3; else scaleNow -= 0.08; } else if (frameMs < 17.2 && scaleNow < 1 && tuned > 12) scaleNow = Math.min(1, scaleNow + 0.06); else return; tuned = 0; applyQuality();
+  if (restT > 5) { frameMs = 16; return; }
+  frameMs = lerp(frameMs, Math.min(ms, 100), 0.05); tuned += dt; if (options.quality !== 'auto' || tuned < 1.6 || document.hidden || !document.hasFocus()) { if (!document.hasFocus()) frameMs = 16; return; }
+  const goal = 1000 / (+options.fps || 60); if (frameMs > goal + 4.4 && (scaleNow > 0.5 || grassNow > 0.3)) { if (scaleNow > 0.72) scaleNow -= 0.1; else if (grassNow > 0.3) grassNow -= 0.3; else scaleNow -= 0.08; } else if (frameMs < goal + 0.6 && scaleNow < 1 && tuned > 12) scaleNow = Math.min(1, scaleNow + 0.06); else return; tuned = 0; applyQuality();
 }
 function applyOptions() { player.sensitivity = +options.sens; player.invert = options.invert; player.calm = pad.quiet = options.calm; sound.music = options.music; sound.setVolume(+options.vol); G.uWind.value = options.calm ? 0.3 : 1; try { localStorage.setItem(SAVE, JSON.stringify(options)); } catch { /* private browsing */ } if (post) { scaleNow = grassNow = 1; applyQuality(); } }
 
@@ -141,8 +145,8 @@ let fading = null; function fade(then, t = 0) { fading = { t, then }; }
 const eye = () => state === 'title' ? [-470, -470] : [player.pos.x, player.pos.z], NEAR = PHONE ? 70 : 120;
 // While the screen is dark: build what is near, a little in every frame. Returns true when it is done.
 function settle() { if (story.room) return true; const [x, z] = eye(), left = regions.work(x, z, NEAR, 30); fading.of ??= left + 1; if (left && performance.now() - (fading.from ??= performance.now()) > 160) curtain(section || sectionAt(x, z) || 'Harrisonburg', 'Stepping outside', `Building what is near, ${Math.round((1 - left / fading.of) * 100)} percent`); if (left) return false; if (fading.from) curtain(null); sortNear(camera, true); return true; }
-function fillOptions() { for (const [k, v] of Object.entries({ quality: options.quality, sens: options.sens, vol: options.vol })) $(`o-${k}`).value = v; for (const k of ['invert', 'calm', 'clock', 'music', 'gentle', 'slow']) $(`o-${k}`).checked = options[k]; const h = $('o-hour'); h.value = [...h.options].map(o => +o.value).reduce((a, b) => Math.abs(b - hour) < Math.abs(a - hour) ? b : a); }
-for (const k of ['quality', 'sens', 'vol', 'invert', 'calm', 'clock', 'music', 'gentle', 'slow']) $(`o-${k}`).addEventListener('input', e => { options[k] = e.target.type === 'checkbox' ? e.target.checked : e.target.type === 'range' ? +e.target.value : e.target.value; applyOptions(); });
+function fillOptions() { for (const [k, v] of Object.entries({ quality: options.quality, fps: options.fps, sens: options.sens, vol: options.vol })) $(`o-${k}`).value = v; for (const k of ['invert', 'calm', 'clock', 'music', 'gentle', 'slow']) $(`o-${k}`).checked = options[k]; const h = $('o-hour'); h.value = [...h.options].map(o => +o.value).reduce((a, b) => Math.abs(b - hour) < Math.abs(a - hour) ? b : a); }
+for (const k of ['quality', 'fps', 'sens', 'vol', 'invert', 'calm', 'clock', 'music', 'gentle', 'slow']) $(`o-${k}`).addEventListener('input', e => { options[k] = e.target.type === 'checkbox' ? e.target.checked : e.target.type === 'range' ? +e.target.value : e.target.value; applyOptions(); });
 $('o-hour').addEventListener('input', e => { hourTo = null; hour = options.hour = +e.target.value; applyOptions(); });
 input.onUnlock = () => { if (state === 'play') openDialog('pause'); };
 document.addEventListener('visibilitychange', () => { if (document.hidden) { if (state !== 'title') story?.save(); if (state === 'play') openDialog('pause'); } }); addEventListener('pagehide', () => { if (state !== 'title') story?.save(); });
@@ -153,9 +157,10 @@ function loadGame(s, words) { shut(); story.load(s); $('again').hidden = false; 
 let shown = false; $('start').onclick = begin; $('again').onclick = () => openDialog('restart'); $('reallyagain').onclick = () => { shut(); story.restart(); $('again').hidden = true; if (state === 'title') begin(); else fade(home); };
 
 // ---------- EVERY FRAME ----------
-let last = performance.now();
+let last = performance.now(), restT = 0, seenYaw = 0, seenPitch = 0;
 function frame(now) {
-  requestAnimationFrame(frame); const ms = now - last; if (ms < 7) return; last = now; const dt = Math.min(ms / 1000, 0.05); pad.poll(dt, !!fight?.bow.lock); tick(dt, ms); if (!revealed && frameNo > 5) reveal();
+  // No more than 60 pictures a second, even on a 120 Hz screen, or 30 if that is what you chose. The title, a window you are not using, and standing still for a while get 30.
+  requestAnimationFrame(frame); const ms = now - last, rate = state === 'title' || !document.hasFocus() || restT > 6 ? 30 : +options.fps || 60; if (ms < 1000 / rate - 5) return; last = now; const dt = Math.min(ms / 1000, 0.05); pad.poll(dt, !!fight?.bow.lock); tick(dt, ms); if (!revealed && frameNo > 5) reveal();
 }
 export function tick(dt, ms = 16) {
   const playing = state === 'play', still = state === 'paused'; if (still && frameNo % 6) { frameNo++; return; }      // rest while a menu is open
@@ -169,13 +174,16 @@ export function tick(dt, ms = 16) {
       if ((bumpT -= dt) < 0 && player.bump === 'edge') { bumpT = 7; say('The map ends here for now.'); } }
     input.endFrame();
   }
-  if (state === 'title' && atlas) { titleT += options.calm ? 0 : dt; const w = W.halls.find(b => b.n === 'Wilson Hall'), a = 2.45 + Math.sin(titleT * 0.05) * 0.5, x = w.x - 95 * Math.sin(a) * -1 - 60, z = w.z - 85; camera.position.set(-455 - Math.sin(titleT * 0.04) * 26, heightAt(-455, -470) + 9, -478 - Math.cos(titleT * 0.04) * 14); camera.lookAt(w.x, heightAt(w.x, w.z) - 6, w.z); camera.updateMatrixWorld(); player.dist = 5.4; } else player.follow(dt);
+  if (state === 'title' && atlas) { titleT += options.calm ? 0 : dt; const d = 112 + Math.cos(titleT * 0.04) * 12, e = Math.sin(titleT * 0.05) * 8 - 3, x = -423.6 - 0.756 * d - 0.654 * e, z = -434.25 - 0.654 * d + 0.756 * e; camera.position.set(x, heightAt(x, z) + 5.5, z); camera.lookAt(-423.6, heightAt(x, z) + 9, -434.25);      // over the open lawn, between the trees
+    camera.updateMatrixWorld(); player.dist = 5.4; } else player.follow(dt);
   G.uPlayer.value.copy(player.pos); if (!still) hero.update(dt, { pos: player.pos, yaw: player.yaw, speed: player.speed, grounded: player.grounded, vy: player.vel.y, gliding: player.gliding, bank: player.bank, ...fight.pose(player) }); if (playing) fight.sword.follow();
   hero.show(player.dist > 1.0 || state === 'title'); sky.setTime(hour); lightCubes(hour, G.uTime.value, G.uNight.value, options.calm); sky.follow(state === 'title' ? camera.position : player.pos);
   if (!story?.room) { if (!still && !fading?.hold) regions.update(...eye(), camera); ground.update(camera.position.x, camera.position.z); sortNear(camera); grass.userData.cull(camera); } if (playing) { hud(dt); fight.marks(input); } post.u.focus.value = player.aim * 0.8; if (story) post.u.hurt.value = options.calm ? 0 : Math.max(story.hitT * 1.1, playing && story.s.hp <= 2 ? 0.28 : 0);
   if (fading) { fading.t += dt * 3.2; if (fading.then && fading.t >= 1) { fading.then(); fading.then = null; fading.hold = true; } if (fading.hold) { fading.t = 1; if (settle()) fading.hold = false; } post.u.fade.value = fading.t < 1 ? fading.t : Math.max(0, 2.4 - fading.t) / 1.4; if (fading.t > 2.4) { fading = null; post.u.fade.value = 0; } }
   sound.update(dt, playing ? player.speed : 0, player.gliding, G.uNight.value, !!player.below || !!story?.room);
-  if (frameNo++ % (tier().every || 1) === 0 || frameNo < 4) renderer.shadowMap.needsUpdate = true;
+  const busy = !playing || player.speed > 0.05 || !player.grounded || player.aiming || !!story?.boss?.awake || story?.foes.some(f => !f.gone); if (busy && playing || player.camYaw !== seenYaw || player.camPitch !== seenPitch) restT = 0; else restT += dt; seenYaw = player.camYaw; seenPitch = player.camPitch;
+  if (frameNo++ % (busy ? tier().every || 1 : 6) === 0 || frameNo < 4)      // shadows change slowly while you stand still
+    renderer.shadowMap.needsUpdate = true;
   renderer.info.reset(); post.render(scene, camera); if (playing) tune(ms, dt);
 }
 // Refit whenever the picture or a map changes size, or the window moves to a sharper screen.

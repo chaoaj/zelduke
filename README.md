@@ -2,7 +2,7 @@
 
 An open-world adventure across a life-size James Madison University campus, made with [Three.js](https://threejs.org/) r188. You play Bowers, the ranger from [Hunt the Wumpus 3D](https://github.com/chaoaj/hunt-the-wumpus-2d).
 
-**Version 0.5.11.** The first five sections are finished: the Quad, the Lake Area, Bridgeforth Stadium, Warner Commons and the Village. Each has rooms to enter, people to talk to, a quest and five small finds. Every named JMU building now has a detailed outside.
+**Version 0.5.12.** The first five sections are finished: the Quad, the Lake Area, Bridgeforth Stadium, Warner Commons and the Village. Each has rooms to enter, people to talk to, a quest and five small finds. Every named JMU building now has a detailed outside.
 
 - **Play it:** <https://chaoaj.github.io/zelduke/> (once GitHub Pages is on for this repo)
 - **What comes next:** [PLAN.md](PLAN.md) builds campus out one section at a time
@@ -113,7 +113,9 @@ The 3D view is still mostly visual. Finding your way through it without sight is
 | `js/tales.js` | The words and places: people, quests, finds, hiders and food. Start here to add a quest |
 | `js/places.js` | Spots that both the scenery and the story use |
 | `js/rooms.js`, `js/insides.js` | How a room works, and the plan of each one |
-| `js/people.js`, `js/foes.js` | People, and the beetles, geese, squirrels, ducks and the Turf Titan |
+| `js/people.js`, `js/foes.js` | People, and how the beetles, geese, squirrels, ducks and bosses behave |
+| `js/machines.js` | The bodies of Old Kettle and the Glitch, and how they move |
+| `js/titan.js` | The body of the Turf Titan. `tools/bake_titan.mjs` sculpts its shapes and saves them in `data/titan.dat` |
 | `js/grounds.js` | The market, lantern posts, flower beds, tents and picnic tables |
 | `js/fight.js` | Ties the weapons together: arrow count, messages, aiming marks |
 | `js/aim.js`, `js/sword.js` | The bow and the sword |
@@ -125,7 +127,7 @@ The 3D view is still mostly visual. Finding your way through it without sight is
 | `js/input.js`, `js/touch.js`, `js/pad.js` | Keyboard and mouse, touch, controllers |
 | `js/version.js` | The version number |
 | `ranger/` | Bowers, from Hunt the Wumpus 3D, with a sword added |
-| `data/` | The finished world, written by `tools/build_world.py` and `tools/bake_statues.mjs` |
+| `data/` | The finished world, written by `tools/build_world.py`, `tools/bake_statues.mjs` and `tools/bake_titan.mjs` |
 | `pictures/` | The title view as pictures, shown while the game loads |
 | `campus-map/` | The map on its own, for other projects. Made by `tools/pack_map.py` |
 
@@ -142,7 +144,9 @@ It takes about forty seconds and rewrites `data/`. Outlines come from the map da
 
 One unit is one metre. x runs east, z runs south, y is up. (0, 0) is beside Interstate 81 at 38.43425 N, 78.8685 W, and y = 0 is 380 metres above sea level.
 
-After a change to a dog statue, run `node tools/bake_statues.mjs`.
+After a change to a dog statue, run `node tools/bake_statues.mjs`. After a change to the Turf Titan's shape, run `node tools/bake_titan.mjs`.
+
+`tools/source/spots.json` lists every place the story, the signs and the doors use, so that no tree is planted there. Add a new place to it before you build the world again.
 
 To test in the browser's console, try `zelduke.go('Rose Library')` or `zelduke.hour(22)`.
 
@@ -154,7 +158,7 @@ To test in the browser's console, try `zelduke.go('Rose Library')` or `zelduke.h
 
 1. Change `VERSION` in `js/version.js`.
 2. Add what changed to the top of `release-notes.html`, and to the list below.
-3. Commit, then tag it: `git tag v0.5.11 && git push --tags`.
+3. Commit, then tag it: `git tag v0.5.12 && git push --tags`.
 
 | Number | When it goes up |
 | --- | --- |
@@ -171,6 +175,7 @@ To test in the browser's console, try `zelduke.go('Rose Library')` or `zelduke.h
 
 ## Release history
 
+- **0.5.12** (December 31, 2026): New bodies for Old Kettle, the Turf Titan and the Glitch. Trees on the Quad follow an aerial photo, with more across campus. New porches on Alger, Harper Allen-Lee and Darcus Johnson Halls. Much less work for the graphics card, and an option for 30 frames a second.
 - **0.5.11** (December 31, 2026): All 80 big buildings are dungeons, each with a key, a vault and a boss, and a way out from the pause menu. Campus is built one region at a time as you walk, which halves the graphics memory. New from photos: the Driver Drive tunnel and land bridge, Carrier Library's 2026 wings, Roop Hall, the stairs up to King Hall, and the railings by White Hall. Paths are clear of trees and fittings, there are fewer squirrels and passers-by, the stadium's bulldog faces the right way, and the ground beside the Cantrell Avenue deck has no gaps.
 - **0.5.10** (December 31, 2026): King Hall, EnGeo and Physics/Chemistry are one dungeon with five floors, a floor plan, three puzzles, a boss and a new quest, Debug the Building. King Hall and EnGeo follow JMU's floor plans. Outside, the loading dock and all eight ways in are built. `walkthrough.html` is a printable guide to every quest.
 - **0.5.9** (December 31, 2026): The game is now called The Legend of Zelduke. The title picture shows at once and fades into the live view. King Hall's front is rebuilt from Street View, with its open tower, portico, glass lobby and plaza. The light sculpture at Duke Hall is an even cube, three chambers each way, and Vera will play you at three in a row inside it. The kalimba has eight prongs.
