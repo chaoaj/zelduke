@@ -1,6 +1,6 @@
 # Building out campus
 
-Version 0.5.17 has the first five sections finished: the Quad, the Lake Area, Bridgeforth Stadium, Warner Commons and the Village. The other sections have their land, streets, grounds and detailed building outsides, but no rooms, people or quests of their own yet. One section at a time gets finished, and each one raises the middle number. Next is Hillside, 0.6.0.
+Version 0.5.18 has the first five sections finished: the Quad, the Lake Area, Bridgeforth Stadium, Warner Commons and the Village. The other sections have their land, streets, grounds and detailed building outsides, but no rooms, people or quests of their own yet. One section at a time gets finished, and each one raises the middle number. Next is Hillside, 0.6.0.
 
 Section names follow [JMU's campus map](https://map.jmu.edu) where it has them.
 
@@ -163,6 +163,7 @@ The Forbes Center's other four theaters stay closed for now, so the theater ques
 - **0.0.10: The Lake Area's halls.** Done. Hartman Hall from photos, with its grounds, and true shapes and materials for Showker, Eagle, Shorts, Sonner, Lakeview, the Tree Houses and Greek Row.
 - **0.5.9: King Hall, the cube and the title.** Done. King Hall's front from Street View and an aerial photo, an even 3 x 3 x 3 cube at Duke Hall with a game of three in a row inside it, eight prongs on the kalimba, a new name, and a title picture that shows while the game loads.
 - **0.5.15: King Hall's second floor.** Done. Rooms 236, 246, 251 and 260 match the building today, which is newer than the published plans.
+- **0.5.18: real trees and five more backs.** Done. Trees from JMU's Tree Inventory, and the backs of Darcus Johnson, Wampler, Harper Allen-Lee, Wilson and Keezell Halls from photos.
 - **0.5.17: D-Hall and the backs of the Quad.** Done. D-Hall follows photos of all four sides. Harrison Hall's back entrance follows a photo, and twelve other halls have backs in its style.
 - **0.5.16: outsides from photos.** About 50 buildings from the list below, by Street View, photos on the web and pictures from above. The rest stay on the list.
 - **0.5.14: Wilson Hall's plaza.** Done. The flower bed on the paving is gone.
@@ -208,6 +209,7 @@ Checked against [JMU's building list](https://www.jmu.edu/directory/buildings/in
 | [x] | Bookstore | Bridgeforth Stadium | Photos of the front. Street View shows the loading gate |
 | [x] | Hoffman Hall | The Quad | Photos of its white pergola. In the game it stands about 4 metres from its real spot |
 | [x] | Harrison Hall and its annex | The Quad | Photos of the arched window and entrance. Moved in 0.5.17 to the side that faces Roop Hall, where an aerial photo shows it |
+| [x] | Darcus Johnson, Wampler, Harper Allen-Lee, Wilson and Keezell Halls, backs (0.5.18) | The Quad | Photos from Street View in 2013 and JMU in 2026. Trees hide parts of Wampler, Harper Allen-Lee and Wilson |
 | [x] | D-Hall (0.5.17) | Warner Commons | Photos of all four sides. Windows at the north end of the Bluestone Drive side are by eye |
 | [x] | Frye Building | The Quad | Street View of two sides. It already matched |
 | [x] | Alger Hall, front | The Quad | Photos from its opening. It already matched |
@@ -226,7 +228,7 @@ Checked against [JMU's building list](https://www.jmu.edu/directory/buildings/in
 | [ ] | JMAC 2 and JMAC 4 | West Campus | Backs and far ends. Seen only from far away and from above |
 | [ ] | Hillcrest Annex | Warner Commons | Drawn as part of Hillcrest Hall |
 | [ ] | Johnston Hall | The Quad | Its front door |
-| [ ] | Backs of the Quad's halls, apart from Harrison Hall | The Quad | Harper Allen-Lee, Alger, Gabbin, Johnston, Sheldon, Alumnae, Moody, Converse, Cleveland, Gifford, Wayland and Logan have a back door modeled on Harrison Hall's, not on photos of their own. Darcus Johnson, Wampler, Keezell, Hoffman and Wilson still need photos too |
+| [ ] | Backs of ten Quad halls | The Quad | Gabbin, Johnston, Sheldon, Alumnae, Moody, Converse, Cleveland, Gifford, Wayland and Logan have a back door modeled on Harrison Hall's, and Alger on Harper Allen-Lee's. None has a photo of its own yet, and Hoffman's back is plain |
 | [ ] | Harper Allen-Lee Hall | The Quad | Its porch copies Alger Hall's |
 | [ ] | Carrier Library | The Quad | The east and west sides between the two new fronts |
 | [ ] | Grafton-Stovall Theatre | Warner Commons | The lobby now follows photos. Which side it is on is still a guess, and so is the back |
@@ -296,7 +298,7 @@ These came from my reading of the map, not from a survey. Someone who walks camp
 - [ ] **Inside the parking decks.** The outsides, floor heights and ways in follow photos and the map. The single ramp up the middle, the columns and the stalls are made up, so every deck works the same way.
 - [ ] **Backs of the newer halls.** Which side of Grafton-Stovall Theatre has the lobby is a guess. So are the back walls of the Forbes Center and the Student Success Center, and the rooms' windows on both.
 - [ ] **Purcell Park.** Kids Castle follows photos of the new one, but its walkways are simpler than the real ones.
-- [ ] **Backs of the Quad's halls.** The fronts follow photos, most of them from 2013 to 2019. Only Harrison Hall's back follows a photo. Twelve others have a back door modeled on it, and the rest repeat the front's windows. Porch sizes, step counts and chimney spots are by eye. The front doors of Hoffman, Johnston, Frye and Harrison Hall Annex are guesses.
+- [ ] **Backs of the Quad's halls.** The fronts follow photos, most of them from 2013 to 2019. Six halls' backs follow photos: Harrison, Darcus Johnson, Wampler, Harper Allen-Lee, Wilson and Keezell. Eleven others have a back door modeled on those. Porch sizes, step counts and chimney spots are by eye. The front doors of Hoffman, Johnston, Frye and Harrison Hall Annex are guesses.
 - [ ] **Sand courts.** The ones at Shorts Hall and Shenandoah Hall come from an aerial photo, so check that they are still there.
 - [ ] **Front doors.** The game puts each one on the wall nearest a path. Some will be on the wrong side.
 - [ ] **Trees.** Some woods are mapped or outlined by eye. The rest are scattered by rule. JMU has a [tree inventory](https://www.jmu.edu/facmgt/gis/maps-data.shtml) that could place them properly.

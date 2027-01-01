@@ -79,6 +79,7 @@ The two example pages work with a keyboard, mouse and touch, name each place in 
 - **Streets, paths, outlines and water:** © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), under the [Open Database License](https://opendatacommons.org/licenses/odbl/). **Show that credit** wherever you use the map. If you share a changed copy of the data, it has to stay under the same license.
 - **Ground heights:** USGS 3DEP, through Terrain Tiles. Public domain.
 - **Building shapes and details:** drawn for Zelduke by eye from photos, aerial views and JMU's map. Many are guesses. Don't use them for building work or finding your way in an emergency.
+- **Trees on campus:** places, types and heights from JMU's public Tree Inventory, read on January 1, 2027. Its page states no license, so ask JMU before you use the map's trees in another project.
 - **Three.js:** MIT license, in `lib/`. **Fonts:** Atkinson Hyperlegible and Marcellus, SIL Open Font License, in `fonts/`.
 - **The code** is Zelduke's, under the GNU General Public License, version 3 (see `LICENSE`). If you share a program that uses this code, that program has to be under the same license. This doesn't cover the two plain files, `campus.glb` and `campus.geojson`: only the map data's license above applies to those.
 

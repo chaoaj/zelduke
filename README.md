@@ -2,7 +2,7 @@
 
 An open-world adventure across a life-size James Madison University campus, made with [Three.js](https://threejs.org/) r188. You play Bowers, the ranger from [Hunt the Wumpus 3D](https://github.com/chaoaj/hunt-the-wumpus-2d).
 
-**Version 0.5.17.** The first five sections are finished: the Quad, the Lake Area, Bridgeforth Stadium, Warner Commons and the Village. Each has rooms to enter, people to talk to, a quest and five small finds. Every named JMU building now has a detailed outside.
+**Version 0.5.18.** The first five sections are finished: the Quad, the Lake Area, Bridgeforth Stadium, Warner Commons and the Village. Each has rooms to enter, people to talk to, a quest and five small finds. Every named JMU building now has a detailed outside.
 
 - **Play it:** <https://chaoaj.github.io/zelduke/> (once GitHub Pages is on for this repo)
 - **What comes next:** [PLAN.md](PLAN.md) builds campus out one section at a time
@@ -161,7 +161,7 @@ To test in the browser's console, try `zelduke.go('Rose Library')` or `zelduke.h
 1. Change `VERSION` in `js/version.js`.
 2. Add what changed to the top of `release-notes.html`, and to the list below.
 3. Run `python3 tools/stamp.py`. It gives each file an address that changes when the file does, so browsers never mix an old copy with new code. Do this last, before every push, even for a small fix.
-4. Commit, then tag it: `git tag v0.5.17 && git push --tags`.
+4. Commit, then tag it: `git tag v0.5.18 && git push --tags`.
 
 | Number | When it goes up |
 | --- | --- |
@@ -174,10 +174,12 @@ To test in the browser's console, try `zelduke.go('Rose Library')` or `zelduke.h
 - **Streets, paths, building outlines and water:** © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), under the [Open Database License](https://opendatacommons.org/licenses/odbl/). The files in `data/` and `tools/source/osm.json.gz` stay under that license.
 - **Ground heights:** U.S. Geological Survey 3D Elevation Program, through [Terrain Tiles](https://registry.opendata.aws/terrain-tiles/).
 - **Building names, landmarks and section names:** [JMU's campus map](https://map.jmu.edu). None of its artwork is used.
+- **Trees:** places, types and heights on campus come from JMU's public Tree Inventory (jmu.edu, Facilities Management, Maps & Data), read on January 1, 2027. The page states no license, so ask JMU before using the tree data outside this game.
 - **Three.js:** MIT license, in `lib/`. **Fonts:** Atkinson Hyperlegible and Marcellus, under the SIL Open Font License, in `fonts/`.
 
 ## Release history
 
+- **0.5.18** (January 1, 2027): Campus trees come from JMU's public Tree Inventory, in eight types. Darcus Johnson, Wampler, Harper Allen-Lee, Wilson and Keezell Halls have true backs, with an arched gate and a round terrace beside Wampler.
 - **0.5.17** (January 1, 2027): D-Hall is rebuilt from photos of all four sides, with an arcade to walk through. Harrison Hall's back entrance follows a photo, and twelve more halls on the Quad have backs in the same style.
 - **0.5.16** (January 1, 2027): About 50 buildings have new outsides from photos, Street View and pictures from above: the Village, The Hub, Greek Row, Lakeview and Sonner Halls, Anthony-Seeger, both power plants, the Bookstore, the ballparks and more.
 - **0.5.15** (January 1, 2027): King Hall's second floor is up to date: hexagonal tables in 236, offices 246A to 246E, conference room 251 and one big room 260.

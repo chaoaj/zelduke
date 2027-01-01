@@ -502,6 +502,8 @@ def quad(f, n, sec, ref, bottom, door):
     elif 'y' in H: y = H['y']
     else: F0 = H['fronts'][0]; y = round(height(*at(F0['a'], F0['b'] + F0['d'] + 1.2)) + H['base'], 2)
     top = y + (H.get('top') or H['floors'] * H['lh'] + .3); fronts1, walls = [], [[a0, b0, a1, b1, round(y + low1, 2), h1] for a0, b0, a1, b1, low1, h1 in H.get('rails', [])]; cols = [list(q) for q in H.get('posts', [])]
+    for (a0, a1, b0, b1), h, out in H.get('flats', []): level(box(a0, a1, b0, b1), y + h, out)
+    for a, b, na, nb, w, d, run, r, h in H.get('stairs', []): porches.append(['back', *(round(c, 2) for c in at(a, b)), round(u[0] * na + v[0] * nb, 4), round(u[1] * na + v[1] * nb, 4), w, d, round(y + h, 2), run, r, 0])      # steps at the back, drawn by js/quad.js
     pg = lambda p: clean(Polygon(p['world'])) if p.get('world') else clean(Polygon([at(*q) for q in p['poly']])) if p.get('poly') else box(*p['at'])
     for F in H['fronts']:
         if F.get('flat'): fronts1.append({**F, 'r': 0, 'flights': [], 'end': F['b'] + 1}); door = door if len(fronts1) > 1 else (*at(F['a'], F['b']), *v, y); continue
@@ -558,7 +560,9 @@ def quad(f, n, sec, ref, bottom, door):
             a0, a1, b0, b1 = p['at']; c = [(a0, b0), (a1, b0), (a1, b1), (a0, b1)] if a1 - a0 >= b1 - b0 and not p.get('turn') else [(a0, b1), (a0, b0), (a1, b0), (a1, b1)]; sides = [at(*q) for q in c]; sides = sides if Polygon(sides).exterior.is_ccw else [sides[1], sides[0], sides[3], sides[2]]
         rec = emit(g, y, y + p['foot'] if under else low, t, H['lh'], p['wall'], p['roof'], p['shape'], sides=sides, blank=True, under=under, cap=p['cap'], pitch=p.get('pitch') or H.get('pitch'), **tag())
         if p.get('plain'): rec['q'] = 2
+        if p.get('tint'): rec['tint'] = p['tint']
     if 'round' in H: x, z, r, h = H['round']; emit(orient(Polygon([at(x + r * math.cos(k * math.pi / 4 + .39), z + r * math.sin(k * math.pi / 4 + .39)) for k in range(8)]), 1.0), y, low, y + h, 9, 'panel', 'white', 'hip', blank=True, owner=n)['q'] = 2
+    for q in H.get('paved', []): apron(box(*q))
     if n == M.HOUSE: paved.append(box(3.4, 6.6, -9.4, 13)); areas.append(('plaza', list(paved[-1].exterior.coords)))
     note(n, mid, u, y, face=H['face'], floors=H['floors'], lh=H['lh'], top=round(top - y, 2), fronts=fronts1, cols=[[round(c, 2) for c in q] for q in cols], walls=[[round(c, 2) for c in q] for q in walls], **{k: H[k] for k in ('dome', 'cap') if k in H})
 def door_on(a, c, t, y): l = math.dist(a, c); return (a[0] + (c[0] - a[0]) * t / l, a[1] + (c[1] - a[1]) * t / l, (c[1] - a[1]) / l, -(c[0] - a[0]) / l, y)      # a door t metres along a wall
@@ -1022,6 +1026,26 @@ def by_place(x, z, i, j, g):
     return (.45, 6.2, 5, (.95, 1.4), .16, .04) if g == WOOD else (.10 + .35 * max(0, n - .45), 8, 5, (.9, 1.35), .08, .04) if g == LAWN else (.02 + .30 * max(0, n - .5), 8, 5, (.9, 1.35), .10, .04)
 thicken(9000, -660, -390, -640, -330, by_quad); quad_n = len(trees) - before; thicken(45000, -700, 90, -820, 20, by_place); thicken(150000, X0 + 8, X1 - 8, Z0 + 8, Z1 - 8, by_place); print('trees', before, '+', quad_n, 'on the Quad +', len(trees) - before - quad_n, 'elsewhere')
 open_fields = unary_union([Polygon(q) for q in M.OPEN.values()]); had = len(trees); trees = [t for t in trees if not open_fields.contains(Point(t[0], t[1]))]; print('trees', had - len(trees), 'kept off open fields')
+# The campus's own trees, from JMU's public Tree Inventory (jmu.edu, Maps & Data), read on January 1, 2027. tools/source/trees.txt holds every living one:
+# squares of 64 m, and in each tree 3 bits for its type, 3 for its height and 12 for its place. Where the inventory has been, its trees take the place of the made-up ones.
+def inventory():
+    A = {c: i for i, c in enumerate('ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_')}; s = (HERE / 'source/trees.txt').read_text().strip(); v = [A[s[i]] << 12 | A[s[i + 1]] << 6 | A[s[i + 2]] for i in range(0, len(s), 3)]; i = 0
+    while i < len(v):
+        k, n = v[i], v[i + 1]
+        for q in v[i + 2:i + 2 + n]: yield (k % 64) * 64 + (q & 63) - 1280, (k // 64) * 64 + (q >> 6 & 63) - 1600, q >> 15, (3, 5, 7, 9, 12, 15, 19, 23)[q >> 12 & 7]
+        i += 2 + n
+TYPE = (0, 5, 2, 1, 6, 7, 8, 4)      # oaks and other broad trees, maples, hickories with ginkgos and birches, spruces, pines, cedars with cypresses and hollies, small flowering trees, purple plums. js/plants.js draws them
+stock = [t for t in inventory() if X0 + 8 < t[0] < X1 - 8 and Z0 + 8 < t[1] < Z1 - 8]; seen = np.ones((H // 4 + 1, W // 4 + 1), bool)
+for x, z, *_ in stock: seen[int(z - Z0) // 4, int(x - X0) // 4] = False
+far4 = distance_transform_edt(seen) * 4; near_stock = lambda x, z: far4[int(z - Z0) // 4, int(x - X0) // 4]; keep_tree = planted | {trees[0][:2]}; had = len(trees)
+trees = [t for t in trees if (t[0], t[1]) in keep_tree or near_stock(t[0], t[1]) > (30 if oncampus[int(t[1] - Z0), int(t[0] - X0)] else 7)]; buckets.clear(); [buckets.setdefault((int(t[0] // 6), int(t[1] // 6)), []).append((t[0], t[1])) for t in trees]; gone = had - len(trees); rnd3 = np.random.default_rng(1910); missed = 0
+for x, z, c, h in sorted(stock, key=lambda t: (-t[3], t[0], t[1])):      # the tallest first. One that lands on a path, a wall or someone's spot in the story moves over by up to 5 metres, or is left out. Deep in the woods only the biggest are kept, so the game stays quick
+    s = min(max(h / 9.7 * rnd3.uniform(.93, 1.08), .38), 1.95); small = h < 8
+    for r, a in [(0, 0)] + [(r, a) for r in (1.2, 2.4, 3.6, 4.8) for a in np.arange(0, 6.28, .785)]:
+        q, w = x + r * math.cos(a), z + r * math.sin(a); i, j = int(q - X0), int(w - Z0)
+        if ground[j, i] in (ROUGH, LAWN, WOOD) and not noplay[j, i] and clear[j, i] >= (1.3 if small else 1.7) and house[j, i] >= (2.6 if small else 3.6) and wet[j, i] > 1.5 and room(q, w, 6.4 if ground[j, i] == WOOD else 3.0 if small else 3.8 + 1.5 * max(0, s - 1)) and free(q, w) and not open_fields.contains(Point(q, w)) and math.dist((q, w), M.MAPLE) > 8: plant(round(q, 1), round(w, 1), TYPE[c], s); break
+    else: missed += 1
+print('trees: JMU has', len(stock), '| placed', len(stock) - missed, '| no room for', missed, '| made-up ones taken away', gone, '| all', len(trees))
 trees.append((*M.MAPLE, 3, 1))      # last, so the others keep their places in the list
 # King Hall's plaza is laid after the trees are planted, so no tree anywhere else moves.
 K = M.KING; plaza = Polygon(K['plaza']); trees = [t for t in trees if plaza.buffer(1.6).distance(Point(t[0], t[1])) > 0 and not (396 < t[0] < 412 and 5 < t[1] < 29)]; trees[-1:-1] = K['pines']
