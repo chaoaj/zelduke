@@ -6,7 +6,7 @@ const round1 = all => { const x0 = Math.min(...all.map(b => b.x0)), x1 = Math.ma
 import { W, heightAt, within } from './world.js';
 import { mergeGeometries } from './merge.js';
 import { Sheet } from './quad.js';
-import { stoneWork, GLASS, BRICK } from './shapes.js';
+import { stoneWork, GLASS, BRICK, WARM } from './shapes.js';
 import { board } from './tunnel.js';
 import { rng } from './util.js';
 
@@ -99,7 +99,7 @@ export function makeLakeHalls({ paint, box, cyl }) {
   // ---------- EAGLE AND SHORTS ----------
   for (const name of ['Eagle Hall', 'Shorts Hall']) hall(name, (s, b) => {
     const l = s.l, lh = b.lh, floors = Math.round((b.e - b.g - 0.6) / lh), T = floors * lh, opts = { low: '#cdbd9c', panel: SPANDREL }; s.slab(-0.12, l + 0.12, T + 0.05, T + 1.4, 0, 0.16, '#d5c8ac');
-    const one = x => { strip(s, x, 1.15, floors, lh, opts); for (const e of [-1, 1]) s.slab(x + e * 0.93 - 0.35, x + e * 0.93 + 0.35, -2, T + 0.05, 0, 0.3, BRICK); };
+    const one = x => { strip(s, x, 1.15, floors, lh, opts); for (const e of [-1, 1]) s.slab(x + e * 0.93 - 0.35, x + e * 0.93 + 0.35, -2, T + 0.05, 0, 0.3, WARM); };
     if (!s.inL && !s.inR) { one(l / 2); return; }      // the end of a wing: plain brick, with one strip down the middle
     // A long side. Next to an inside corner on the right, a wide bay of windows with pale panels.
     const bay = s.inR ? 3.5 : 0; if (bay) strip(s, l - 2.05, 2.9, floors, lh, { panel: '#cdbd9c', pane: 1.75, sill: 0.9, n: 4, blinds: 0.45 }); const free = l - bay - 1.4, n = Math.max(1, Math.round(free / 4.3)); for (let i = 0; i < n; i++) one(0.9 + free * (i + 0.5) / n);
@@ -120,13 +120,18 @@ export function makeLakeHalls({ paint, box, cyl }) {
     // Under it: brick on each side, dark glass, and four white doors.
     D.put(box(12.9, 0.14, 1.25, 0, 2.62, 0.62, STUCCO)); for (const e of [-1, 1]) D.put(box(2.7, 2.6, 0.3, e * 5.1, 1.3, 0.15, '#7f6350'), box(1.2, 2.5, 0.16, e * 3.15, 1.25, 0.08, BRONZE), box(1.02, 2.3, 0.2, e * 3.15, 1.25, 0.1, GLASS), box(0.7, 0.75, 0.7, e * 5.6, 0.38, 2.6, '#a9a294')); glassDoors(D.put, 4.6, 2.5, 0.16, '#eceae2'); for (const x of [-1.2, 1.2]) D.put(cyl(0.12, 0.12, 0.04, x, 2.53, 0.8, LAMP, 12)); D.put(box(3.4, 0.03, 6.2, 0, 0.0, 3.3, PAVER));
     for (const e of [-1, 1]) { for (const [X, Z, kind, k] of [[9.6, 2.4, 'plum', 1.4], [11.4, 3.2, 'round', 0.8], [12.6, 3.0, 'round', 0.8], [14, 2.2, 'plum', 1.2]]) bush(kind, ...D.at(e * X, Z), k); }
-    // The end that looks over the lake is glass.
-    const back = main.p.length; let far = 0, best = -9; for (let i = 0; i < back; i++) { s.wall(main.p, i); const f = -(s.f[0] * main.d[2] + s.f[1] * main.d[3]); if (f > best) { best = f; far = i; } } s.wall(main.p, far); s.slab(1.2, s.l * 1 - 1.2, 0.4, 4.4, 0, 0.12, PALESTEEL); for (let x = 1.35; x < s.l - 2; x += 1.45) { s.pane(x, x + 1.3, 0.55, 2.4, 0.14, GLASS); s.pane(x, x + 1.3, 2.55, 4.25, 0.14, GLASS); }
+    // The end that looks over the lake: two floors of dark glass behind brick piers and a deck, under a white gable. A round white stair stands beside it.
+    const ends = main.p.map((_, i) => { s.wall(main.p, i); return [i, s.l, -(s.f[0] * main.d[2] + s.f[1] * main.d[3]), s.spot(0, 0)]; }).filter(q => q[2] > 0.9), west = ends.reduce((a, q) => a + q[1], 0); s.wall(main.p, ends[0][0]); { const r = s.r, o = ends.map(q => q[3]).sort((a, b) => (a[0] - b[0]) * r[0] + (a[1] - b[1]) * r[1])[0]; s.face(o, r, s.f); }
+    const l2 = west, foot = Math.min(-1.5, heightAt(...s.spot(l2 / 2, 2)) - main.g - 0.3); s.slab(0.9, l2 - 0.9, foot, 4.5, 0, 0.14, BRONZE); for (let x = 1.05; x < l2 - 2; x += 1.45) for (const [a, b] of [[-1.3, 0.05], [0.5, 2.5], [2.65, 4.35]]) if (a > foot) s.pane(x, x + 1.34, a, b, 0.16, GLASS);
+    for (const x of [0.5, l2 * 0.35, l2 * 0.65, l2 - 0.5]) s.slab(x - 0.42, x + 0.42, foot, 4.6, 0.1, 1.5, '#7f6350'); s.slab(0, l2, 4.5, 5.0, 0, 1.7, '#e9e5da'); s.slab(-0.2, l2 + 0.2, 0.0, 0.3, 0, 1.9, '#8a7a68'); for (const y of [0.75, 1.2]) s.slab(0, l2, y, y + 0.06, 1.8, 1.86, BRONZE); for (let x = 0.1; x < l2; x += 0.9) s.slab(x, x + 0.05, 0.3, 1.2, 1.8, 1.85, BRONZE);
+    { const [x, z] = s.spot(l2 + 1.6, 0.9), r = 2.7; g.push(cyl(r, r, 7.4 - foot, x, main.g + (7.4 + foot) / 2, z, '#e6e2d7', 32), cyl(r + 0.12, r + 0.12, 0.3, x, main.g + 7.4, z, '#cfcabc', 32)); W.round.push({ x, z, r, h: 8 }); }
   });
 
   // ---------- LAKEVIEW HALL ----------
   hall('Lakeview Hall', (s, b, style, buried) => {
     const l = s.l, south = s.f[1] > 0.6; if (buried(l / 2, 1.5)) return;
+    // Towards the lake: one long ribbon of dark glass between bands of pale metal, and a brick pier at its end.
+    if (style === 'base' && !south && l > 7 && (s.f[0] > 0.3 || s.f[1] < -0.6)) { s.slab(0, l, -1.6, 0.95, 0, 0.1, '#dcdacf'); s.slab(0, l, 0.9, 1.02, 0, 0.16, WHITE); s.slab(0.1, l - 0.1, 1.02, 3.0, 0, 0.1, BRONZE); for (let x = 0.2; x < l - 1.3; x += 1.25) s.pane(x, x + 1.17, 1.12, 2.92, 0.12, GLASS); for (const x of l > 20 ? [0.6, l - 0.6] : [l - 0.6]) s.slab(x - 0.6, x + 0.6, -1.6, 3.9, 0, 0.4, BRICK); s.slab(-0.05, l + 0.05, 3.0, 3.2, 0, 0.3, WHITE); if (l > 24) { const m = l * 0.56; for (let i = 0; i < 6; i++) s.slab(m - 1.1, m + 1.1, -1.6, 0.9 - i * 0.26, 0.1 + i * 0.3, 0.4 + i * 0.3, '#b9b5a8'); s.slab(m - 0.6, m + 0.6, 0.95, 3.0, 0.1, 0.16, WHITE); s.pane(m - 0.5, m + 0.5, 1.0, 2.9, 0.18, GLASS); } return; }
     if (style === 'base') { if (south && l > 3) { s.slab(0.2, l - 0.2, 0.35, 3.0, 0, 0.1, BRONZE); for (let x = 0.35, i = 0; x < l - 1.5; x += 1.5, i++) if (i % 4 === 3) s.slab(x + 0.1, x + 1.25, -0.4, 3.1, 0, 0.3, BRICK); else s.pane(x, x + 1.4, 0.45, 2.9, 0.12, GLASS); } else if (l > 7) { const n = Math.floor(l / 5); for (let i = 0; i < n; i++) { const x = l * (i + 0.5) / n; s.slab(x - 0.8, x + 0.8, 1.0, 2.5, 0, 0.07, BRONZE); s.pane(x - 0.7, x + 0.7, 1.1, 2.4, 0.09, GLASS); } } s.slab(-0.05, l + 0.05, 3.0, 3.2, 0, 0.14, WHITE); }
     else s.slab(-0.05, l + 0.05, 5.5, 5.8, 0, 0.14, WHITE);
   }, (s, main, g) => {
@@ -136,18 +141,27 @@ export function makeLakeHalls({ paint, box, cyl }) {
   });
 
   // ---------- THE TREE HOUSES AND GREEK ROW ----------
+  // JMU's photo from the stadium side shows them: brick gables, an upper storey of white panels that hangs over the ground floor, and dark slots of glass at its edges.
+  const UB = WARM, PANEL = '#d3d2ca', LETTERS = { 'Alpha Delta Pi': 'ΑΔΠ', 'Alpha Phi': 'ΑΦ', 'Alpha Sigma Alpha': 'ΑΣΑ', 'Alpha Sigma Tau': 'ΑΣΤ', 'Delta Gamma': 'ΔΓ', 'Kappa Alpha Theta': 'ΚΑΘ', 'Phi Mu': 'ΦΜ', 'Phi Sigma Sigma': 'ΦΣΣ', 'Sigma Kappa': 'ΣΚ', 'Tri-Delta': 'ΔΔΔ', 'Tri-Sigma': 'ΣΣΣ', 'Zeta Tau Alpha': 'ΖΤΑ' };
   for (const main of W.buildings.filter(b => b.style === 'unit' && b.n)) hall(main.n, (s, b, style, buried) => {
     const l = s.l; if (style !== 'unit') { if (!buried(l / 2, 2) && l > 2) { s.slab(-0.05, l + 0.05, b.e - b.g + 0.5, b.e - b.g + 0.82, 0, 0.1, SLATE); if (l > 3) { const x = l / 2; s.slab(x - 0.35, x + 0.35, 1, 4.6, 0, 0.05, DARK); s.pane(x - 0.28, x + 0.28, 1.1, 4.5, 0.07, GLASS); } } return; }
     const e = b.e - b.g, i = b.p.findIndex(p => Math.hypot(p[0] - s.o[0], p[1] - s.o[1]) < 0.01), t0 = b.t[i], t1 = b.t[(i + b.p.length - 1) % b.p.length];
     if (Math.abs(t0 - t1) > 0.05) {      // half of a gable end: a tall brick wall that stands a little above the roof
-      const a = t0 - b.g + 0.55, d = t1 - b.g + 0.55, z = 0.62; s.poly([[t0 < t1 ? 0 : -0.03, -2.5, z], [t0 < t1 ? l + 0.03 : l, -2.5, z], [t0 < t1 ? l + 0.03 : l, d, z], [t0 < t1 ? 0 : -0.03, a, z]], [0, 0, 1], BRICK); s.poly([[0, a, z], [l, d, z], [l, d, -0.05], [0, a, -0.05]], [0, 1, 0], '#8b8c8c'); s.poly([[l, d, -0.05], [l, d - 0.7, -0.05], [0, a - 0.7, -0.05], [0, a, -0.05]], [0, 0, -1], BRICK);
-      if (t0 < t1) { s.poly([[0, -2.5, -0.05], [0, -2.5, z], [0, a, z], [0, a, -0.05]], [-1, 0, 0], BRICK); } else s.poly([[l, -2.5, z], [l, -2.5, -0.05], [l, d, -0.05], [l, d, z]], [1, 0, 0], BRICK); return;
+      const a = t0 - b.g + 0.55, d = t1 - b.g + 0.55, z = 0.62; s.poly([[t0 < t1 ? 0 : -0.03, -2.5, z], [t0 < t1 ? l + 0.03 : l, -2.5, z], [t0 < t1 ? l + 0.03 : l, d, z], [t0 < t1 ? 0 : -0.03, a, z]], [0, 0, 1], UB); s.poly([[0, a, z], [l, d, z], [l, d, -0.05], [0, a, -0.05]], [0, 1, 0], '#8b8c8c'); s.poly([[l, d, -0.05], [l, d - 0.7, -0.05], [0, a - 0.7, -0.05], [0, a, -0.05]], [0, 0, -1], UB);
+      if (t0 < t1) { s.poly([[0, -2.5, -0.05], [0, -2.5, z], [0, a, z], [0, a, -0.05]], [-1, 0, 0], UB); } else s.poly([[l, -2.5, z], [l, -2.5, -0.05], [l, d, -0.05], [l, d, z]], [1, 0, 0], UB); return;
     }
-    if (buried(l / 2, e - 1)) return; s.slab(0, l, -1.6, 2.5, 0, 0.09, BRICK); s.slab(0, l, 2.5, 2.62, 0, 0.14, '#b9b3a4'); for (let x = 1.2; x < l - 0.4; x += 1.2) s.slab(x - 0.025, x + 0.025, 2.62, e, 0, 0.03, '#c2bcae');      // white panels over a brick ground floor
-    const n = Math.max(1, Math.floor(l / 2.9)); for (let k = 0; k < n; k++) { const x = l * (k + 0.5) / n + ((k + b.i) % 2 ? 0.35 : -0.35); s.slab(x - 0.4, x + 0.4, 3.1, e - 0.35, 0, 0.05, DARK); s.pane(x - 0.31, x + 0.31, 3.2, Math.min(5.0, e - 0.5), 0.07, GLASS); if (e > 6.6) s.pane(x - 0.31, x + 0.31, 5.25, e - 0.45, 0.07, GLASS); if (k % 2 === 0) { s.slab(x - 0.62, x + 0.62, 0.7, 2.2, 0.09, 0.14, DARK); s.pane(x - 0.54, x + 0.54, 0.78, 2.12, 0.16, GLASS); } }
+    if (buried(l / 2, e - 1)) return; s.slab(0, l, -1.6, 2.4, 0, 0.06, UB); s.pane(0, l, 1.9, 2.4, 0.065, '#5c3a2e');
+    // glass doors and brick piers on the ground floor, in the shade of the storey above
+    const n = Math.max(1, Math.round(l / 3.4)); for (let k = 0; k < n; k++) { const x = l * (k + 0.5) / n; s.slab(x - 0.95, x + 0.95, 0.12, 2.2, 0.06, 0.12, DARK); for (const c of [-1, 1]) s.pane(x + c * 0.47 - 0.42, x + c * 0.47 + 0.42, 0.2, 2.12, 0.135, GLASS); }
+    const o = l > 3 && !buried(0.3, e - 1) && !buried(l - 0.3, e - 1) ? 0.5 : 0.12; s.slab(0.04, l - 0.04, 2.42, e + 0.02, 0, o, PANEL); s.slab(0.02, l - 0.02, 2.36, 2.52, 0, o + 0.05, '#aaa79c'); s.slab(-0.02, l + 0.02, e - 0.02, e + 0.14, 0, o + 0.22, '#5b5c60');
+    for (let x = 1.25; x < l - 0.6; x += 1.25) s.slab(x - 0.015, x + 0.015, 2.55, e, o, o + 0.012, '#b9b8b0');
+    const slot = x => { s.slab(x - 0.36, x + 0.36, 2.9, e - 0.15, o, o + 0.05, DARK); for (const [a, b] of e > 6.2 ? [[3.0, 3.85], [3.95, 5.0], [5.1, e - 0.25]] : [[3.0, 3.85], [3.95, e - 0.25]]) s.pane(x - 0.28, x + 0.28, a, b, o + 0.065, GLASS); }; if (l > 2) { slot(0.44); if (l > 4) slot(l - 0.44); if (l > 6) slot(l * ((b.i % 2) ? 0.56 : 0.46)); }
   }, (s, m, g, all) => {
     if (m.d) { const D = door(m, g); D.put(box(1.7, 2.6, 0.4, 0, 1.3, 0.1, DARK), box(1.0, 2.1, 0.5, 0, 1.05, 0.1, '#3a1f55'), box(0.24, 1.7, 0.52, 0.26, 1.15, 0.1, GLASS), box(0.06, 0.1, 0.6, -0.36, 1.02, 0.12, '#d2ab5c'), box(2.6, 0.18, 1.5, 0, 2.75, 0.75, SLATE), box(2.8, 0.5, 1.8, 0, -0.24, 0.9, '#b8b1a2'), cyl(0.1, 0.1, 0.16, 1.05, 2.1, 0.4, LAMP, 10)); for (const e of [-1, 1]) bush(e > 0 ? 'round' : 'low', ...D.at(e * 2.5, 1.2), 0.9); }
-    const big = all.filter(b => b.style === 'unit').sort((a, b) => b.e - a.e)[0], [a, , c] = [big.p[0], 0, big.p[2]], x = a[0] * 0.72 + big.x * 0.28, z = a[1] * 0.72 + big.z * 0.28; g.push(box(1.3, 4.4, 0.8, x, big.e + 0.9, z, BRICK), box(1.5, 0.16, 1.0, x, big.e + 3.15, z, '#b9b3a4'));
+    const big = all.filter(b => b.style === 'unit').sort((a, b) => b.e - a.e)[0], [a, , c] = [big.p[0], 0, big.p[2]], x = a[0] * 0.72 + big.x * 0.28, z = a[1] * 0.72 + big.z * 0.28; g.push(box(1.3, 4.4, 0.8, x, big.e + 0.9, z, UB), box(1.5, 0.16, 1.0, x, big.e + 3.15, z, '#b9b3a4'));
+    // The house's letters, one above another on a white panel. They face the lake where they can.
+    const L = LETTERS[m.n]; if (L) { let best = null; for (const b of all) if (b.style === 'unit') b.p.forEach((_, i) => { s.wall(b.p, i); const q = b.p.findIndex(p => Math.hypot(p[0] - s.o[0], p[1] - s.o[1]) < 0.01); if (Math.abs(b.t[q] - b.t[(q + b.p.length - 1) % b.p.length]) > 0.05 || s.l < 4) return; const [px, pz] = s.spot(s.l / 2, 0.4); if (all.some(o => o !== b && within(o.p, px, pz))) return; const v = s.f[0] * 2 + s.l * 0.1 + b.e * 0.05; if (!best || v > best[0]) best = [v, b, i]; });
+      if (best) { const [, b, i] = best, e = b.e - b.g; s.wall(b.p, i); const o = board([...L], 0.62, L.length * 0.72, '#1d1d20', PANEL), [x, z] = s.spot(s.l - 1.35, 0.54); o.rotation.y = Math.atan2(s.f[0], s.f[1]); o.position.set(x, b.g + 2.75 + L.length * 0.36, z); group.add(o); } }
   });
   return group;
 }

@@ -6,7 +6,7 @@ import { later } from './regions.js';
 import { W, heightAt, within, kindAt, KIND } from './world.js';
 import { mergeGeometries } from './merge.js';
 import { HALL_LOOKS, hallFronts, hallExtras } from './halls.js';
-import { stoneWork, archWall, archRing, hip, STONE, GLASS, BRICK } from './shapes.js';
+import { stoneWork, archWall, archRing, archPane, hip, STONE, ASHLAR, GLASS, BRICK } from './shapes.js';
 
 const CLEAR = { gallery: 3.4, arcade: 1.5, stone: 2.9, portal: 2.4, stoop: 2.2, columns: 2.0, temple: 1.5 };      // how far each side of a front door the ground floor has no windows
 
@@ -21,11 +21,21 @@ const dorm = { every: 3.5, rows: [row(0.75, 1.7, 2, { arch: true, w: 0.92 }), ro
 const slits = lh => ({ every: 2.3, rows: [0, 1, 2].map(i => row(lh * i + 0.8, 2.3, 1, { w: 0.62 })) });
 const LOOKS = {
   'Wilson Hall': three(3.9, 2, true, { every: 3.9, ends: 3 }), 'Gabbin Hall': two(3.9, 2, { ends: 4 }), 'Keezell Hall': two(3.9, 2, { ends: 4 }), 'Harrison Hall': { every: 4.4, rows: [row(0.95, 1.95, 2, { wall: true }), row(4.75, 1.5, 2, { arch: true, blind: true })] },
-  'Harrison Hall Annex': { every: 4.3, rows: [row(0.9, 1.5, 2), row(4.4, 2.2, 2, { arch: true, blind: true, w: 0.95 }), row(9.0, 1.2, 2)] }, 'Harper Allen-Lee Hall': two(3.6, 2, { every: 4.1, plain: true }), 'Alger Hall': two(3.6, 2, { every: 4.1, plain: true }), 'Darcus Johnson Hall': two(3.6, 2, { every: 4.1, plain: true }),
+  'Harrison Hall Annex': { every: 4.3, rows: [row(0.9, 1.5, 2), row(4.4, 2.2, 2, { arch: true, blind: true, w: 0.95 }), row(9.0, 1.2, 2)], simple: q => q[1] < -31.5, clear: q => Math.abs(q[0]) > 14 }, 'Harper Allen-Lee Hall': two(3.6, 2, { every: 4.1, plain: true }), 'Alger Hall': two(3.6, 2, { every: 4.1, plain: true }), 'Darcus Johnson Hall': two(3.6, 2, { every: 4.1, plain: true }),
   'Wampler Hall': three(3.6), 'Converse Hall': dorm, 'Cleveland Hall': dorm, 'Gifford Hall': three(3.6, 2, false, { every: 3.6, small: 1 }), 'Wayland Hall': three(3.6, 2, false, { every: 3.6, small: 1 }), 'Logan Hall': three(3.6, 2, false, { every: 3.6, small: 1 }),
   'Johnston Hall': two(3.8, 2, { skip: 22.4 }), 'Sheldon Hall': two(3.8, 2, { arches: true }), 'Alumnae Hall': two(3.7), 'Moody Hall': two(3.8, 1, { every: 3.0, plain: true, w: 1.15 }), 'Varner House': { every: 3.6, rows: [row(0.8, 1.6, 2, { w: 0.9 }), row(4.05, 1.5, 1, { w: 1.05 })] },
   'Hoffman Hall': three(3.6, 2, true, { every: 3.6, framed: true }), 'Roop Hall': { every: 3.7, rows: [], strips: true }, 'Miller Hall': slits(4.2), 'Burruss Hall': { every: 3.1, rows: [0, 1, 2].map(i => row(4 * i + 1.0, 1.6, 1, { w: 0.95 })), panels: true },
   'Music Building': three(3.7, 2, false, { every: 4.1, belt: 3.5, small: 1 }), 'Carrier Library': { every: 4.1, rows: [row(0.95, 2.1, 2, { w: 1.1 }), row(5.1, 1.9, 2, { arch: true, w: 1.05 })], belt: 0 }, 'Frye Building': { every: 3.7, rows: [row(1.0, 1.4, 1, { w: 1.3 })] },
+};
+
+// The backs of the halls. The way in between Harrison Hall and its annex follows a photo: a stone gable with a tall arched window over a broad stone arch, and louvred dormers.
+// No photos of the other backs were found, so they have smaller versions of the same thing where a path leads up to them, or in the middle.
+// a, b: the middle of the wall. turn: which way it faces. half: half the gable's width. rise: how tall the gable is, 0 for none. dormers: how far to each side they are.
+const BACKS = {
+  'Harrison Hall': { a: -5.5, b: -26.65, turn: -Math.PI / 2, half: 3.6, out: 0.5, rise: 3.3, dormers: [4.75, 6.25], deep: 1.7, wide: 2.3, glass: 2.45, flat: 0.55 },
+  'Harper Allen-Lee Hall': { a: -1.6, b: -21.8, dormers: [8.5, 13] }, 'Alger Hall': { a: -6.7, b: -20.2, dormers: [8.5] }, 'Gabbin Hall': { a: 0, b: -20.4, dormers: [9.5] }, 'Johnston Hall': { a: 0, b: -15.6, dormers: [9, 15] }, 'Sheldon Hall': { a: 0, b: -15.7, dormers: [8.5] },
+  'Alumnae Hall': { a: 0, b: -16.3, rise: 0, dormers: [7.5] }, 'Moody Hall': { a: 0, b: -19.7, rise: 0, dormers: [8] }, 'Converse Hall': { a: 0, b: -19.6, half: 3.1, rise: 2.5, dormers: [9, 15] }, 'Cleveland Hall': { a: 0, b: -19.7, half: 3.1, rise: 2.5, dormers: [9] },
+  'Gifford Hall': { a: 0, b: -21.1, half: 3.1, rise: 2.5, dormers: [10, 18] }, 'Wayland Hall': { a: 0, b: -19.2, half: 3.1, rise: 2.5, dormers: [10, 18] }, 'Logan Hall': { a: 0, b: -22.1, half: 3.1, rise: 2.5, dormers: [9, 16] },
 };
 
 // Collects flat pieces into one shape. o: where the piece starts. r: the way to its right. n: the way it faces.
@@ -128,8 +138,8 @@ export function makeQuad({ paint, box, cyl, bar }) {
       'Wilson Hall'() { const x = 0, z = -16.4; g.push(box(4.7, 4, 4.7, x, T + 6.6, z, '#7a675d')); cupola(x, z, T + 9.0, 1.12, { tiers: 2, base: '#7a675d' }); cupola(-0.5, -55, 15.5 + 3.9, 0.55); },
       'Gabbin Hall'() { cupola(0, -10.6, T + 5.7, 0.92, { base: '#84473b' }); sh.face([0, -1.7], [1, 0], [0, 1]); sh.window(0, 5.5, 2, 0.8, 1.3, { arch: true }); },
       'Keezell Hall'() { cupola(0, -10.6, T + 5.7, 0.92, { base: '#84473b' }); sh.face([0, -1.7], [1, 0], [0, 1]); sh.window(0, 5.5, 2, 0.8, 1.3, { arch: true }); turned([cyl(1.15, 1.15, 0.12, 0, 0, 0, WHITE, 28).rotateX(Math.PI / 2).translate(0, 8.9, 0.06), cyl(0.9, 0.9, 0.16, 0, 0, 0, GLASS, 28).rotateX(Math.PI / 2).translate(0, 8.9, 0.06), box(1.9, 0.08, 0.2, 0, 8.9, 0.06, WHITE), box(0.08, 1.9, 0.2, 0, 8.9, 0.06, WHITE)], Math.PI, -1.5, -42.4); },
-      'Harrison Hall'() { for (const x of [-20, -12, 12, 18]) dormer(x, -18.2, Math.PI, lift(1.4) - 0.3, { w: 2, h: 0.8, wall: STONE }); chimney(-22, -9, 8, T + 5.6); },
-      'Harrison Hall Annex'() { sh.face([-14.4, -21.5], [0, 1], [-1, 0]); sh.slab(0.9, 3.7, 0.4, 11.4, 4.7, 4.76, CREAM); gablets(0, [-8, 6]); },
+      'Harrison Hall'() { for (const x of [-20, -12, 12, 18]) louvred(x, x > 8 ? -17.2 : -18.6, Math.PI, lift(1.0) - 0.2); chimney(-22, -9, 8, T + 5.6); },
+      'Harrison Hall Annex'() { g.push(box(2.4, 4.6, 1.2, 10.9, T + 2.9, -37.4, BRICK), box(2.64, 0.24, 1.44, 10.9, T + 5.2, -37.4, TRIM)); for (const b of [-26.2, -16.8]) dormer(-18.6, b, -Math.PI / 2, T - 0.1, { w: 2.2, h: 0.9, wall: STONE, deep: 2.4 }); gablets(0, [-8, 6]); },
       'Harper Allen-Lee Hall'() { chimney(-21, -12, 6, T + 5.2); chimney(17.5, -12, 6, T + 5.2); },
       'Alger Hall'() { chimney(-16.5, -11, 6, T + 5.2); chimney(20.5, -11, 6, T + 5.2); },
       'Darcus Johnson Hall'() { g.push(box(5.2, 0.3, 2.8, 0, 3.2, -17.4, WHITE)); for (const x of [-2.3, 2.3]) g.push(cyl(0.1, 0.1, 4.2, x, 1.1, -18.6, WHITE, 10)); chimney(-14, -11, 6, T + 4.6); },
@@ -164,7 +174,7 @@ export function makeQuad({ paint, box, cyl, bar }) {
       'Frye Building'() { for (const b of [0, -15.1]) g.push(box(32.6, 0.7, 0.3, 0, 3.45, b, '#aaa292'), box(32.6, 0.6, 0.3, 0, 7.9, b, '#aaa292')); for (const a of [-16.1, 16.1]) g.push(box(0.3, 0.7, 15.4, a, 3.45, -7.55, '#aaa292'), box(0.3, 0.6, 15.4, a, 7.9, -7.55, '#aaa292')); for (const a of [-14.8, 14.8]) g.push(box(0.5, 4.2, 0.5, a, 1.2, -0.6, '#aaa292')); },
       'Carrier Library'() { sh.face([0, -2], [1, 0], [0, 1]); for (const x of [-3.6, 3.6]) sh.window(x, 0.95, 2, 1.0, 2.1); for (const x of [-3.6, 0, 3.6]) sh.window(x, 5.3, 2, 1.0, 2.0); },
     };
-    for (const b of blocks) if (b.q) walls(b);
+    const bay = BACKS[name] && backs(BACKS[name]); for (const b of blocks) if (b.q) walls(b);
     const kit = { name, F, T, g, sh, box, cyl, bar, paint, land, world, local, shrubs, column, rail, turned, doors, chimney, pediment, disc, dormer, floor, add(m) { const o = new THREE.Group(); o.position.set(F.mid[0], F.y, F.mid[1]); o.rotation.y = F.yaw; o.add(m); group.add(o); } }, OWN = hallFronts(kit);
     for (const f of F.fronts) { steps(f); (FRONT[f.k] || OWN[f.k])(f); }
     EXTRA[name]?.(); hallExtras(kit)[name]?.();
@@ -195,13 +205,15 @@ export function makeQuad({ paint, box, cyl, bar }) {
         const wide = look.ends && l > 9 && l < 13 ? look.ends : 0, count = wide ? 1 : Math.max(1, Math.floor((l - 0.9) / look.every)), gap = l / count, outer = n[1] > 0.9;
         for (let k = 0; k < count; k++) {
           const x = (k + 0.5) * gap, q = spot(x, 0.6), floor = land(...q), clear = F.fronts.find(f => outer && Math.abs(q[1] - f.b - 0.6) < 1.7 && Math.abs(q[0] - (f.sa ?? f.a)) < (CLEAR[f.k] ?? f.sw / 2 + 0.5) + gap * 0.32);
+          if (bay && n[0] * bay.n[0] + n[1] * bay.n[1] > 0.9 && Math.abs((q[0] - bay.a) * bay.n[1] - (q[1] - bay.b) * bay.n[0]) < bay.half + Math.min(1.5, gap * 0.32) && Math.abs((q[0] - bay.a) * bay.n[0] + (q[1] - bay.b) * bay.n[1]) < 1.6) continue;      // the gable with the back door
           if (look.skip && outer && Math.abs(q[0]) > look.skip) continue;
+          const plain = look.simple?.(q), open = look.clear?.(q);
           look.rows.forEach((R, j) => {
-            const units = wide || (gap < R.n * R.w + 0.7 ? 1 : R.n), w = look.w || R.w, half = units * w / 2 + 0.14; if (l < half * 2 + 0.5 || R.y + R.h > top - 0.45 || R.y < floor + 0.12 || R.y < foot || hidden(...q, R.y + 0.3)) return; if (clear && (j === 0 || clear.k === 'gallery' || clear.door === 'tall')) return;
-            const arch = R.arch || look.arches && j === 1 && (k === 0 || k === count - 1), up = look.rows[j + 1]; if (R.wall && !look.plain && up && up.y + up.h < top - 0.4 && !up.arch) sh.slab(x - half, x + half, R.y + R.h, up.y, 0, 0.07, WHITE);
+            const units = plain ? 1 : wide || (gap < R.n * R.w + 0.7 ? 1 : R.n), w = look.w || R.w, half = units * w / 2 + 0.14; if (l < half * 2 + 0.5 || R.y + R.h > top - 0.45 || R.y < floor + 0.12 || R.y < foot || hidden(...q, R.y + 0.3)) return; if (clear && (j === 0 || clear.k === 'gallery' || clear.door === 'tall')) return;
+            const arch = R.arch && !plain || look.arches && j === 1 && (k === 0 || k === count - 1), up = look.rows[j + 1]; if (R.wall && !look.plain && up && up.y + up.h < top - 0.4 && !up.arch) sh.slab(x - half, x + half, R.y + R.h, up.y, 0, 0.07, WHITE);
             if (look.shutters) for (const e of [-1, 1]) sh.slab(x + e * (half + 0.3) - 0.22, x + e * (half + 0.3) + 0.22, R.y - 0.04, R.y + R.h + 0.04, 0, 0.07, '#23282b');
             if (look.framed) sh.slab(x - half - 0.2, x + half + 0.2, R.y - (j ? 1.0 : 0.6), R.y + R.h + (j === 2 ? 0.5 : 0.2), 0, 0.06, WHITE);
-            sh.window(x, R.y, units, w, arch && look.arches ? R.h - 0.75 : R.h, { arch, blind: R.blind, sill: !(R.wall && j) });
+            sh.window(x, R.y, units, w, arch && look.arches ? R.h - 0.75 : R.h, { arch, blind: R.blind && !open, sill: !(R.wall && j) });
             if (look.small && j >= (look.belt ? 0 : 0) && gap > R.n * R.w + 1.9 && k < count - 1) sh.window((k + 1) * gap, R.y + 0.5, 1, 0.62, R.h - 0.55, {});
           });
           if (clear) continue; const n0 = wide || (gap < 2.8 ? 1 : 2), w0 = 0.95; if (b.w === 'aggregate' && !look.frames || b.w === 'cream' || b.w === 'panel') { if (floor < -3) sh.window(x, -2.9, 1, 0.8, 1.5); continue; }      // the basement shows where the ground falls away
@@ -244,6 +256,27 @@ export function makeQuad({ paint, box, cyl, bar }) {
       const q = [box(w, h + 0.6, deep, 0, y + h / 2 - 0.3, -deep / 2, wall), box(w - 0.34, h - 0.3, 0.1, 0, y + h / 2, 0.01, WHITE)]; for (let k = 0; k < n * 2; k++) for (const e of [0, 1]) q.push(box((w - 0.5) / n / 2 - 0.05, h / 2 - 0.24, 0.14, -(w - 0.5) / 2 + (k + 0.5) * (w - 0.5) / n / 2, y + h * (e ? 0.69 : 0.31), 0.015, GLASS));
       if (gable) { const up = w * 0.42, l = Math.hypot(w / 2 + 0.22, up), a = Math.atan2(up, w / 2 + 0.22); q.push(paint(new THREE.ExtrudeGeometry(new THREE.Shape([[-w / 2, 0], [w / 2, 0], [0, up * 0.86]].map(p => new THREE.Vector2(...p))), { depth: deep, bevelEnabled: false }).translate(0, y + h, -deep), wall)); for (const e of [-1, 1]) q.push(paint(new THREE.BoxGeometry(l, 0.12, deep + 0.3).translate(e * l / 2, 0.06, -deep / 2 + 0.15).rotateZ(-e * a).translate(0, y + h + up, 0), roof), paint(new THREE.BoxGeometry(l, 0.16, 0.1).translate(e * l / 2, -0.04, 0.26).rotateZ(-e * a).translate(0, y + h + up, 0), WHITE)); }
       else q.push(hip(-w / 2 - 0.35, w / 2 + 0.35, -deep, 0.35, y + h + 0.02, y + h + w * 0.34, roof), box(w + 0.5, 0.14, 0.4, 0, y + h, 0.05, WHITE)); turned(q, turn, x, z);
+    }
+    /** A dormer with slats in place of glass, under a small white gable: for the attic fans. */
+    function louvred(x, z, turn, y, w = 1.35, h = 1.5) {
+      const up = w * 0.34, l = Math.hypot(w / 2 + 0.16, up), t = Math.atan2(up, w / 2 + 0.16), q = [box(w, h + 0.5, 2.6, 0, y + h / 2 - 0.25, -1.3, LEAD), box(w + 0.06, h, 0.1, 0, y + h / 2, 0.02, WHITE), box(w - 0.34, h - 0.3, 0.1, 0, y + h / 2, 0.05, SHADOW)]; for (let k = 0; k < 6; k++) q.push(box(w - 0.34, 0.07, 0.14, 0, y + 0.27 + k * (h - 0.42) / 6, 0.06, '#9a9c97'));
+      q.push(paint(new THREE.ExtrudeGeometry(new THREE.Shape([[-w / 2, 0], [w / 2, 0], [0, up]].map(p => new THREE.Vector2(...p))), { depth: 2.6, bevelEnabled: false }).translate(0, y + h, -2.55), WHITE)); for (const e of [-1, 1]) q.push(paint(new THREE.BoxGeometry(l, 0.1, 2.9).translate(e * l / 2, 0.05, -1.25).rotateZ(-e * t).translate(0, y + h + up, 0), TILE), paint(new THREE.BoxGeometry(l, 0.16, 0.12).translate(e * l / 2, -0.02, 0.24).rotateZ(-e * t).translate(0, y + h + up, 0), WHITE)); q.push(box(w + 0.3, 0.12, 0.4, 0, y + h, 0.06, WHITE)); turned(q, turn, x, z);
+    }
+    /** A back door: a stone bay with an arched porch, a tall arched window over it, and a gable. Returns where it is, so the plain windows behind it are left out. */
+    function backs({ a, b, turn = Math.PI, half = 2.45, out = 0.35, rise = 2.0, dormers = [], deep = 1.3, wide = half > 2.9 ? 1.75 : 1.5, glass = half > 2.9 ? 1.45 : 1.3, flat = 0.8 }) {
+      const n = [Math.round(Math.sin(turn)), Math.round(Math.cos(turn))], r = [n[1], -n[0]], spot = (x, z) => [a + r[0] * x + n[0] * z, b + r[1] * x + n[1] * z], y = Math.max(...[-1, 0, 1].map(k => land(...spot(k * wide, deep + 0.6)))) + 0.04, low = Math.min(...[-1, 0, 1].map(k => land(...spot(k * half, deep)))) - 0.5, top = T, q = [], z = out, t = Math.PI;
+      q.push(box(half * 2, top - low, out + 0.3, 0, (top + low) / 2, out / 2 - 0.15, ASHLAR)); const head = Math.min(y + 3.5, top - 3.2), foot = head + 0.45, spring = top - (rise ? 0.75 : 1.0) - glass * flat;
+      if (rise) {      // the gable: stone in front, tiles running back from it
+        const e = half + 0.1, l = Math.hypot(e, rise), s = Math.atan2(rise, e); q.push(paint(new THREE.ExtrudeGeometry(new THREE.Shape([[-half, 0], [half, 0], [half, 0.35], [0, rise], [-half, 0.35]].map(p => new THREE.Vector2(...p))), { depth: 0.5, bevelEnabled: false }).translate(0, top - 0.01, out - 0.5), ASHLAR)); for (const k of [-1, 1]) q.push(paint(new THREE.BoxGeometry(l, 0.18, 0.66).translate(k * l / 2, 0.06, out - 0.24).rotateZ(-k * s).translate(0, top + rise + 0.12, 0), TRIM), paint(new THREE.BoxGeometry(l, 0.12, 5.4).translate(k * l / 2, -0.04, out - 3.1).rotateZ(-k * s).translate(0, top + rise + 0.05, 0), TILE), box(0.5, 0.3, 0.7, k * half, top + 0.3, out - 0.24, TRIM));
+        const d = half * 0.2, dy = top + rise * 0.36; q.push(cyl(d + 0.14, d + 0.14, 0.14, 0, 0, 0, TRIM, 24).rotateX(t / 2).translate(0, dy, out), cyl(d, d, 0.2, 0, 0, 0, SHADOW, 24).rotateX(t / 2).translate(0, dy, out)); for (let k = -2; k <= 2; k++) q.push(box(2 * Math.sqrt(d * d - (k * d / 2.8) ** 2) - 0.06, 0.06, 0.08, 0, dy + k * d / 2.8, out + 0.1, '#9a9c97'));
+      } else q.push(box(half * 2 + 0.3, 0.3, out + 0.5, 0, top + 0.1, out / 2, TRIM));
+      // The tall window.
+      if (spring > foot + 0.3) { const at = x => spring + Math.sqrt(Math.max(0, 1 - (x / glass) ** 2)) * glass * flat, m = Math.max(3, Math.round(glass * 2 / 0.98)); q.push(archPane(glass + 0.2, spring - foot, 0.1, CREAM, flat, -0.2).translate(0, foot, z), archPane(glass, spring - foot, 0.14, GLASS, flat).translate(0, foot, z)); for (let i = 1; i < m; i++) { const x = -glass + 2 * glass * i / m; q.push(box(0.08, at(x) - foot, 0.08, x, (at(x) + foot) / 2, z + 0.16, '#eceae2')); } for (let v = foot + 1; v < spring + glass * flat - 0.25; v += 1) { const w = v > spring ? glass * Math.sqrt(Math.max(0, 1 - ((v - spring) / (glass * flat)) ** 2)) : glass; q.push(box(w * 2, 0.08, 0.08, 0, v, z + 0.16, '#eceae2')); } q.push(box(glass * 2 + 0.7, 0.2, 0.34, 0, foot - 0.25, z + 0.1, TRIM)); }
+      // The porch: one broad arch, and glass doors inside it.
+      const h = head - y, f = Math.min(0.62, (h - 2.35) / wide), pw = wide + 0.85; q.push(archWall(pw * 2, h, wide, h - 0.45 - wide * f, 0.7, ASHLAR, f).translate(0, y, z + deep - 0.7), archRing(wide, h - 0.45 - wide * f, 0.36, 0.08, '#bcbfba', f).translate(0, y, z + deep - 0.02), box(pw * 2 + 0.24, 0.2, deep + 0.2, 0, head + 0.08, z + deep / 2, TRIM)); for (const k of [-1, 1]) q.push(box(0.6, h, deep - 0.6, k * (pw - 0.3), y + h / 2, z + (deep - 0.6) / 2, ASHLAR), box(0.85, 1.2, deep, k * (pw - 0.42), y - 0.58, z + deep / 2, ASHLAR));
+      const dn = wide > 2 ? 4 : 2, dw = dn * 0.96; q.push(box(wide * 2, h - 0.1, 0.06, 0, y + h / 2, z + 0.03, '#3a3c3e'), box(dw + 0.2, 2.8, 0.1, 0, y + 1.4, z + 0.06, WHITE)); for (let i = 0; i < dn; i++) { const x = (i - (dn - 1) / 2) * 0.96; q.push(box(0.72, 1.75, 0.14, x, y + 1.2, z + 0.07, GLASS), box(0.72, 0.36, 0.14, x, y + 2.5, z + 0.07, GLASS), box(0.04, 0.5, 0.2, x + (i % 2 ? -1 : 1) * 0.36, y + 1.05, z + 0.1, '#d5d8d8')); } q.push(box(wide * 2, 0.7, deep + 0.5, 0, y - 0.33, z + deep / 2 + 0.1, '#b9b5a8'), cyl(0.16, 0.16, 0.08, 0, head - 0.3, z + deep / 2, LAMP, 10));
+      turned(q, turn, a, b); for (const d of dormers) for (const k of [-1, 1]) louvred(...spot(k * d, -0.75), turn, lift(0.75) - 0.35); for (const k of [-1, 1]) { const [x, w] = world(...spot(k * (pw - 0.42), z + deep - 0.5)); W.round.push({ x, z: w, r: 0.5, h: 6 }); }
+      return { a, b, n, half };
     }
     function chimney(x, z, y0, y1, w = 1.1, d = 0.8) { g.push(box(w, y1 - y0, d, x, (y0 + y1) / 2, z, STONE), box(w + 0.24, 0.2, d + 0.24, x, y1 + 0.05, z, TRIM), box(w * 0.7, 0.3, d * 0.6, x, y1 + 0.25, z, '#8f4a34')); }
     function cupola(x, z, y, k = 1, { base = TILE, tiers = 1 } = {}) {      // a white lantern with round-topped louvres

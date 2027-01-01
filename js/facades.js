@@ -11,41 +11,48 @@ import { Walls } from './lakehalls.js';
 import { toon } from './materials.js';
 import { stoneWork, hip, GLASS, BRICK, STONE } from './shapes.js';
 import { board } from './tunnel.js';
+import { makeOutsides } from './outsides.js';
 
 const WHITE = '#e4e2da', CREAM = '#ddd2ba', DARK = '#2f3236', STEEL = '#8b9196', PALE = '#c9cccb', CONCRETE = '#a8a59b', LAMP = '#fff1cc', SLATE = '#5f646b', BRONZE = '#443d38', PAVER = '#8f8a80';
 const UREC = 'University Recreation Center (UREC)', EHALL = 'East Campus Dining Hall (E-Hall)', ENGEO = 'Engineering/Geosciences Building', PHYS = 'Physics/Chemistry Building', FEST = 'Festival Conference and Student Center';
 
 // win: [metres from bay to bay, half a window's width, where it starts and ends in its storey]. trim: [frame, panes, pattern, first storey]. See js/buildings.js for what the numbers mean.
 const skyline = tint => ({ w: 'tan', tint, win: [3.05, 0.62, 0.32, 0.74], trim: [0, 2, 1, 0] }), science = { w: 'tan', tint: '#b9ac96', win: [5.6, 2.3, 0.36, 0.76], trim: [1, 5, 1, 0] };
-const village = { w: 'brick', tint: '#8c5342', win: [3.3, 0.55, 0.36, 0.74], trim: [2, 1, 0, 0], rtint: '#666a70' }, hillside = { w: 'brick', tint: '#8a5040', win: [3.3, 0.42, 0.06, 0.93], trim: [1, 1, 3, 0], rtint: '#5b4a3f' };
+const village = { w: 'brick', tint: '#a86e55', win: [3.3, 0.55, 0.36, 0.74], trim: [2, 1, 0, 0], rtint: '#666a70' }, hillside = { w: 'brick', tint: '#9d6049', win: [3.3, 0.42, 0.06, 0.93], trim: [1, 1, 3, 0], rtint: '#5b4a3f' };
 const LOOKS = {
   [UREC]: { q: 1, tint: '#b5a68c' }, 'Atlantic Union Bank Center': { w: 'tan', tint: '#b5a28a', q: 1 }, 'Convocation Center': { q: 1 }, 'Godwin Hall': { w: 'brick', tint: '#80493a', q: 1 },
-  'Paul Jennings Hall': { w: 'brick', tint: '#a39584', win: [2.9, 0.55, 0.24, 0.78], trim: [2, 2, 0, 0] }, 'Chandler Hall': skyline('#b6aa99'), 'Chesapeake Hall': skyline('#b6aa99'), 'Shenandoah Hall': skyline('#ae9f8c'),
+  'Paul Jennings Hall': { w: 'brick', tint: '#b3987a', win: [2.9, 0.55, 0.24, 0.78], trim: [2, 2, 0, 0] }, 'Chandler Hall': skyline('#b6aa99'), 'Chesapeake Hall': skyline('#b6aa99'), 'Shenandoah Hall': skyline('#ae9f8c'),
   [EHALL]: { w: 'tan', tint: '#b9a88f', win: [6.2, 2.7, 0.18, 0.80], trim: [2, 5, 0, 0] }, [FEST]: { w: 'pale', tint: '#c9c1ae', win: [4.2, 1.25, 0.30, 0.76], trim: [1, 3, 1, 0] },
   'King Hall': { w: 'tan', tint: '#ab9a7e', win: [3.7, 0.95, 0.36, 0.74], trim: [0, 2, 1, 0] }, [ENGEO]: { ...science, tint: '#c4b697', win: [2.55, 0.78, 0.34, 0.78] }, [PHYS]: science, 'Bioscience Building': { ...science, tint: '#beb29c' },
   'Rose Library': { w: 'pale', tint: '#dcdedd', win: [6.4, 2.95, 0.34, 0.80], trim: [1, 5, 0, 0], rtint: '#a98468' }, 'Leeolou Alumni Center': { w: 'pale', tint: '#d9dad6', win: [4.4, 1.7, 0.30, 0.74], trim: [1, 3, 0, 0] },
-  'East Campus Power Plant': { w: 'zinc', tint: '#a9adaf', q: 1 },
+  'East Campus Power Plant': { w: 'pale', tint: '#b9bcba', rtint: '#c9c8c2', q: 1 },
   'Hillside Hall': hillside, 'Bell Hall': hillside, 'McGraw-Long Hall': hillside,
-  'Potomac Hall': { w: 'brick', tint: '#91503c', win: [3.2, 0.52, 0.30, 0.74], trim: [2, 1, 0, 0], rtint: '#5a5f68' }, 'The Hub': { w: 'metal', q: 1 }, 'Cardinal House': { w: 'brick', tint: '#8c5342', win: [3.2, 0.6, 0.30, 0.74], trim: [2, 2, 0, 0] },
-  Bookstore: { w: 'brick', tint: '#7f4c3f', win: [5.0, 1.35, 0.24, 0.84], trim: [2, 3, 0, 0] }, 'Power Plant': { w: 'pale', tint: '#cfc6b2', win: [3.4, 1.35, 0.44, 0.86], trim: [2, 4, 0, 1] },
-  'Memorial Hall': { w: 'brick', tint: '#a27358', win: [4.3, 1.6, 0.22, 0.80], trim: [2, 4, 0, 0] }, 'Memorial Hall Arts Complex': { w: 'brick', tint: '#9b6d56', win: [4.3, 1.5, 0.3, 0.75], trim: [2, 3, 0, 0] },
+  'Potomac Hall': { w: 'brick', tint: '#a8644c', win: [3.2, 0.52, 0.30, 0.74], trim: [2, 1, 0, 0], rtint: '#5a5f68' }, 'The Hub': { w: 'white', tint: '#dcdedd', q: 1 }, 'Cardinal House': { w: 'brick', tint: '#8a6a50', rtint: '#6f6a62', q: 1 },
+  Bookstore: { w: 'brick', tint: '#86543f', rtint: '#5b5e63', win: [5.0, 1.35, 0.24, 0.84], trim: [2, 3, 0, 0] }, 'Power Plant': { w: 'stone', tint: '#6f7477', q: 1 },
+  'Memorial Hall': { w: 'brick', tint: '#a27358', win: [4.3, 1.6, 0.22, 0.80], trim: [2, 4, 0, 0] }, 'Memorial Hall Arts Complex': { w: 'metal', tint: '#cfc6ac', rtint: '#c9bd9d', q: 1 },
   'Hotel Madison': { w: 'cream', tint: '#ddd4be', win: [3.7, 0.78, 0.27, 0.74], trim: [1, 2, 0, 1] }, 'Health and Behavioral Studies': { w: 'pale', tint: '#a9adb0', win: [2.9, 0.42, 0.20, 0.82], trim: [1, 1, 0, 1] },
   'Foundation Hall': { w: 'brick', tint: '#8f4f3d', win: [3.7, 0.62, 0.26, 0.78], trim: [2, 2, 0, 0] },
-  'Apartments on Grace': { w: 'brick', tint: '#844a3b', win: [3.5, 0.62, 0.28, 0.78], trim: [2, 1, 2, 0], rtint: '#565b63' }, 'Anthony Seeger Hall': { w: 'brick', tint: '#86503f', win: [5.4, 1.0, 0.16, 0.86], trim: [1, 2, 0, 0] },
+  'Apartments on Grace': { w: 'brick', tint: '#844a3b', win: [3.5, 0.62, 0.28, 0.78], trim: [2, 1, 2, 0], rtint: '#565b63' }, 'Anthony Seeger Hall': { w: 'brick', tint: '#86503f', rtint: '#6d6a66', q: 1 },
   'Massanutten Hall': { w: 'brick', tint: '#8f5842', q: 1, rtint: '#45484c' }, 'University Services Building': { q: 1, by: { front: { w: 'brick', tint: '#99604a' }, rear: { w: 'pale', tint: '#cbc2b0' } } }, 'University Services Building Annex': { w: 'pale', tint: '#d8d5ca', q: 1 },
   'Studio Center': { w: 'brick', tint: '#8c4f3f', q: 1, rtint: '#6b7170' }, 'Artworks Gallery': { q: 1, by: { hall: { w: 'brick', tint: '#9a523f' }, tower: { w: 'brick', tint: '#9a523f' }, low: { w: 'pale', tint: '#a9a7a5', rtint: '#d9d9d5' } } }, 'Services Annex': { w: 'zinc', tint: '#5b666e', q: 1 }, 'Campus Catholic Ministries': { q: 1, by: { base: { w: 'brick', tint: '#8a4838', rtint: '#626366' }, upper: { w: 'white', tint: '#e6e4dd', rtint: '#cfd0cc' } } },
   'JMAC 1': { w: 'brick', tint: '#a07050', q: 1 }, 'JMAC 2': { w: 'brick', tint: '#744436', q: 1 }, 'JMAC 4': { w: 'brick', tint: '#744436', q: 1, rtint: '#5f5349' }, 'JMAC 5': { w: 'brick', tint: '#96634a', q: 1, rtint: '#4e4b4b' },
   '1077 South Main': { w: 'brick', tint: '#9f5a45', q: 1, rtint: '#5c646c' }, 'the tan brick house': { w: 'brick', tint: '#a07a5c', q: 1, rtint: '#565e68' }, 'the house with green shutters': { w: 'brick', tint: '#8c4c3c', q: 1, rtint: '#b7b3b3' }, 'Taaza 2.0': { w: 'brick', tint: '#6d4839', q: 1, rtint: '#55565a' },
   'Grace Street Modular': { w: 'pale', tint: '#bcbebb', q: 1 },
+  'Sentara Park': { w: 'tan', tint: '#b59d78', rtint: '#3c574c', q: 1 }, 'Eagle Field': { w: 'brick', tint: '#a3694f', q: 1 }, 'Bank of the James Field': { w: 'brick', tint: '#a3694f', q: 1 },
   'Duke Hall': { win: [3.8, 0.98, 0.26, 0.80], trim: [2, 4, 0, 0] }, 'Dukes Dining': {},
-  'Edith J. Carrier Arboretum Visitor Center': { w: 'tan', tint: '#b39a75', win: [3.6, 1.1, 0.2, 0.8], trim: [1, 2, 0, 0] },
+  'Edith J. Carrier Arboretum Visitor Center': { w: 'siding', tint: '#5a4032', rtint: '#6e675e', q: 1 },
 };
 const nameOf = b => b.n || b.o, soft = c => { const k = new THREE.Color(c), m = k.r * 0.4 + k.g * 0.4 + k.b * 0.2; return `#${k.lerp(new THREE.Color(m, m * 0.96, m * 0.9), 0.42).getHexString()}`; };      // real brick is browner than it looks on a screen
 
 /** Set each listed hall's colour and windows. Runs before the walls are built. */
 export function dressHalls() {
+  // The ballparks have no names in the map data, so they get them here, by where they stand.
+  for (const [n, spots] of [['Sentara Park', [[-79, 1568], [-99, 1520], [-54, 1618]]], ['Eagle Field', [[-784, -1400]]], ['Bank of the James Field', [[-774, -1306]]]]) spots.forEach(([x, z], i) => { const b = W.buildings.find(q => !q.n && !q.o && q.w !== 'stand' && Math.hypot(q.x - x, q.z - z) < 14); if (b) b[i ? 'o' : 'n'] = n; });
+  for (const b of W.buildings) if (b.w === 'stand' && !b.n && b.x > -790 && b.x < -745 && b.z > -1440 && b.z < -1285) b.r = 'purple';
   for (const b of W.buildings) {
     if (b.tint && b.w === 'brick') b.tint = soft(b.tint);      // the houses on Monument Avenue bring their own colours
+    if (b.w === 'brick' && (nameOf(b) === 'Eagle Hall' || nameOf(b) === 'Shorts Hall')) b.tint = '#956956';      // the brick of both lake towers is a warm one
+    if (nameOf(b) === 'D-Hall') { if (b.w === 'stone') b.tint = '#989a96'; if (b.r === 'rust') b.rtint = '#6f352b'; if (b.r === 'brown') b.rtint = '#93805f'; }
     const L = LOOKS[nameOf(b)]; if (!L) continue; b.face = 1; if (L.w) b.w = L.w; if (L.tint) b.tint = L.w === 'brick' ? soft(L.tint) : L.tint; if (L.rtint) b.rtint = L.rtint; if (L.by?.[b.style || 'base']) { const S = L.by[b.style || 'base']; if (S.w) b.w = S.w; if (S.tint) b.tint = b.w === 'brick' ? soft(S.tint) : S.tint; if (S.rtint) b.rtint = S.rtint; } b.q = L.q; const win = L.win && [L.win, L.trim], n = nameOf(b), up = b.b > (main(n)?.g ?? 0) + 3; if (win) b.win = () => win;
     if (up && !['Rose Library'].includes(n)) { b.win = null; b.q = 1; }      // rooms for machines on the roof
     if (n === 'Convocation Center') { if (b.n) b.own = 1; else { b.w = 'bronze'; b.tint = '#54403a'; b.r = 'bronze'; b.rtint = '#5a463e'; } }
@@ -57,7 +64,8 @@ export function dressHalls() {
     if (n === 'Memorial Hall' && b.w && !b.n && b.e - b.g > 6 && b.g > main(n).g + 5) { b.win = null; b.q = 1; }
     if (n === 'Hotel Madison' && !b.n && b.e - b.g < 14) { const v = [[4.6, 1.5, 0.16, 0.82], [1, 3, 0, 0]]; b.win = () => v; }
     if (['Hillside Hall', 'Bell Hall', 'McGraw-Long Hall'].includes(n) && b.e - b.g < 7) { const v = [[2.6, 0.95, 0.12, 0.93], [1, 1, 0, 0]]; b.win = () => v; }      // the lobby
-    if (n in VILLAGE && b.e - b.g < 5) { b.win = null; b.q = 1; b.w = 'tan'; b.tint = '#a08a72'; }
+    if (n in VILLAGE && b.e - b.g < 5) { b.win = null; b.q = 1; b.w = 'stone'; b.tint = '#b59a78'; }
+    if (n === 'The Hub' && b.n) b.own = 1; if (n === 'Power Plant' && b.n) { b.w = 'pale'; b.tint = '#d3d2ca'; } if (n === 'Anthony Seeger Hall' || n === 'Cardinal House') { b.win = null; b.q = 1; }
   }
 }
 const VILLAGE = Object.fromEntries(['Frederikson Hall', 'Hanson Hall', 'Chappelear Hall', 'Weaver Hall', 'White Hall', 'Huffman Hall', 'Garber Hall', 'Dingledine Hall'].map(n => [n, 1])); for (const n in VILLAGE) LOOKS[n] = village;
@@ -90,6 +98,8 @@ export function makeFacades({ paint, box, cyl, bar }) {
   };
   const facing = (s, d) => s.f[0] * d[2] + s.f[1] * d[3];
   const units = (g, M, list, y = M.e) => { for (const [x, z] of list) if (within(M.p, M.x + x, M.z + z)) g.push(box(2.6, 1.4, 1.9, M.x + x, y + 0.7, M.z + z, '#a4a8a8'), box(2.2, 0.1, 1.5, M.x + x, y + 1.45, M.z + z, '#7d8182')); };
+
+  makeOutsides({ hall, soft, cap, glazed, tower, entry, leaves, door, facing, units, bush, paint, box, cyl, bar, group });
 
   // ---------- ATLANTIC UNION BANK CENTER ----------
   hall('Atlantic Union Bank Center', (s, b, { l, top, up, hid, M }) => {
@@ -150,12 +160,13 @@ export function makeFacades({ paint, box, cyl, bar }) {
 
   // ---------- PAUL JENNINGS HALL ----------
   hall('Paul Jennings Hall', (s, b, { l, top, hid, M }) => {
-    const lh = b.lh, floors = Math.round((b.e - b.g) / lh); if (b.e - b.g < 12) { if (l < 1.5 || hid(l / 2, 3)) return; s.slab(-1.2, l + 1.2, top + 0.1, top + 0.95, 0, 2.2, WHITE); const n = Math.max(1, Math.floor((l - 0.4) / 1.6)); glazed(s, 0.2, l - 0.2, 0.3, 3.7, n, 2, DARK, 0.12); s.slab(0, l, 3.7, 4.3, 0, 0.3, '#b7b3a8'); glazed(s, 0.2, l - 0.2, 4.3, top, n, 2, DARK, 0.12); return; }
+    const lh = b.lh, floors = Math.round((b.e - b.g) / lh); if (b.e - b.g < 12) { if (l < 1.5 || hid(l / 2, 3)) return; if (facing(s, M.d) > -2) s.slab(-0.2, l + 0.2, top - 0.2, top + 0.8, 0, 0.06, '#d8d4ca'); const n = Math.max(1, Math.floor((l - 0.4) / 1.6)); glazed(s, 0.2, l - 0.2, 0.3, 3.7, n, 2, DARK, 0.12); s.slab(0, l, 3.7, 4.3, 0, 0.3, '#b7b3a8'); glazed(s, 0.2, l - 0.2, 4.3, top, n, 2, DARK, 0.12); return; }
     if (l < 0.8) return; s.slab(-0.6, l + 0.6, top + 0.35, top + 0.8, 0, 0.8, WHITE); if (hid(l / 2, 2)) return; s.slab(0, l, -2, 0.3, 0, 0.16, '#8f8b83');
     if (l > 8 && l < 21 && !s.inL && !s.inR) { s.slab(0, l * 0.36, 0.3, top + 0.3, 0, 0.1, '#77716c'); tower(s, l * 0.36, l * 0.78, 0.3, floors, lh, { panel: '#b8bbba', nx: 4 }); }
     // White panels where the wings meet, and round every few windows.
-    else if (l > 10) { if (s.inR || s.inL) { const x0 = s.inR ? l - 5.4 : 0.1; s.slab(x0, x0 + 5.3, 0.3, top + 0.3, 0, 0.1, WHITE); for (let f = 0; f < floors; f++) for (const e of [1.1, 3.0]) { s.slab(x0 + e - 0.05, x0 + e + 1.35, f * lh + 0.85, f * lh + 2.75, 0.1, 0.15, DARK); s.pane(x0 + e + 0.03, x0 + e + 1.27, f * lh + 0.93, f * lh + 2.67, 0.17, GLASS); } } s.slab(0, l, lh * (floors - 1) + 0.0, lh * (floors - 1) + 0.28, 0, 0.12, WHITE); }
-  }, (s, M, g) => { entry(M, g, { w: 5.2, deep: 3.4, posts: 1, name: 'PAUL JENNINGS HALL', size: 0.55 }); units(g, M, [[-6, 3], [0, 5]]); const D = door(M.d, g); for (let i = 0; i < 7; i++) D.put(paint(new THREE.IcosahedronGeometry(0.7 + (i % 3) * 0.2, 0).scale(1.3, 0.75, 1).rotateY(i).translate(7.5 + i * 1.25, 0.25, 6 + Math.sin(i * 1.3) * 1.2), '#a49a89')); });
+    else if (l > 10) { if (l > 24) for (let x = l * 0.5 - 5.2; x < l - 9; x += 16) if (x > 6) { s.slab(x, x + 5.2, lh, top + 0.3, 0, 0.1, '#dcdcd6'); for (let f = 1; f < floors; f++) for (const e of [0.75, 3.1]) { s.slab(x + e - 0.05, x + e + 1.35, f * lh + 0.85, f * lh + 2.75, 0.1, 0.15, DARK); s.pane(x + e + 0.03, x + e + 1.27, f * lh + 0.93, f * lh + 2.67, 0.17, GLASS); } } if (s.inR || s.inL) { const x0 = s.inR ? l - 5.4 : 0.1; s.slab(x0, x0 + 5.3, 0.3, top + 0.3, 0, 0.1, WHITE); for (let f = 0; f < floors; f++) for (const e of [1.1, 3.0]) { s.slab(x0 + e - 0.05, x0 + e + 1.35, f * lh + 0.85, f * lh + 2.75, 0.1, 0.15, DARK); s.pane(x0 + e + 0.03, x0 + e + 1.27, f * lh + 0.93, f * lh + 2.67, 0.17, GLASS); } } s.slab(0, l, lh * (floors - 1) + 0.0, lh * (floors - 1) + 0.28, 0, 0.12, WHITE); }
+  }, (s, M, g, all) => { entry(M, g, { w: 5.2, deep: 3.4, posts: 1, name: 'PAUL JENNINGS HALL', size: 0.55 }); units(g, M, [[-6, 3], [0, 5]]);
+    { const P = all.find(b => b.e - b.g < 12); if (P) { const [x0, x1, z0, z1] = [180.5, 197, 383.5, 405.5], H = P.e - M.g, tip = 2.4, yaw = Math.atan2(0.32, 0.95), m = [188.5, 394.5], put = o => g.push(o.rotateX(0).rotateY(yaw * 1).translate(m[0], M.g, m[1])); for (const [y, h, c, e] of [[0.5, 0.55, WHITE, 0], [0.18, 0.12, '#a8703f', -0.35]]) { const q = box(22 + e, h, 27 + e, 0, 0, 0, c); q.rotateX(-tip / 27).translate(0, H + y + 0.9, 1.2); put(q); } for (const e of [-7.5, 0, 7.5]) put(box(0.34, H + 1.2, 0.34, e, (H + 1.2) / 2, 13.4, '#e9e7e0')); } } const D = door(M.d, g); for (let i = 0; i < 7; i++) D.put(paint(new THREE.IcosahedronGeometry(0.7 + (i % 3) * 0.2, 0).scale(1.3, 0.75, 1).rotateY(i).translate(7.5 + i * 1.25, 0.25, 6 + Math.sin(i * 1.3) * 1.2), '#a49a89')); });
 
   // ---------- E-HALL ----------
   hall(EHALL, (s, b, { l, top, hid, M }) => {
@@ -239,15 +250,14 @@ export function makeFacades({ paint, box, cyl, bar }) {
   }, (s, M, g) => { const D = entry(M, g, { w: 6, h: 3.4, deep: 6, over: 3, posts: 2, post: 0.24, roof: '#e6e8e7', thick: 0.5, name: 'ROSE LIBRARY', size: 0.7 }); D.put(box(1.1, 13.2, 7.5, -7.2, 5.8, 3.4, '#e6e8e7'), box(12, 0.45, 5.4, -1.4, 8.6, 2.6, '#a98468')); for (let i = 1; i < 6; i++) D.put(box(1.14, 0.05, 7.54, -7.2, i * 2.2, 3.4, '#c4c7c6')); });
 
   // ---------- LEEOLOU, THE POWER PLANTS, THE HUB AND THE BOOKSTORE ----------
-  hall('Leeolou Alumni Center', (s, b, { l, top, hid }) => { if (l < 1) return; cap(s, top + 0.8, 0.7, 0.4, WHITE); if (hid(l / 2, 2)) return; s.slab(0, l, -2, 0.4, 0, 0.16, '#a9aaa5'); if (l > 12) glazed(s, 1, 6.6, 0.5, top - 1, 4, 4, DARK, 0.14); }, (s, M, g) => { entry(M, g, { w: 4.4, h: 3.1, deep: 4.4, over: 2, posts: 1, post: 0.3, roof: '#e2e3df', thick: 1.0, name: null }); const D = door(M.d, g); D.add(board(['LEEOLOU ALUMNI CENTER'], 7.2, 0.6, '#2b2d30', '#e2e3df'), 0, 3.86, 4.57); });
-  hall('East Campus Power Plant', (s, b, { l, top }) => { if (l < 1) return; cap(s, top + 0.8, 0.5, 0.2, '#7f8486'); s.slab(0, l, -2, 2.2, 0, 0.15, '#9c978b'); for (let x = 5; x < l - 4; x += 9) { s.slab(x - 1.9, x + 1.9, 4.6, 6.8, 0, 0.1, '#6d7274'); for (let y = 4.75; y < 6.7; y += 0.3) s.slab(x - 1.8, x + 1.8, y, y + 0.14, 0.1, 0.18, '#989da0'); } }, (s, M, g) => {
-    entry(M, g, { w: 2.2, deep: 1.8, over: 0.8, roof: '#7f8486', plants: false }); const D = door(M.d, g); D.put(box(4.6, 4.4, 0.2, 9, 2.2, 0.1, '#6f7577')); for (let i = 0; i < 9; i++) D.put(box(4.5, 0.06, 0.24, 9, 0.4 + i * 0.46, 0.12, '#8d9395')); for (const [x, h, r] of [[-6, 13, 1.1], [-1, 13, 1.1], [6, 9, 0.7]]) g.push(cyl(r, r, h, M.x + x, M.e + h / 2 - 0.5, M.z, '#c3beb0', 20), cyl(r + 0.2, r + 0.2, 0.7, M.x + x, M.e + h - 0.6, M.z, '#8d8a80', 20), cyl(r + 0.12, r + 0.12, 0.3, M.x + x, M.e + h * 0.5, M.z, '#8d8a80', 20)); units(g, M, [[12, 8], [-14, 10]]); });
-  hall('Power Plant', (s, b, { l, top }) => { if (l > 1) { cap(s, top, 0.4, 0.3, WHITE); s.slab(0, l, -2, 1.0, 0, 0.14, STONE); } }, (s, M, g) => { entry(M, g, { w: 1.9, deep: 1.6, over: 0.6, plants: false }); const D = door(M.d, g); D.put(box(4, 3.8, 0.2, 8, 1.9, 0.1, '#dcd8cc')); for (let i = 0; i < 7; i++) D.put(box(3.9, 0.06, 0.24, 8, 0.4 + i * 0.5, 0.12, '#b9b4a6')); });
-  hall('The Hub', (s, b, { l, top, hid }) => { if (l < 2 || hid(l / 2, 2)) return; s.slab(0, l, -2, 1.0, 0, 0.2, BRICK); cap(s, top, 0.35, 0.25, WHITE); const n = Math.floor((l - 2) / 5); for (let i = 0; i < n; i++) { const x = l * (i + 0.5) / n; glazed(s, x - 1.5, x + 1.5, 1.4, 3.4, 3, 1, DARK, 0.1); } }, (s, M, g) => entry(M, g, { w: 4.2, deep: 3, posts: 1, name: 'THE HUB', size: 0.6 }));
   hall('Bookstore', (s, b, { l, top, hid }) => {
     if (l < 1.5) return; cap(s, top, 0.5, 0.4, WHITE); if (hid(l / 2, 2)) return; s.slab(0, l, 3.4, 3.8, 0, 0.12, '#d8d0be'); s.slab(0, l, -1.5, 0.5, 0, 0.14, '#cbc3b1');
     if (!b.n) { const m = l / 2; for (const [y, h] of [[0.7, 2.4], [5.0, 3.0]]) { s.slab(m - 2.2, m + 2.2, y - 0.2, y + h, 0, 0.1, WHITE); for (let i = 0; i < 4; i++) for (let j = 0; j < 2; j++) s.pane(m - 2.05 + i * 1.04, m - 2.05 + i * 1.04 + 0.94, y + j * h / 2, y + (j + 1) * h / 2 - 0.08, 0.12, GLASS); s.fan(m, y + h, 0, 2.2, 0, Math.PI, 0.1, y > 3 ? WHITE : '#d8d0be', 14); if (y > 3) for (let k = 0; k < 6; k++) s.fan(m, y + h + 0.06, 0.2, 2.0, k * Math.PI / 6 + 0.04, (k + 1) * Math.PI / 6 - 0.04, 0.12, GLASS, 2); } }
-  }, (s, M, g) => entry(M, g, { w: 3.6, deep: 2.4, posts: 1, name: 'BOOKSTORE', size: 0.6 }));
+  }, (s, M, g) => {
+    entry(M, g, { w: 3.6, deep: 2.4, posts: 1, name: 'BOOKSTORE', size: 0.6 });
+    // The loading yard on the west side, behind a grey gate on brick posts.
+    const D = door([-193.9, -211.5, -0.97, 0.245, heightAt(-197, -211)], g); for (const x of [-3.2, 3.2]) { D.put(box(0.9, 2.9, 0.9, x, 1.35, 2.6, BRICK), box(1.1, 0.2, 1.1, x, 2.88, 2.6, '#d8d0be'), box(0.4, 2.2, 2.4, x, 1.0, 1.2, BRICK)); D.post(x, 2.6, 0.7, 3); D.post(x, 1.2, 0.6, 3); } for (const x of [-1.4, 1.4]) D.put(box(2.7, 2.2, 0.1, x, 1.15, 2.6, '#9fa3a5')); for (let x = -2.6; x < 2.7; x += 0.3) D.put(box(0.04, 2.2, 0.14, x, 1.15, 2.6, '#8a8e90')); for (const x of [-2, -0.7, 0.7, 2]) D.post(x, 2.6, 0.6, 3); for (const [x, z] of [[-4.8, 2.4], [-6.3, 2.2], [4.8, 2.4], [6.4, 2.3]]) bush('juniper', ...D.at(x, z), 1.5);
+  });
 
   // ---------- HILLSIDE ----------
   // Brick below, pale panels above with slim dark windows, and open brick stairs at the ends.
@@ -264,33 +274,13 @@ export function makeFacades({ paint, box, cyl, bar }) {
     for (let i = 0; i < 4; i++) { const Z = 3.2 + i * 1.7; D.put(paint(new THREE.TorusGeometry(2.4, 0.06, 6, 16, Math.PI).scale(1, 0.38, 1).translate(0, 2.7, Z), '#4b4f54')); for (const e of [-1, 1]) D.put(box(0.1, 2.9, 0.1, e * 2.4, 1.25, Z, '#4b4f54')); }
   });
 
-  // ---------- THE VILLAGE ----------
-  // Three brick wings with shallow roofs and deep white eaves, and a low stone lounge with a glass gable.
-  for (const name in VILLAGE) hall(name, (s, b, { l, hid, M }) => {
-    const e = b.e - M.g, i = b.p.findIndex(p => Math.hypot(p[0] - s.o[0], p[1] - s.o[1]) < 0.01), t0 = (b.t?.[i] ?? b.e) - M.g, t1 = (b.t?.[(i + b.p.length - 1) % b.p.length] ?? b.e) - M.g, low = e < 5;
-    if (Math.abs(t0 - t1) < 0.05) { s.slab(-0.5, l + 0.5, e - 0.32, e + 0.02, 0, 0.55, '#e3e1d9'); if (!hid(l / 2, 0.5)) s.slab(0, l, -2, 0.25, 0, 0.1, '#a39c8e'); return; }
-    const y = x => t0 + (t1 - t0) * x / l; s.poly([[0, y(0) - 0.32, 0.55], [l, y(l) - 0.32, 0.55], [l, y(l) + 0.04, 0.55], [0, y(0) + 0.04, 0.55]], [0, 0, 1], '#e3e1d9'); s.poly([[0, y(0) - 0.32, 0], [l, y(l) - 0.32, 0], [l, y(l) - 0.32, 0.55], [0, y(0) - 0.32, 0.55]], [0, -1, 0], '#cfccc2');
-    if (!low) { s.poly([[0, e - 0.02, 0.04], [l, e - 0.02, 0.04], [l, y(l) - 0.32, 0.04], [0, y(0) - 0.32, 0.04]], [0, 0, 1], soft('#8c5342')); return; } if (hid(l / 2, 1.5)) return;
-    const n = Math.max(2, Math.round(l / 1.5)); for (let k = 0; k < n; k++) { const a = l * k / n + 0.07, c = l * (k + 1) / n - 0.07; s.poly([[a, 0.75, 0.1], [c, 0.75, 0.1], [c, y(c) - 0.5, 0.1], [a, y(a) - 0.5, 0.1]], [0, 0, 1], GLASS); } s.poly([[0, 0.5, 0.05], [l, 0.5, 0.05], [l, y(l) - 0.32, 0.05], [0, y(0) - 0.32, 0.05]], [0, 0, 1], '#3b332c');
-  }, (s, M, g, all) => { entry(M, g, { w: 2.4, h: 2.4, deep: 2.0, over: 0.9, frame: WHITE, roof: '#e3e1d9', thick: 0.24, plants: false }); const L = all.find(b => b.e - b.g < 5); if (L) L.p.forEach((_, i) => { s.wall(L.p, i); for (let q = 1; q < s.l - 0.6; q += 1.9) { const [bx, bz] = s.spot(q, 1.3); if (!all.some(b => within(b.p, bx, bz)) && Math.hypot(bx - M.d[0], bz - M.d[1]) > 3.4) bush(['low', 'round', 'low', 'juniper'][(i + Math.round(q)) % 4], bx, bz, 0.8); } }); });
 
-  hall('Potomac Hall', (s, b, { l, top, hid, M }) => {
-    const lh = b.lh, floors = Math.round((b.e - b.g) / lh); cap(s, top + 0.05, 0.6, 0.6, WHITE); s.slab(0, l, -2, 0.5, 0, 0.14, '#b9b1a0'); s.slab(0, l, lh * (floors - 1) - 0.1, lh * (floors - 1) + 0.12, 0, 0.1, '#cfc6b2');
-    const white = (x0, x1) => { s.slab(x0, x1, 0.4, top - 0.5, 0, 0.22, WHITE); const n = Math.max(2, Math.round((x1 - x0) / 1.5)), w = (x1 - x0) / n; for (let f = 0; f < floors; f++) for (let i = 0; i < n; i++) s.pane(x0 + i * w + 0.12, x0 + (i + 1) * w - 0.12, f * lh + 0.95, f * lh + 2.9, 0.24, GLASS); };
-    if (l < 21 && !s.inL && !s.inR) white(l / 2 - 4.2, l / 2 + 4.2); else if (l > 30) { white(l / 2 - 1.9, l / 2 + 1.9); if (l > 45) for (const t of [0.2, 0.8]) white(l * t - 1.2, l * t + 1.2); }
-  }, (s, M, g) => {
-    // The long white porch in the courtyard, and one over the front door.
-    let k = 0, best = 0; M.p.forEach((_, i) => { s.wall(M.p, i); if (s.inL && s.inR && s.l > best) { best = s.l; k = i; } }); const [court] = [(() => { s.wall(M.p, k); const [x, z] = s.spot(s.l / 2, 0); return [x, z, s.f[0], s.f[1], Math.max(M.g, heightAt(x + s.f[0] * 3, z + s.f[1] * 3))]; })()]; entry(M, g, { w: 4.4, deep: 3.2, posts: 1, post: 0.22, name: 'POTOMAC HALL', size: 0.55 });
-    const D = entry(M, g, { d: court, w: 5, deep: 3.4, over: 1.6, posts: 1, post: 0.24, thick: 0.7, plants: false }); for (const e of [-1, 1]) { D.put(box(7.2, 0.4, 3.0, e * 7.9, 3.2, 1.6, WHITE), box(7.2, 0.4, 3.4, e * 7.9, -0.18, 1.7, PAVER)); for (let i = 0; i < 3; i++) D.put(cyl(0.18, 0.18, 3.1, e * (5 + i * 3), 1.55, 2.9, WHITE, 14)); for (let i = 0; i < 4; i++) bush(['gold', 'round', 'gold', 'low'][i], ...D.at(e * (5.4 + i * 1.8), 4.4), 0.85); }
-  });
-  hall('Cardinal House', (s, b, { l, top }) => { if (l > 1) cap(s, top, 0.3, 0.3, WHITE); }, (s, M, g) => entry(M, g, { w: 2, deep: 1.8, over: 0.7, posts: 1, post: 0.12 }));
 
   // ---------- GRACE STREET AND WEST CAMPUS ----------
   hall('Memorial Hall', (s, b, { l, top, up, hid, M }) => {
     if (l < 1) return; const chimney = b.x1 - b.x0 < 5; if (chimney) return cap(s, top + 0.8, 0.8, 0.2, '#cfc7b4'); s.slab(-0.1, l + 0.1, top - 0.1, top + 0.3, 0, 0.55, '#ddd6c5'); s.slab(0, l, top - 1.0, top - 0.5, 0, 0.16, '#cfc7b4'); if (up || hid(l / 2, 2)) return; s.slab(0, l, -2, 0.9, 0, 0.16, '#cfc7b4');
     if (l > 26 && facing(s, M.d) > 0.9) { const n = Math.floor((l - 0.6) / 4.3), w = (l - 0.6) / n; for (let i = 0; i <= n; i++) { const x = 0.3 + i * w; s.slab(x - 0.32, x + 0.32, 0.9, top - 1, 0, 0.3, '#d8d1bf'); s.slab(x - 0.45, x + 0.45, top - 1.5, top - 1, 0, 0.42, '#d8d1bf'); } }
   }, (s, M, g) => { const D = door(M.d, g), c = '#d8d1bf'; D.put(box(5.4, 5.6, 0.7, 0, 2.8, 0.3, c), box(5.9, 0.4, 1.0, 0, 5.75, 0.4, c)); const a = new THREE.Shape().absarc(0, 0, 1.55, 0, Math.PI); D.put(paint(new THREE.ExtrudeGeometry(a, { depth: 0.16, bevelEnabled: false }).translate(0, 2.7, 0.58), GLASS)); leaves(D.put, 2.7, 2.5, 0.62, WHITE); D.add(board(['MEMORIAL HALL'], 4.6, 0.55, '#3a352c', c), 0, 4.95, 0.67); D.put(box(6.4, 0.3, 3.0, 0, -0.12, 1.5, c), box(7, 0.3, 4.0, 0, -0.28, 1.9, '#bfb7a4')); D.put(box(9, 1.3, 0.6, 0, Math.max(...W.buildings.filter(b => b.o === 'Memorial Hall' && b.g === M.g && b.e - b.g < 15).map(b => b.e)) - M.d[4] + 1.1, 0.1, c)); for (const e of [-1, 1]) for (let i = 0; i < 4; i++) bush(i % 2 ? 'gold' : 'round', ...D.at(e * (4.4 + i * 1.7), 1.6), 0.9); });
-  hall('Memorial Hall Arts Complex', (s, b, { l, top }) => { if (l > 1) cap(s, top + 0.8, 0.6, 0.3, '#d8d1bf'); }, (s, M, g) => entry(M, g, { w: 3.4, roof: '#d8d1bf' }));
   hall('Hotel Madison', (s, b, { l, top, up, hid, M }) => {
     if (l < 1) return; cap(s, top + 0.8, 0.7, 0.5, '#efe9da'); if (up || hid(l / 2, 2)) return; const tall = top > 20; if (!tall) { s.slab(0, l, -1.5, 0.9, 0, 0.16, STONE); return; } s.slab(0, l, 4.2, 4.6, 0, 0.35, '#efe9da'); s.slab(0, l, -2, 1.0, 0, 0.2, STONE); s.slab(0, l, top - 4.4, top - 4.1, 0, 0.14, '#efe9da'); if (l > 6) { const n = Math.round(l / 5.4), w = l / n; for (let i = 0; i < n; i++) { const m = (i + 0.5) * w; if (hid(m, 2)) continue; glazed(s, m - w * 0.36, m + w * 0.36, 1.0, 3.9, 4, 2, BRONZE, 0.1); } for (let i = 0; i <= n; i++) s.slab(i * w - 0.4, i * w + 0.4, -2, 4.2, 0, 0.3, STONE); }
   }, (s, M, g) => { const D = entry(M, g, { w: 6, h: 3.3, deep: 6.5, over: 2.2, posts: 2, post: 0.32, thick: 0.9, frame: BRONZE, roof: '#efe9da' }); D.add(board(['HOTEL MADISON'], 6.6, 0.7, '#3b342b', '#efe9da'), 0, 4.0, 6.67); units(g, M, [[-10, 8], [6, -6]]); });
@@ -315,7 +305,6 @@ export function makeFacades({ paint, box, cyl, bar }) {
     const low = heightAt(...D.at(0, 5)) - M.g; D.put(box(22.6, 1.4, 3.3, 0, -0.69, 1.65, '#bdb7a9')); if (low < -0.12) for (let i = 1; i < 3; i++) D.put(box(22.6 - i * 0.1, 1.2, 0.36, 0, low * i / 3 - 0.6, 3.3 + i * 0.36 - 0.18, '#b5afa1'));
   });
   hall('Dukes Dining', (s, b, { l, top, up, hid }) => { if (up || l < 1 || b.w !== 'bronzeglass' || hid(l / 2, 2)) return; cap(s, top + 0.8, 0.7, 0.6, BRONZE); for (const y of [4.2, 8.4]) s.slab(0, l, y - 0.2, y + 0.2, 0, 0.35, BRONZE); const n = Math.round(l / 3.1); for (let i = 0; i <= n; i++) s.slab(i * l / n - 0.09, i * l / n + 0.09, 0, top, 0, 0.45, '#6b5a47'); }, (s, M, g) => entry(M, g, { w: 5, h: 3, deep: 3, frame: BRONZE, roof: '#6b5a47' }));
-  hall('Anthony Seeger Hall', (s, b, { l, top }) => { if (l < 1) return; cap(s, top + 0.8, 0.9, 0.4, '#cfc9ba'); const n = Math.max(1, Math.round(l / 5.4)); for (let i = 0; i <= n && l > 6; i++) s.slab(i * l / n - 0.3, i * l / n + 0.3, -1, top - 0.1, 0, 0.35, BRICK); }, (s, M, g) => entry(M, g, { w: 5, deep: 3, roof: '#cfc9ba', name: 'ANTHONY-SEEGER HALL', size: 0.5 }));
   // From Street View on all three streets round it. a runs down the slope from South Main Street, and b comes out of the front.
   hall('Massanutten Hall', (s, b, { l, top, hid }) => {
     const panel = '#c2bbae', frame = '#e6e7e4', style = b.style; cap(s, top + 0.8, 0.34, 0.14, '#e4e3dc'); if (l < 1.5) return; const F = W.fronts['Massanutten Hall'], ab = x => { const [X, Z] = s.spot(x, 0), dx = X - F.mid[0], dz = Z - F.mid[1]; return [dx * F.run[0] + dz * F.run[1], -dx * F.run[1] + dz * F.run[0]]; }, p = ab(0), q = ab(l), end = Math.abs(p[0] - q[0]) < 1, k = end ? 1 : 0, X = v => l * (v - p[k]) / (q[k] - p[k]), land = x => heightAt(...s.spot(x, 0.8)) - s.y;
@@ -388,7 +377,6 @@ export function makeFacades({ paint, box, cyl, bar }) {
     if (four) { const [x, z] = at(h + 4.6, 3.6), S = door([x, z, F.run[0], F.run[1], heightAt(x, z)], g); for (const e of [-0.62, 0.62]) S.put(box(0.09, 2.2, 0.09, e, 1.0, 0, '#3b332c')); S.put(box(1.16, 1.72, 0.07, 0, 1.16, 0, '#3f362f'), box(1.16, 0.17, 0.09, 0, 1.9, 0, '#3b2c7e'), box(1.16, 0.17, 0.09, 0, 1.06, 0, '#3b2c7e')); S.add(board(['ADMINISTRATIVE', 'COMPLEX'], 1.1, 0.36, '#ffffff', '#3f362f'), 0, 1.56, 0.05); S.add(board(['REAL PROPERTY', 'IT TRAINING CENTER'], 1.1, 0.36, '#ffffff', '#3f362f'), 0, 0.72, 0.05); W.round.push({ x, z, r: 0.5, h: 2 }); }
     if (four) { const S = door([...at(h, -5.35), F.run[0], F.run[1], F.y], g); S.add(board(['IT', 'TRAINING', 'CENTER'], 0.42, 0.6, '#ffffff', '#3b2c7e'), 0, 1.55, 0.06); }
   });
-  for (const name of ['Edith J. Carrier Arboretum Visitor Center']) hall(name, (s, b, { l, top }) => { if (l > 1) { cap(s, top + 0.05, 0.3, 0.35, WHITE); s.slab(0, l, -2, 0.35, 0, 0.1, '#a59e8f'); } }, (s, M, g) => entry(M, g, { w: 2.0, h: 2.4, deep: 2.0, over: 0.8, posts: 1, post: 0.12, frame: WHITE, thick: 0.24 }));
 
   group.add(homes(paint, box, cyl)); return group;
 }

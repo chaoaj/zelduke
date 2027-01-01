@@ -35,19 +35,24 @@ export function hip(x0, x1, z0, z1, y0, y1, c) {
 export const chainLink = () => { const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d'); x.strokeStyle = '#8d9c95'; x.lineWidth = 6; x.beginPath(); x.moveTo(0, 0); x.lineTo(64, 64); x.moveTo(64, 0); x.lineTo(0, 64); x.stroke(); const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return toon({ map: t, transparent: true, side: THREE.DoubleSide, depthWrite: false }); };
 // Bluestone: rough blocks, blue-grey with a little tan. Only the stone-coloured parts of a mesh get the pattern.
 export const STONE = '#8f989b';
+// The same stone in the lighter grey of the Quad halls' walls.
+export const ASHLAR = '#a5a7a1';
 // Glass parts mirror the sky by day, and some of the rooms behind them are lit at night.
 export const GLASS = '#2f4a68';
 // Brick parts get rows of bricks.
 export const BRICK = '#8a4536';
+// The same rows in a warmer, browner brick.
+export const WARM = '#9d5f46';
 export const stoneWork = () => toon({ vertexColors: true }, {
   fPars: 'float pane1;',
   fColor: /* glsl */`
     { vec3 q=diffuseColor.rgb; pane1=step(abs(q.r-.0284),.004)*step(abs(q.g-.0685),.004)*step(abs(q.b-.1384),.005);
       if(pane1>.5){ vec3 dir=normalize(vW-cameraPosition), r=reflect(dir,normalize(cross(dFdx(vW),dFdy(vW)))); r.y=abs(r.y)*.8+.12; diffuseColor.rgb=mix(vec3(.035,.045,.06),skyColor(normalize(r))*.55,.34)*(.85+.3*h31(floor(vW*.45))); } }
-    { vec3 q=diffuseColor.rgb; float is=step(abs(q.r-.275),.02)*step(abs(q.g-.314),.02)*step(abs(q.b-.328),.02);
+    { vec3 q=diffuseColor.rgb; float is=step(abs(q.r-.275),.02)*step(abs(q.g-.314),.02)*step(abs(q.b-.328),.02); is=max(is,step(abs(q.r-.3763),.003)*step(abs(q.g-.3864),.003)*step(abs(q.b-.3564),.003));
       if(is>.5){ float u=dot(vW.xz,vec2(.985,.17)), v=vW.y, row=floor(v/.34), h=h21(vec2(row,3.)), cu=u/(.55+.5*h)+h*7., id=floor(cu), r=h21(vec2(id,row)); vec2 f=vec2(fract(cu),fract(v/.34)); vec3 st=q*mix(.70,1.30,r); st=mix(st,q*vec3(1.35,1.15,.86),step(.80,h21(vec2(row,id)))*.7);
         float w=max(fwidth(u),fwidth(v)), gap=smoothstep(0.,.08,min(min(f.x,1.-f.x)*(.55+.5*h)/.34,min(f.y,1.-f.y))); diffuseColor.rgb=mix(q,st*mix(.62,1.,gap),smoothstep(.20,.04,w)); }
-      else if(step(abs(q.r-.2542),.004)*step(abs(q.g-.0595),.004)*step(abs(q.b-.0369),.004)>.5){ q=vec3(.232,.103,.074); vec3 nn=cross(dFdx(vW),dFdy(vW)); float row=floor(vW.y/.105), c=(abs(nn.x+nn.z)>abs(nn.x-nn.z)*1.7?vW.x-vW.z:vW.x+vW.z)*.71/.24+.5*mod(row,2.), r=h21(vec2(floor(c),row)); vec2 f=vec2(fract(c),fract(vW.y/.105)); float w=max(fwidth(c),fwidth(vW.y/.105)), gap=smoothstep(0.,.10+w,min(f.x,1.-f.x)*2.)*smoothstep(0.,.16+w,min(f.y,1.-f.y)); diffuseColor.rgb=mix(q*1.12,mix(vec3(.42,.38,.33),q*mix(.72,1.35,r),gap),smoothstep(.34,.07,w)); }
+      float warm=step(abs(q.r-.3372),.004)*step(abs(q.g-.1144),.004)*step(abs(q.b-.0612),.004);
+      if(is>.5){} else if(warm+step(abs(q.r-.2542),.004)*step(abs(q.g-.0595),.004)*step(abs(q.b-.0369),.004)>.5){ q=mix(vec3(.232,.103,.074),vec3(.300,.140,.092),warm); vec3 nn=cross(dFdx(vW),dFdy(vW)); float row=floor(vW.y/.105), c=(abs(nn.x+nn.z)>abs(nn.x-nn.z)*1.7?vW.x-vW.z:vW.x+vW.z)*.71/.24+.5*mod(row,2.), r=h21(vec2(floor(c),row)); vec2 f=vec2(fract(c),fract(vW.y/.105)); float w=max(fwidth(c),fwidth(vW.y/.105)), gap=smoothstep(0.,.10+w,min(f.x,1.-f.x)*2.)*smoothstep(0.,.16+w,min(f.y,1.-f.y)); diffuseColor.rgb=mix(q*1.12,mix(vec3(.42,.38,.33),q*mix(.72,1.35,r),gap),smoothstep(.34,.07,w)); }
       else diffuseColor.rgb*=.95+.09*vnoise(vW.xz*2.3+vW.y*1.7); }`,
   fLight: 'outgoingLight=mix(outgoingLight,diffuseColor.rgb*(uSunCol*.25+uHorizon*.55),pane1*.55)+vec3(1.5,.92,.42)*pane1*step(.5,h31(floor(vW*.45)+3.))*smoothstep(.25,.9,uNight)*.8; if(diffuseColor.r>.90&&diffuseColor.b>.45&&diffuseColor.b<.70) outgoingLight=mix(outgoingLight,vec3(2.4,1.75,.95),smoothstep(.2,.8,uNight)); outgoingLight+=diffuseColor.rgb*uHorizon*.10;',
 });

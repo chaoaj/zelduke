@@ -1,6 +1,6 @@
 # Building out campus
 
-Version 0.5.13 has the first five sections finished: the Quad, the Lake Area, Bridgeforth Stadium, Warner Commons and the Village. The other sections have their land, streets, grounds and detailed building outsides, but no rooms, people or quests of their own yet. One section at a time gets finished, and each one raises the middle number. Next is Hillside, 0.6.0.
+Version 0.5.17 has the first five sections finished: the Quad, the Lake Area, Bridgeforth Stadium, Warner Commons and the Village. The other sections have their land, streets, grounds and detailed building outsides, but no rooms, people or quests of their own yet. One section at a time gets finished, and each one raises the middle number. Next is Hillside, 0.6.0.
 
 Section names follow [JMU's campus map](https://map.jmu.edu) where it has them.
 
@@ -162,6 +162,10 @@ The Forbes Center's other four theaters stay closed for now, so the theater ques
 - **0.0.9: Lake crossings and the Quad's details.** Done. The Newman Lake footbridge and road, the maple by Kissing Rock, the brick court with its seal, and porches you can walk end to end.
 - **0.0.10: The Lake Area's halls.** Done. Hartman Hall from photos, with its grounds, and true shapes and materials for Showker, Eagle, Shorts, Sonner, Lakeview, the Tree Houses and Greek Row.
 - **0.5.9: King Hall, the cube and the title.** Done. King Hall's front from Street View and an aerial photo, an even 3 x 3 x 3 cube at Duke Hall with a game of three in a row inside it, eight prongs on the kalimba, a new name, and a title picture that shows while the game loads.
+- **0.5.15: King Hall's second floor.** Done. Rooms 236, 246, 251 and 260 match the building today, which is newer than the published plans.
+- **0.5.17: D-Hall and the backs of the Quad.** Done. D-Hall follows photos of all four sides. Harrison Hall's back entrance follows a photo, and twelve other halls have backs in its style.
+- **0.5.16: outsides from photos.** About 50 buildings from the list below, by Street View, photos on the web and pictures from above. The rest stay on the list.
+- **0.5.14: Wilson Hall's plaza.** Done. The flower bed on the paving is gone.
 - **0.5.13: No more mixed versions.** Done. `tools/stamp.py` tags every file in `index.html`, and the title screen has a Load fresh files button for when campus can't load. Hanson Field stays open: `OPEN` in `tools/massing.py` lists fields with no trees.
 - **0.5.12: Bosses, trees and porches.** Done. Old Kettle, the Turf Titan and the Glitch have detailed, jointed bodies (`js/machines.js`, `js/titan.js`). The Quad's trees follow an aerial photo, a little thinner. Alger, Harper Allen-Lee and Darcus Johnson Halls have one long porch each. Frames are capped at 60 a second, the sky is drawn last, trees are drawn nearest first, and grass uses under half the triangles. Next for speed: measure on a real phone and on a Mac at High.
 - **0.5.11: Eighty dungeons, and a campus that loads as you walk.** Done. Floor plans are made by rule in `js/plans.js` to fit each building's outline and number of floors, so only King Hall and EnGeo match real rooms. `js/regions.js` builds and takes down the detail. Outside: the Driver Drive tunnel, Carrier Library, Roop Hall, King Hall's stairs, and the railings by White Hall.
@@ -184,42 +188,57 @@ Still to do, in any order:
 
 ## Buildings that still need work outside
 
-Checked against [JMU's building list](https://www.jmu.edu/directory/buildings/index.shtml) of 155 entries on December 31, 2026. Tick a line when it matches photos.
+Checked against [JMU's building list](https://www.jmu.edu/directory/buildings/index.shtml) of 155 entries on December 31, 2026. Each ticked line was compared with photos, Street View or pictures from above on January 1, 2027. One clear photo of each side named here is enough to fix what is left.
 
-**No photo work yet: windows, doors and colors are guesses or follow one rule**
+**Done in 0.5.16**
 
-| Done | Building | Section | What is there now |
+| Done | Building | Section | What it follows, and what is still by eye |
 |---|---|---|---|
-| [ ] | Anthony-Seeger Hall | Grace Street | Windows, entrance and colors are guesses |
-| [ ] | Memorial Hall Arts Complex | West Campus | Windows and entrance are guesses |
-| [ ] | Services Annex | West Campus | A plain metal shed. Trees hide it on Street View |
-| [ ] | JMAC 2 | West Campus | Built like JMAC 4. Only seen from far away |
-| [ ] | The Hub (D-Hub on JMU's list) | The Village | No clear photo found |
-| [ ] | Cardinal House | The Village | Repeating windows only |
-| [ ] | Hillcrest Annex | Warner Commons | Drawn as part of Hillcrest Hall |
-| [ ] | Edith J. Carrier Arboretum Visitor Center (Frances Plecker Education Center) | The Arboretum | Windows, porch and pavilion are guesses |
-| [ ] | East Campus Power Plant | Convocation and UREC | A plain metal box with stacks |
-| [ ] | The Tree Houses: Cedar, Dogwood, Magnolia and Oak | The Lake Area | All four follow one rule |
-| [ ] | Greek Row's 12 houses: Alpha Delta Pi, Alpha Phi, Alpha Sigma Alpha, Alpha Sigma Tau, Delta Gamma, Kappa Alpha Theta, Phi Mu, Phi Sigma Sigma, Sigma Kappa, Tri-Delta, Tri-Sigma and Zeta Tau Alpha | The Lake Area | All twelve follow one rule |
-| [ ] | Mauck Stadium, Veterans Memorial Park and Sentara Park buildings | Several | Dugouts, gatehouses and concession stands are simple boxes |
+| [x] | Frederikson, Hanson, Chappelear, Weaver, White, Huffman, Garber and Dingledine Halls | The Village | Street View from Bluestone and Carrier Drives, and a picture from above. The courts inside are guesses |
+| [x] | Potomac Hall | The Village | The architects' and JMU's photos of all sides |
+| [x] | The Hub | The Village | Street View from Duke Drive and lot R1. The sign over the door is made up |
+| [x] | Cardinal House | The Village | Street View of the front and the back |
+| [x] | Anthony-Seeger Hall | Grace Street | Street View from South Main and Grace Streets. The side by the parking lot is by eye |
+| [x] | Memorial Hall Arts Complex | West Campus | Street View of both ends. A second block that isn't there is gone |
+| [x] | Veterans Memorial Park | West Campus | JMU Athletics' photos of the press boxes and seats |
+| [x] | Greek Row's 12 houses and the 4 Tree Houses | The Lake Area | JMU's photo across the lake. Street View doesn't go there, so each house's own shape is worked out from its outline |
+| [x] | Hartman, Eagle and Shorts Halls | The Lake Area | The architects' and JMU's photos |
+| [x] | Lakeview and Sonner Halls, lake sides | The Lake Area | Photos across the lake. Their land sides were done before |
+| [x] | Power Plant | Bridgeforth Stadium | The builder's photos. The yard next door follows a picture from above |
+| [x] | Bookstore | Bridgeforth Stadium | Photos of the front. Street View shows the loading gate |
+| [x] | Hoffman Hall | The Quad | Photos of its white pergola. In the game it stands about 4 metres from its real spot |
+| [x] | Harrison Hall and its annex | The Quad | Photos of the arched window and entrance. Moved in 0.5.17 to the side that faces Roop Hall, where an aerial photo shows it |
+| [x] | D-Hall (0.5.17) | Warner Commons | Photos of all four sides. Windows at the north end of the Bluestone Drive side are by eye |
+| [x] | Frye Building | The Quad | Street View of two sides. It already matched |
+| [x] | Alger Hall, front | The Quad | Photos from its opening. It already matched |
+| [x] | Bell, Hillside and McGraw-Long Halls | Hillside | JMU's photos of both sides. They already matched, apart from the brick's color |
+| [x] | Paul Jennings Hall | Convocation and UREC | Photos of the lawn side and its lounge |
+| [x] | East Campus Power Plant | Convocation and UREC | A picture from above and two photos from far away. Doors and windows are by eye |
+| [x] | Edith J. Carrier Arboretum Visitor Center (Frances Plecker Education Center) | The Arboretum | Photos of the front and the paving. The back is by eye |
+| [x] | Ballard Deck | Skyline | The tower at East Campus Drive. Any other tower is missing |
+| [x] | Sentara Park | University Park | JMU Athletics' photos. Window and door counts are by eye |
 
-**The front follows photos, and the rest needs work**
+**Still to do**
 
 | Done | Building | Section | What is missing |
 |---|---|---|---|
-| [ ] | Potomac Hall | The Village | Everything but the front repeats |
-| [ ] | Power Plant | Bridgeforth Stadium | Pipes and yard |
-| [ ] | Bookstore | Bridgeforth Stadium | Back and loading side |
-| [ ] | Paul Jennings Hall | Convocation and UREC | Courtyard side |
-| [ ] | Chandler, Chesapeake and Shenandoah Halls | Skyline | Lobbies and backs |
+| [ ] | Services Annex | West Campus | A plain metal shed. Trees hide it on Street View |
+| [ ] | JMAC 2 and JMAC 4 | West Campus | Backs and far ends. Seen only from far away and from above |
+| [ ] | Hillcrest Annex | Warner Commons | Drawn as part of Hillcrest Hall |
+| [ ] | Johnston Hall | The Quad | Its front door |
+| [ ] | Backs of the Quad's halls, apart from Harrison Hall | The Quad | Harper Allen-Lee, Alger, Gabbin, Johnston, Sheldon, Alumnae, Moody, Converse, Cleveland, Gifford, Wayland and Logan have a back door modeled on Harrison Hall's, not on photos of their own. Darcus Johnson, Wampler, Keezell, Hoffman and Wilson still need photos too |
+| [ ] | Harper Allen-Lee Hall | The Quad | Its porch copies Alger Hall's |
+| [ ] | Carrier Library | The Quad | The east and west sides between the two new fronts |
+| [ ] | Grafton-Stovall Theatre | Warner Commons | The lobby now follows photos. Which side it is on is still a guess, and so is the back |
+| [ ] | Chandler, Chesapeake and Shenandoah Halls | Skyline | Photos show the ends and lobbies, and they match in outline. Details of the lobbies |
 | [ ] | East Campus Dining Hall | Skyline | Terrace and back |
-| [ ] | Ballard Deck | Skyline | Stair towers |
-| [ ] | Leeolou Alumni Center | East Campus | Porches and garden side |
+| [ ] | Leeolou Alumni Center | East Campus | The entrance follows a photo. The garden side and back don't |
 | [ ] | Bioscience, Physics/Chemistry and Engineering/Geosciences | East Campus | Backs and rooftop equipment |
-| [ ] | Bell, Hillside and McGraw-Long Halls | Hillside | Backs and courtyards |
-| [ ] | Hoffman, Johnston, Frye and Harrison Hall Annex | The Quad | Their front doors are guesses |
-| [ ] | Grafton-Stovall Theatre | Warner Commons | Which side has the lobby, and the back |
-| [ ] | D-Hall | Warner Commons | The side away from the train tracks |
+| [ ] | Showker Hall | The Lake Area | North and west sides |
+| [ ] | Forbes Center and Student Success Center | Grace Street | Back walls |
+| [ ] | Massanutten Hall and the small West Campus houses | West Campus | Backs |
+| [ ] | Monument Avenue houses | West Campus | Backs, the five at the west end, and the corner house at Crawford Avenue |
+| [ ] | Mauck Stadium | The Village | Its small buildings are simple boxes |
 
 **On JMU's list, but only an unnamed shape in the game, or not there at all**
 
@@ -271,13 +290,13 @@ These came from my reading of the map, not from a survey. Someone who walks camp
 - [ ] **Stadium, UREC and tunnel.** Their layout follows photos and maps, but the heights and small measurements are by eye.
 - [ ] **Wall and roof colors.** Bluestone, brick, buff and tile are matched by type. The Quad, Warner Commons, Holland Yates Hall, the Student Success Center, the Forbes Center, UREC, the stadium and most halls in the other sections are checked against photos.
 - [ ] **Carrier Drive bridge.** Its length, width, two spans and pier follow the National Bridge Inventory and aerial photos. The lamps, fence, beams and slopes are by eye.
-- [ ] **D-Hall's far side.** Only the front that faces the train tracks follows a photo.
+- [ ] **D-Hall's sizes.** All four sides follow photos, but heights, the number of window panes and the stairs at the west corner are by eye.
 - [ ] **Newman Lake's crossings.** Shapes and places come from an aerial photo. There were no photos from the ground, so the rails, the deck boards and the wall's stone are by eye.
 - [ ] **The seal.** The medallion in the brick court is this game's own design, not the university's seal.
 - [ ] **Inside the parking decks.** The outsides, floor heights and ways in follow photos and the map. The single ramp up the middle, the columns and the stalls are made up, so every deck works the same way.
 - [ ] **Backs of the newer halls.** Which side of Grafton-Stovall Theatre has the lobby is a guess. So are the back walls of the Forbes Center and the Student Success Center, and the rooms' windows on both.
 - [ ] **Purcell Park.** Kids Castle follows photos of the new one, but its walkways are simpler than the real ones.
-- [ ] **Backs of the Quad's halls.** The fronts follow photos, most of them from 2013 to 2019. Few photos show the backs, so their windows repeat the front's pattern. Porch sizes, step counts and chimney spots are by eye. The front doors of Hoffman, Johnston, Frye and Harrison Hall Annex are guesses.
+- [ ] **Backs of the Quad's halls.** The fronts follow photos, most of them from 2013 to 2019. Only Harrison Hall's back follows a photo. Twelve others have a back door modeled on it, and the rest repeat the front's windows. Porch sizes, step counts and chimney spots are by eye. The front doors of Hoffman, Johnston, Frye and Harrison Hall Annex are guesses.
 - [ ] **Sand courts.** The ones at Shorts Hall and Shenandoah Hall come from an aerial photo, so check that they are still there.
 - [ ] **Front doors.** The game puts each one on the wall nearest a path. Some will be on the wrong side.
 - [ ] **Trees.** Some woods are mapped or outlined by eye. The rest are scattered by rule. JMU has a [tree inventory](https://www.jmu.edu/facmgt/gis/maps-data.shtml) that could place them properly.

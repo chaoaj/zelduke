@@ -18,16 +18,16 @@ BASE = {
     'Mr. Chips': (1, 4.5, BRICK, BROWN, GABLE), 'Grace Street Parking Deck': (8, 25, 'greydeck', FLAT, LEVEL), 'Cantrell Avenue Parking Deck': (3, 9, 'brickdeck', FLAT, LEVEL), 'Wine-Price Building': (4, 14, BRICK, FLAT, LEVEL),
     # Grace Street
     'Duke Hall': (3, 12, STONE, FLAT, LEVEL), 'Forbes Center for the Performing Arts': (2, 11, STONE, FLAT, LEVEL), 'Holland Yates Hall': (2, 8, BRICK, FLAT, LEVEL), 'Student Success Center': (5, 23, BRICK, FLAT, LEVEL), 'Health and Behavioral Studies': (6, 25, WHITE, FLAT, LEVEL),
-    'Hotel Madison': (8, 29, PALE, FLAT, LEVEL), 'Mason Street Parking Deck': (4, 13, DECK, FLAT, LEVEL), 'Anthony Seeger Hall': (2, 8, BRICK, FLAT, LEVEL), 'University Services Building': (2, 9, BRICK, FLAT, LEVEL), 'Apartments on Grace': (4, 13, BRICK, GREY, HIP),
+    'Hotel Madison': (8, 29, PALE, FLAT, LEVEL), 'Mason Street Parking Deck': (4, 13, DECK, FLAT, LEVEL), 'Anthony Seeger Hall': (1, 3.4, BRICK, FLAT, LEVEL), 'University Services Building': (2, 9, BRICK, FLAT, LEVEL), 'Apartments on Grace': (4, 13, BRICK, GREY, HIP),
     'Warsaw Avenue Parking Deck': (6, 19, DECK, FLAT, LEVEL), 'Chesapeake Avenue Deck': (6, 19, DECK, FLAT, LEVEL),
     # West Campus
-    'Memorial Hall': (2, 10, BUFF, FLAT, LEVEL), 'Memorial Hall Arts Complex': (1, 5.5, BRICK, FLAT, LEVEL), 'Massanutten Hall': (3, 11, BRICK, FLAT, LEVEL), 'Foundation Hall': (5, 18, BRICK, LIGHT, LEVEL), 'Harrisonburg Army National Guard': (1, 7, BRICK, FLAT, LEVEL),
+    'Memorial Hall': (2, 10, BUFF, FLAT, LEVEL), 'Memorial Hall Arts Complex': (1, 3.9, METAL, 'white', GABLE), 'Massanutten Hall': (3, 11, BRICK, FLAT, LEVEL), 'Foundation Hall': (5, 18, BRICK, LIGHT, LEVEL), 'Harrisonburg Army National Guard': (1, 7, BRICK, FLAT, LEVEL),
     # Stadium
     'Champions Drive Parking Deck': (6, 19, DECK, FLAT, LEVEL), 'Godwin Hall': (3, 12, BRICK, FLAT, LEVEL), 'Bookstore': (2, 7, BRICK, SLATE, HIP), 'Power Plant': (2, 8, BRICK, TILE, HIP),
     # Lake
     'Shorts Hall': (5, 15.5, BRICK, FLAT, LEVEL), 'Eagle Hall': (8, 25, BRICK, FLAT, LEVEL), 'Showker Hall': (5, 20, BRICK, LIGHT, LEVEL), 'Lakeview Hall': (2, 8, BRICK, FLAT, LEVEL), 'Sonner Admissions Hall': (2, 9, STONE, BROWN, HIP),
     # Village and Hillside
-    'Potomac Hall': (5, 16.5, BRICK, SLATE, HIP), 'The Hub': (2, 10, METAL, LIGHT, HIP), 'Cardinal House': (1, 4, BRICK, SLATE, HIP),
+    'Potomac Hall': (5, 16.5, BRICK, SLATE, HIP), 'The Hub': (2, 10, METAL, LIGHT, HIP), 'Cardinal House': (1, 2.9, BRICK, SLATE, GABLE),
     # Across I-81
     'University Recreation Center (UREC)': (2, 11, TAN, FLAT, LEVEL), 'Convocation Center': (1, 6.6, PALE, FLAT, LEVEL), 'Paul Jennings Hall': (5, 17, TAN, LIGHT, LEVEL), 'East Campus Power Plant': (2, 9, PALE, FLAT, LEVEL),
     'Chandler Hall': (5, 16.5, PALE, FLAT, LEVEL), 'Chesapeake Hall': (5, 16.5, PALE, FLAT, LEVEL), 'Shenandoah Hall': (6, 19, PALE, FLAT, LEVEL), 'East Campus Dining Hall (E-Hall)': (2, 11, PALE, FLAT, LEVEL), 'Atlantic Union Bank Center': (2, 9.5, TAN, LIGHT, LEVEL),
@@ -37,7 +37,10 @@ BASE = {
 }
 
 # Parts of an outline that differ from the rest. Points on the ground: (corners, floors, metres, wall, roof, shape)
+def plant(a0, a1, b0, b1): return [(round(411.7 + a * .642 - b * .767, 1), round(242 + a * .767 + b * .642, 1)) for a, b in ((a0, b0), (a1, b0), (a1, b1), (a0, b1))]      # the steam plant on Driver Drive, along its north-east wall and back from it
 CUT = {
+    'East Campus Power Plant': [(plant(22, 38, 9, 62), 3, 13.5, PALE, FLAT, LEVEL), (plant(-2, 38, -2, 20.5), 2, 9, PALE, WHITE, LEVEL), (plant(38, 72, -2, 9.6), 1, 3.4, METAL, FLAT, LEVEL), (plant(-2, 22, 20.5, 64), 1, 4.2, PALE, FLAT, LEVEL)],
+    'Anthony Seeger Hall': [([(-593, -788), (-578.3, -800), (-555, -783), (-566, -762), (-571.6, -764)], 2, 6.6, BRICK, FLAT, LEVEL), ([(-642.2, -835), (-621, -820), (-648, -780), (-672, -795)], 2, 6.6, BRICK, FLAT, LEVEL)],
     'Duke Hall': [([(-452.5, -674), (-416.7, -716), (-399.4, -702.6), (-435.2, -660)], 3, 12.5, STONE, TILE, HIP)],
     'Miller Hall': [([(-434, -622), (-421, -643), (-372, -610), (-409, -600)], 2, 8, STONE, FLAT, LEVEL)],
     'Carrier Library': [([(-361, -509), (-329, -542), (-301, -516), (-328, -485)], 3, 12.5, STONE, TILE, HIP)],
@@ -54,6 +57,9 @@ CUT = {
     'Bioscience Building': [([(681, 89), (705, 80.5), (724, 81), (717, 109), (693, 108), (686, 97)], 1, 6, GLASS, SLATE, LEVEL)],
     'Rose Library': [([(869, -2), (919.5, -2), (919.5, 31), (869, 31)], 5, 21, BRICK, FLAT, LEVEL)],
 }
+
+# Front doors that photos put somewhere else than the wall nearest a path: (x, z, which way it faces)
+DOORS = {'Bookstore': (-202.25, -231.9, -.967, .256), 'Power Plant': (-475.95, -240.6, -1, .045), 'Anthony Seeger Hall': (-573.0, -761.8, .83, .56), 'The Hub': (187.1, -313.2, -.97, .24), 'Cardinal House': (506.0, -368.6, .699, .714), 'Memorial Hall Arts Complex': (-848.9, -1368.0, .82, .57)}
 
 # Things standing on, or higher than, the main roof. Roof corners as drawn: (corners, bottom, top, wall, roof, shape)
 def ring(x, z, rx, rz=None, n=20, turn=0):
@@ -75,7 +81,6 @@ ADD = {
     'Hotel Madison': [(box(-460, -829, 9, 9, QUAD), 0, 31, PALE, TILE, HIP), (box(-433.5, -811, 9, 9, QUAD), 0, 31, PALE, TILE, HIP), (box(-406, -847, 10, 10, QUAD), 0, 31, PALE, TILE, HIP)],
     'Miller Hall': [([(-411, -653), (-406, -659), (-368, -629), (-374, -622)], 13, 15.5, STONE, FLAT, LEVEL)],
     'Memorial Hall': [([(-879, -1269), (-860, -1236), (-887, -1215), (-906, -1249)], 10, 18, WHITE, FLAT, LEVEL), (box(-874, -1181, 3), 14, 23, BUFF, FLAT, LEVEL)],
-    'Memorial Hall Arts Complex': [([(-954, -1385), (-921, -1372), (-932.5, -1349), (-961, -1361)], 5, 11, BRICK, FLAT, LEVEL)],
     'Godwin Hall': [([(-277.4, -156.5), (-259, -161), (-246.5, -110), (-265, -102.5)], 12, 16, BRICK, FLAT, LEVEL)],
     'University Recreation Center (UREC)': [([(57, 75), (121, 53), (134, 90), (70, 112)], 5.8, 9.4, TAN, SLATE, HIP), ([(63, 119), (149, 90), (162, 127), (75, 153)], 5.8, 9.4, TAN, SLATE, HIP), (box(97, 71, 34, 5, -0.33), 9.4, 15.8, GLASS, LIGHT, GABLE), (box(114, 109, 44, 5, -0.33), 9.4, 16.3, GLASS, LIGHT, GABLE), (box(82, 62.5, 7, 7, -0.33), 1, 4, GLASS, LIGHT, HIP)],
     'East Campus Dining Hall (E-Hall)': [(ring(629, 324, 7.5), 0, 16, GLASS, FLAT, LEVEL)],
@@ -86,7 +91,7 @@ ADD = {
     'Bioscience Building': [(box(698, 34, 15, 56, 0.09), 20, 23.5, PALE, FLAT, LEVEL)],
     'Rose Library': [(box(890, -5, 28, 18), 21, 25, METAL, LIGHT, LEVEL)],
     'Festival Conference and Student Center': [([(802, 133), (830, 137), (826, 174), (795, 172)], 9, 15, PALE, FLAT, LEVEL), (ring(757, 151, 14.5), 0, 13.5, PALE, FLAT, LEVEL)],
-    'The Hub': [(box(197, -358, 48, 5, -0.24), 0, 8, METAL, SLATE, LEVEL)],
+    'The Hub': [(box(218.5, -358.4, 34, 7.6, -0.24), 0, 4.0, WHITE, FLAT, LEVEL)],
     'Burruss Hall': [(box(-325, -613, 11, 11, QUAD), 0, 14, STONE, FLAT, LEVEL)],
     'Warsaw Avenue Parking Deck': [(box(-745, -701, 8, 8, QUAD), 0, 23, STONE, FLAT, LEVEL), (box(-838, -702, 7, 7, QUAD), 0, 23, STONE, FLAT, LEVEL)],
 }
@@ -111,15 +116,16 @@ EXTRA = [
     (None, 'West Campus', [(-791, -1421), (-784, -1424), (-776.5, -1391), (-783, -1390)], 2, 0, 8, BRICK, FLAT, LEVEL),
     (None, 'West Campus', [(-779, -1326), (-772, -1324), (-770, -1297), (-776.5, -1297)], 2, 0, 7, BRICK, FLAT, LEVEL),
     # Sentara Park, the track and field stadium
-    (None, 'University Park', [(-97.8, 1534), (-86.4, 1529), (-62.6, 1595), (-72.5, 1599)], 1, 0, 6, STONE, TEAL, GABLE),
-    (None, 'University Park', [(-108, 1508), (-98, 1503), (-90.4, 1525), (-100.3, 1529.5)], 1, 0, 5, STONE, TEAL, GABLE),
-    (None, 'University Park', [(-64, 1607), (-52.4, 1602), (-43, 1622), (-54, 1627)], 1, 0, 5, STONE, TEAL, GABLE),
+    (None, 'University Park', [(-97.8, 1534), (-86.4, 1529), (-62.6, 1595), (-72.5, 1599)], 1, 0, 6.6, TAN, FLAT, LEVEL),
+    (None, 'University Park', [(-108, 1508), (-98, 1503), (-90.4, 1525), (-100.3, 1529.5)], 1, 0, 3.6, TAN, TEAL, GABLE),
+    (None, 'University Park', [(-64, 1607), (-52.4, 1602), (-43, 1622), (-54, 1627)], 1, 0, 3.6, TAN, TEAL, GABLE),
 ]
 
 # Halls made of gabled blocks. Each block: (x0, x1, z0, z1, floors) in the hall's own directions, about its middle. The ridge runs along z.
 GABLES = {
     'Hillside Hall': (86.1, (-41.0, -463.6), TAN, BROWN, [(-7.5, 4.1, -57.5, -28.7, 3), (-12.9, 0.1, -28.7, 12.5, 4), (-7.4, 4.7, 12.5, 56.9, 3), (0.1, 20.6, -6.2, 18.9, 2)]),
     'Bell Hall': (86.0, (72.5, -508.0), TAN, BROWN, [(-13.3, -0.8, -34.2, -0.7, 3), (-6.3, 5.3, -0.7, 38.7, 4), (4.6, 20.4, -11.6, 5.7, 2)]),
+    'Power Plant': (-2.6, (-454.5, -246.5), PALE, TILE, [(-21.7, -4.3, -10.3, 10.3, 2), (-4.3, 21.7, -9.0, 9.3, 1.9)]),
     'McGraw-Long Hall': (87.8, (150.1, -487.6), TAN, BROWN, [(-5.7, 5.9, -50.4, -22.9, 3), (-12.9, -0.1, -22.9, 11.1, 4), (-6.2, 6.6, 11.1, 50.7, 3), (4.0, 21.9, -6.5, 17.6, 2)]),
 }
 # The Village: every hall is a pinwheel of three tall blocks and one low one, so the blocks are worked out from each outline.
@@ -190,8 +196,17 @@ UREC = {'mid': (75.25, 44.25), 'axis': (0.9367, -0.3502), 'risers': 7, 'ramp': 0
 BLANK = ['Grafton-Stovall Theatre']                                                 # brick walls with no windows
 WARREN = {'mid': (-203.4, -383.6), 'axis': (0.645, -0.764), 'half': (21.0, 14.7), 'ends': 4.2, 'glass': 5.0, 'top': 11.0, 'tower': (15.5, -11.5, 8, 8, 14.5)}
 TAYLOR = {'mid': (-143.3, -408.2), 'axis': (0.996, -0.0885), 'half': (18.2, 10.6), 'crown': 12.4, 'top': 15.4}
-# D-Hall's front faces the train tracks. floor: up to the terrace. roof: how far the big roof reaches: along from, to, out from, to.
-DHALL = {'mid': (-299.7, -313.45), 'axis': (0.6424, -0.7664), 'half': 24.6, 'y': 30.7, 'floor': 5.2, 'eave': 13.4, 'terrace': 7.5, 'clock': 18.4, 'roof': (-24.4, 27.5, -58, -5.6)}
+# D-Hall, from six photos of all four sides, and from above. Its front faces the train tracks. Places are in its own directions: along the front, then out of it.
+# ground, upper: the stone floors. front: the glass dining room on its arches, clear of the ground below 'beam'. flat: its roof. top: the floor under the red roof, with an open loggia at one corner.
+DHALL = {'mid': (-299.7, -313.45), 'axis': (0.6424, -0.7664), 'half': 24.6, 'y': 30.7, 'floor': 5.2, 'beam': 4.5, 'flat': 11.0, 'eave': 15.8, 'clock': 20.8, 'porch': 3.9, 'door': (30.9, -9.3),
+         'ground': [(-15, -6.4), (24.6, -6.4), (24.6, -11.5), (30, -11.5), (30, -20.2), (41.9, -20.2), (41.9, -63.6), (40, -63.6), (40, -66), (41.5, -66), (41.5, -74.5), (-9, -74.5), (-9, -72.6), (-22.5, -72.6), (-22.5, -33), (-19.5, -33), (-19.5, -9), (-15, -9)],
+         'upper': [(-15, -8.9), (24.6, -8.9), (24.6, -11.5), (30, -11.5), (30, -20.5), (38.9, -20.5), (38.9, -63.6), (40, -63.6), (40, -66), (41.5, -66), (41.5, -74.5), (-9, -74.5), (-9, -72.6), (-22.5, -72.6), (-22.5, -33), (-19.5, -33), (-19.5, -8.9)],
+         'front': (-15, 24.6, -9, 0), 'terraces': [[(-6.5, -.1), (16.4, -.1), (16.4, 5), (-6.5, 5)], [(-24.6, -27), (-19.5, -27), (-19.5, -8.95), (-15, -8.95), (-15, -5.2), (-24.6, -5.2)]],
+         'top': (-19.5, 25, -57, -11.5), 'loggia': (-19.5, -14.6, -24.4, -11.5), 'clad': [(-19.7, -19.3, -57.2, -24.4), (-19.7, -14, -57.2, -56.8), (-19.5, -14.4, -24.6, -24.2)], 'roof': (-22.6, 27.8, -59.8, -8.2), 'well': (-12, 17.2, -49.2, -18.8),
+         'stair': (-23.4, -14, -34.6, -27), 'tower': (25.8, 36.2, -21, -10.9), 'side roof': (38.4, 42.7, -64.1, -20.3), 'porches': [(28.8, 33, -11, -9.4), (36.1, 37.7, -18.2, -14)],
+         'pads': [((-16, 38, -8, .6), .55, 5), ((36, 42.5, -19, -4), .75, 4), ((-26, -14, -25, -6), .3, 3), ((25.5, 41.5, -82, -74), 4.95, 4)], 'posts': [(-22.6, -18.7), (-22.6, -11)],
+         'tables': [(44.6, -23), (47.4, -24.6), (44.6, -27), (47.4, -28.6), (44.6, -31), (47.4, -32.6), (44.6, -35), (47.4, -36.6)], 'walls': [(50, -20, 50, -39, 1.2), (43, -39, 50, -39, 2.2)],
+         'steps': (-23.9, -67, 2.8, 7, 1.44, 4), 'paved': [(-17, 24.6, -6.4, .6), (-25, -15, -9.5, -5), (24.6, 46, -11, 1), (36, 46, -20.3, -11), (42, 50, -39, -20.3), (28.2, 34.2, -93, -74.5)]}
 
 # ---------- HOLLAND YATES HALL ----------
 # From Google Street View (November 2026), a JMU news photo from 2017 and an aerial photo. The front faces East Grace Street.
@@ -271,7 +286,7 @@ QUADS = {
     'Music Building': dict(face='SW', floors=3, lh=3.7, base=.5, parts=[flat(-24, 10.9, -38, -19.7, 10.6, roof=SLATE), flat(-31, -22.0, -19.8, -14, 4.6, roof=LIGHT)], void=[(-31, -22.0, -14, 1)], round=(-26.6, -10.8, 5.6, 6.4), fronts=[dict(k='stoop', a=4, b=0, w=7.6, d=2.0, sw=7.0, door='tall', cols=1)]),
     'Miller Hall': dict(face='SW', floors=3, lh=4.2, base=.4, wall=AGGREGATE, roof=SLATE, parts=[flat(-20, 3, -24.4, 1, 6.4, AGGREGATE, SLATE), flat(2, 17.3, -24.3, 1, 8.8, AGGREGATE, SLATE)], dome=(-9, -13, 5.1, 6.4), fronts=[dict(k='stoop', a=24, b=-24.3, w=7.0, d=2.0, sw=7.0, door='glass', hood='canopy')]),
     'Frye Building': dict(face='SE', floors=2, lh=3.6, base=.3, wall=PANEL, roof=SLATE, only=1, add=[flat(-14.8, 14.8, -13.6, -1.7, 3.4, AGGREGATE, SLATE), flat(-16.1, 16.1, -15.1, 0, 7.8, PANEL, SLATE, foot=3.3, plain=1)], fronts=[dict(k='stoop', a=-3, b=-1.7, w=4.0, d=1.6, sw=4.0, door='double')]),
-    'Hoffman Hall': dict(face='NE', floors=3, lh=3.6, base=.4, roof=LIGHT, fronts=[dict(k='stoop', a=-25, b=0, w=5.6, d=2.2, sw=5.6, door='glass', hood='canopy')]),
+    'Hoffman Hall': dict(face='NE', floors=3, lh=3.6, base=.4, roof=LIGHT, parts=[flat(-36.6, -13.3, -23.6, .2, 4.3, 'bronze', SLATE)], fronts=[dict(k='pergola', a=-18.6, b=0, w=7.6, d=4.8, sw=6.6)]),
     'Carrier Library': dict(face='NW', floors=2, lh=4.5, base=1.6, cap=3.6, void=[(-8.8, 8.8, -2.0, 1)], fronts=[dict(k='temple', a=0, b=-2.0, w=12.4, d=4.6, sw=12.4)]),
 }
 for _n in QUADS: BASE.pop(_n, None); CUT.pop(_n, None)
@@ -442,4 +457,4 @@ KING_STEPS = [dict(top=(409.9, 31.0), way=(-.9596, .2808), w=5.6, foot=(382.7, 3
 
 # ---------- OPEN FIELDS ----------
 # No tree is planted here. Hanson Field is the big lawn west of Hanson Hall, traced from a USGS aerial photo: open grass, with trees only past its south and east edges.
-OPEN = {'Hanson Field': [(-135, -153), (-96, -153), (-92, -112), (-92, -100), (-100, -93), (-100, -68), (-135, -68)]}
+OPEN = {'the Bookstore gate': [(-207, -224), (-195, -224), (-190, -203), (-203, -200)], 'Hanson Field': [(-135, -153), (-96, -153), (-92, -112), (-92, -100), (-100, -93), (-100, -68), (-135, -68)], "D-Hall's garden": [(-308.6, -301.3), (-282.9, -332.0), (-268.7, -320.1), (-294.4, -289.4)], "D-Hall's long window": [(-383.6, -355.0), (-352.1, -392.6), (-339.8, -382.3), (-371.3, -344.8)], 'the lawn behind Harrison Hall': [(-535.5, -406.5), (-554.6, -421.8), (-542.5, -437.1), (-523.3, -421.8)]}

@@ -11,6 +11,7 @@ import { stadiumParts, stadiumSigns } from './stadium.js';
 import { makeUrec } from './urec.js';
 import { makeOverpass } from './overpass.js';
 import { makeCommons } from './commons.js';
+import { makeDhall } from './dhall.js';
 import { makeHolland } from './holland.js';
 import { makeVillage } from './village.js';
 import { makeSand } from './sand.js';
@@ -100,7 +101,7 @@ export function makeProps() {
   one('the stadium', mid, 130, t => { const g = new THREE.Group(), m = new THREE.Mesh(mergeGeometries(stadiumParts(t)), solid); m.castShadow = m.receiveShadow = true; g.add(stadiumSigns(), m); return g; });
   one('UREC', W.urec.mid, 60, makeUrec); one('the overpass', [O.start[0] + O.axis[0] * 50, O.start[1] + O.axis[1] * 50], 130, makeOverpass); one('Holland Yates Hall', W.buildings.find(b => b.n === 'Holland Yates Hall').d, 60, makeHolland); one('the Village walk', [30, -200], 210, makeVillage); one('the underpass', W.underpass.mid, 60, makeUnderpass); one('the land bridge', [396, 440], 60, makeLandBridge); one('the stairs to King Hall', [397, 14], 40, makeKingSteps); one('Carrier Library', W.fronts['the new library'].mid, 75, makeCarrier);
   one('Kids Castle', C.at, 40, makeCastle); one('the lake bridges', [-535, -20], 170, makeLakeside); one('the courtyard', W.fronts['the courtyard'].mid, 60, makeCourtyard); { const m = W.marks.find(q => q.k === 'cubes'); if (m) one('the cube', [m.x, m.z], 14, makeCubes); }
-  group.add(...[makeCommons, makeSand, makeQuad, makeDecks, makeLakeHalls, makeFacades, makeWestside, makeAvenue, makeGrounds].map(make => { const g = make(tools); g.name = make.name; return g; }));
+  group.add(...[makeCommons, makeDhall, makeSand, makeQuad, makeDecks, makeLakeHalls, makeFacades, makeWestside, makeAvenue, makeGrounds].map(make => { const g = make(tools); g.name = make.name; return g; }));
   for (const [k, list] of squares) { const [a, b] = k.split(',').map(Number); later('steps and railings', a * 160 + 80, b * 160 + 80, 113, () => { const m = new THREE.Mesh(mergeGeometries(list.flatMap(f => f())), solid); m.castShadow = m.receiveShadow = true; return new THREE.Group().add(m); }); }
   if (tall.length) add(mergeGeometries(tall));
   // Flags that ripple: purple and gold, with Virginia's blue and the United States flag beside Big Jimmy, as in photos.

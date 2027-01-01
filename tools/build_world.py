@@ -445,16 +445,23 @@ def taylor(f, n, sec, ref, bottom, door):
     emit(orient(whole.buffer(-1.4, join_style='mitre'), 1.0), ref + H['top'], ref + H['top'] - .3, ref + H['top'] + .6, 9, 'cream', 'slate', 'hip', owner=n, blank=True, cap=2.6)
     note(n, H['mid'], H['axis'], ref, half=[a, b], crown=H['crown'], top=H['top'])
 def dhall(f, n, sec, ref, bottom, door):
-    """D-Hall: a bluestone ground floor with arches, a glass dining floor behind a long terrace, pale panels on the other sides, and a clock tower."""
-    H = M.DHALL; at, box = framed(H['mid'], H['axis']); a = H['half']; y = H['y']; T = H['terrace']; big = lambda g: [clean(q) for q in parts(g) if q.area > 8]
-    for k, g in enumerate(sorted(big(f), key=lambda g: -g.area)): emit(g, y, bottom, y + H['floor'], H['floor'], 'stone', 'light', 'level', **({'name': n, 'sec': sec, 'door': door} if not k else {'owner': n}), blank=True)
-    upper = f.difference(box(-80, 80, -T, 6)); front = box(-a + .3, a - 7.6, -T - 5, -T)
-    for g in big(upper.difference(front.buffer(.02))): emit(g, y + H['floor'], y + H['floor'] - .1, y + H['eave'], (H['eave'] - H['floor']) / 2, 'white', 'light', 'level', owner=n)
-    emit(clean(front), y + H['floor'], y + H['floor'] - .1, y + H['eave'], (H['eave'] - H['floor']) / 2, 'glass', 'flat', 'level', owner=n)
-    roof = clean(unary_union([box(*H['roof'])])); emit(roof, y + H['eave'], y + H['eave'] - .25, y + H['eave'] + .1, 9, 'white', 'rust', 'hip', owner=n, under=True, blank=True, cap=3.4)
-    emit(clean(roof.buffer(-10.5, join_style='mitre')), y + H['eave'] + 1, y + H['eave'] + 1, y + H['eave'] + 3.9, 9, 'metal', 'white', 'level', owner=n, under=True, blank=True)
-    emit(box(a - 7.4, a, -7.4, .15), y, bottom, y + H['clock'], 9, 'stone', 'flat', 'level', owner=n, blank=True)
-    note(n, H['mid'], H['axis'], y, half=a, floor=H['floor'], eave=H['eave'], terrace=T, clock=H['clock'])
+    """D-Hall: a stone ground floor behind an open arcade, a glass dining room that stands on the arches, a loggia on two sides, and a clock tower. js/dhall.js draws the walls."""
+    H = M.DHALL; at, box = framed(H['mid'], H['axis']); y, F2, F3, E = H['y'], H['floor'], H['flat'], H['eave']; P = lambda q: clean(Polygon([at(*c) for c in q]))
+    for q, h, out in H['pads']: level(box(*q), y + h, out)
+    low = min(height(*q) for q in f.exterior.coords) - 1.5; put = lambda g, h0, h1, wall, roof, shape='level', hang=False, lh=9, **k: emit(g, y + h0, y + h0 if h0 else low, y + h1, lh, wall, roof, shape, owner=n, blank=wall != 'glass', under=hang, **k)
+    dx, dz = at(*H['door']); emit(P(H['ground']), y, low, y + F2, F2, 'stone', 'light', 'level', name=n, sec=sec, door=(dx, dz, *(round(at(0, 1)[i] - H['mid'][i], 4) for i in (0, 1)), y + H['pads'][0][1]), blank=True)
+    put(P(H['upper']), F2 - .1, F3, 'stone', 'brown', hang=True); put(box(*H['front']), H['beam'], F3, 'glass', 'light', hang=True, lh=3.2)      # the dining floor, and the glass front on its arches
+    for q in H['terraces']: put(P(q), H['beam'], F2 + .15, 'white', 'light', hang=True)
+    a0, a1, b0, b1 = H['top']; l0, l1, c0, c1 = H['loggia']; put(P([(a0, b0), (a1, b0), (a1, b1), (l1, b1), (l1, c0), (a0, c0)]), F3 - .1, E, 'glass', 'light', hang=True, lh=E - F3)
+    for q in H['clad']: put(box(*q), F3 - .1, E, 'stone', 'light', hang=True)      # stone over part of the top floor
+    put(box(*H['roof']), E - .25, E + .1, 'white', 'rust', 'hip', hang=True, cap=3.4); put(box(*H['well']), E + 1, E + 3.9, 'metal', 'white', hang=True)
+    put(box(*H['stair']), 0, E, 'stone', 'light'); a0, a1, b0, b1 = H['stair']; put(box(a0 - 1.3, a1 + 3, b0 - 1.3, b1 + 1.3), E - .25, E + .1, 'white', 'rust', 'hip', hang=True)
+    put(box(*H['tower']), 0, H['clock'], 'stone', 'light'); put(box(*H['side roof']), F3 - .9, F3 - .1, 'white', 'light', hang=True)
+    for q in H['porches']: put(box(*q), 0, H['porch'], 'glass', 'light', lh=3.6)
+    a, b, w, d, run, r = H['steps']; (px, pz), (qx, qz) = at(a, b), at(a, b - 1); top = round(height(*at(a, b - d - run)) + r * .155, 2); porches.append(['dhall', round(px, 2), round(pz, 2), round(qx - px, 4), round(qz - pz, 4), w, d, top, run, r, 0])
+    for q in H['paved']: apron(box(*q))
+    note(n, H['mid'], H['axis'], y, half=H['half'], floor=F2, flat=F3, eave=E, beam=H['beam'], clock=H['clock'], ground=H['pads'][0][1], tower=H['tower'], stair=H['stair'], steps=[*H['steps'], round(top - y, 2)], tables=H['tables'],
+         cols=[*([-15 + .75 + i * 38.1 / 5, -.55, .72, 5] for i in range(6)), *([a, b, .42, 5] for a, b in H['posts']), *([a, b, .62, .8] for a, b in H['tables'])], walls=[[*q, h + y, 1.0] for *q, h in H['walls']])
 def holland(f, n, sec, ref, bottom, door):
     """Holland Yates Hall: blue glass wings on each side of a brick spine with stepped gables, over a low bluestone floor. The colonnade and towers in front are in js/holland.js."""
     H = M.HOLLAND; at, box = framed(H['mid'], H['axis']); y = H['y']; c = H['colonnade']; l = math.dist(c['from'], c['to']); u = ((c['to'][0] - c['from'][0]) / l, (c['to'][1] - c['from'][1]) / l); door = (c['from'][0] + u[0] * c['portico'] + u[1] * c['wall'], c['from'][1] + u[1] * c['portico'] - u[0] * c['wall'], -u[1], u[0], y); a, back1 = H['half'], H['deep']; s, t = H['spine'], H['top']; big = lambda g: [clean(q) for q in parts(g) if q.area > 8]
@@ -515,6 +522,7 @@ def quad(f, n, sec, ref, bottom, door):
         if k == 'arcade':
             step = w / F['n']; cols += [[F['a0'] + step * i, out - .55, .5, 5 + r * .2] for i in range(F['n'] + 1)]; walls += [[x, b, x, out - .9, y, 1.1] for x in (F['a0'] + .2, F['a1'] - .2)]
         elif k == 'stone': cols += [[a + e * (half - .5), out - .5, .55, 6] for e in (-1, 1)]; walls += [[a + e * (half - .4), b, a + e * (half - .4), out, y, 1.1] for e in (-1, 1)]
+        elif k == 'pergola': cols += [[a + (i / 3 - .5) * (w - 1.0), q, .32, 7] for i in range(4) for q in (out - .5, b + .9) if q > b + 2 or i in (0, 3)]
         elif k == 'portal': cols += [[a + e * (half - .35), out - .35, .4, 5] for e in (-1, 1)]
         elif k == 'temple': cols += [[a + (i / 3 - .5) * (w - 1.7), out - .8, .55, 13] for i in range(4)]
         elif k == 'columns': cols += [[a + (i / (F['n'] - 1) - .5) * (w - .7), out - .4, .26, 5] for i in range(F['n'])]
@@ -785,7 +793,7 @@ for i, t, p in raw:
     lh = {'stone': 3.9, 'pale': 4.0, 'tan': 3.6, 'deck': 3.1, 'siding': 2.9, 'stand': 3.4}.get(wall, 3.6 if sec else 3.2)
     if wall in ('brick', 'pale', 'tan') and lv == 1 and not sec: lh = 5.0
     if eave: lh = eave / lv
-    door = front_door(f, hs); ref = door[4] if door else float(np.median(hs)); top = max(ref + lv * lh, high + max(1, lv - 1) * lh * 0.8); taken.append(f); bottom = low - 1.2
+    door = (*M.DOORS[n], round(height(M.DOORS[n][0] + M.DOORS[n][2] * .6, M.DOORS[n][1] + M.DOORS[n][3] * .6), 2)) if n in M.DOORS else front_door(f, hs); ref = door[4] if door else float(np.median(hs)); top = max(ref + lv * lh, high + max(1, lv - 1) * lh * 0.8); taken.append(f); bottom = low - 1.2
     if n == M.SCIENCE['front'][0]: door = (*M.SCIENCE['front'][1], round(height(550.9, 35) + .05, 2))
     if n in M.PORCH and n not in M.QUADS: f, door = porch(n, f, ref, top, bottom, lh)
     if n: used_names[n] = used_names.get(n, 0) + 1
@@ -797,7 +805,7 @@ for i, t, p in raw:
         T, B, R, L = near(1, min(zs)), near(1, max(zs)), near(0, max(xs)), near(0, min(xs)); lo, hi = lambda q, a: min(c[a] for c in q), lambda q, a: max(c[a] for c in q)
         blocks = [(lo(B, 0), hi(B, 0), max(zs) - 27, max(zs), 3), (lo(T, 0), hi(T, 0), min(zs), min(zs) + 25, 3), (max(xs) - 19, max(xs), lo(R, 1), hi(R, 1), 3), (min(xs), min(xs) + 15, lo(L, 1), hi(L, 1), 1.05)]
         gabled(f, ref, bottom, ang, mid, blocks, n, sec, 'dark', 'slate', 2.9, door, .27); continue
-    if n in M.GABLES: ang, mid, wall, roof, blocks = M.GABLES[n]; door = front_door(orient(clean(unary_union([Polygon(back([(x1, z0), (x1, z1), (x0, z1), (x0, z0)], ang, mid)) for x0, x1, z0, z1, _ in blocks]).buffer(.3).buffer(-.3)), 1.0), hs) or door; gabled(f, ref, bottom, ang, mid, blocks, n, sec, wall, roof, 3.1, door); continue
+    if n in M.GABLES: ang, mid, wall, roof, blocks = M.GABLES[n]; door = front_door(orient(clean(unary_union([Polygon(back([(x1, z0), (x1, z1), (x0, z1), (x0, z0)], ang, mid)) for x0, x1, z0, z1, _ in blocks]).buffer(.3).buffer(-.3)), 1.0), hs) or door if n not in M.DOORS else door; gabled(f, ref, bottom, ang, mid, blocks, n, sec, wall, roof, 3.1, door); continue
     if n in M.DECKS: deck(f, n, sec); f = Polygon()
     if i == M.STAR_HOUSE: n, sec = M.HOUSE, None
     for m, H in M.HOMES.items():      # houses without a name in the map data
@@ -826,6 +834,8 @@ refs = {}
 hartman()
 for m, H in AV.AVENUE.items():      # houses that the map data leaves out
     if 'size' in H: g = framed(H['at'], H['axis'])[1](-H['size'][0] / 2, H['size'][0] / 2, -H['size'][1], 0); avenue_house(g, m, None, 0, 0, None); taken.append(g)
+for b in blds:      # a flat apron in front of two doors on a slope
+    if b.get('n') in ('Power Plant', 'The Hub'): x, z, a, c, y = b['d']; level(Polygon([(x + a * s - c * t, z + c * s + a * t) for s, t in ((-.5, -3.5), (4.5, -3.5), (4.5, 3.5), (-.5, 3.5))]), y - .05, 3)
 level(Polygon(M.TERRACE[0]), M.TERRACE[1], 3.2); pave(Polygon(M.TERRACE[0]))
 for n, sec, pts, lv, h0, h1, wall, roof, shape in M.EXTRA:
     f = drawn(pts, h1)

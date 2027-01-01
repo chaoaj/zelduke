@@ -18,7 +18,7 @@ export function makeGrounds({ paint, box, cyl, bar }) {
   const bush = (kind, x, z, s) => shrubs.push([kind, x, heightAt(x, z) - 0.05, z, s]);
   // ---------- THE QUAD ----------
   for (const [x, z] of PLACES.lanterns) { at([box(0.62, 0.3, 0.62, 0, 0.12, 0, STONE), box(0.42, 1.1, 0.42, 0, 0.78, 0, '#8f989b'), box(0.56, 0.12, 0.56, 0, 1.38, 0, STONE), ...[-1, 1].flatMap(a => [-1, 1].map(b => box(0.04, 0.46, 0.04, a * 0.17, 1.66, b * 0.17, BLACK))), cyl(0.02, 0.34, 0.26, 0, 2.02, 0, BLACK, 4).rotateY(Math.PI / 4)], x, z, 0.7); solid(x, z, 0.4, 1.4); }
-  for (const [ox, oz, rx, rz, n] of [[-446, -452, 1.4, 3.4, 16], [-431.5, -447, 1.2, 2.8, 12], [-475.5, -470, 2.2, 1.2, 10], [-588, -580, 1.3, 2.6, 12], [-520, -480, 1.2, 2.4, 10]]) {      // oval flower beds with a stone rim, clear of the paths
+  for (const [ox, oz, rx, rz, n] of [[-446, -452, 1.4, 3.4, 16], [-475.5, -470, 2.2, 1.2, 10], [-588, -580, 1.3, 2.6, 12], [-520, -480, 1.2, 2.4, 10]]) {      // oval flower beds with a stone rim, clear of the paths
     const [cx, cz] = clearOf(ox, oz, Math.max(rx, rz) + 0.6);
     for (let i = 0; i < 22; i++) { const a = i / 22 * 6.283, x = cx + Math.cos(a) * (rx + 0.25), z = cz + Math.sin(a) * (rz + 0.25); at([box(0.5, 0.26, 0.24, 0, 0.06, 0, i % 2 ? STONE : '#b9b4a8')], x, z, Math.atan2(rx * Math.sin(a), rz * Math.cos(a)) + Math.PI / 2 - 0.0); }
     for (let i = 0; i < n; i++) { const a = i * 2.4, k = Math.sqrt((i + 0.5) / n) * 0.88; bush(['gold', 'white', 'plum', 'low'][i % 4], cx + Math.cos(a) * k * rx, cz + Math.sin(a) * k * rz, 0.62); }

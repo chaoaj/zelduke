@@ -2,7 +2,7 @@
 
 An open-world adventure across a life-size James Madison University campus, made with [Three.js](https://threejs.org/) r188. You play Bowers, the ranger from [Hunt the Wumpus 3D](https://github.com/chaoaj/hunt-the-wumpus-2d).
 
-**Version 0.5.13.** The first five sections are finished: the Quad, the Lake Area, Bridgeforth Stadium, Warner Commons and the Village. Each has rooms to enter, people to talk to, a quest and five small finds. Every named JMU building now has a detailed outside.
+**Version 0.5.17.** The first five sections are finished: the Quad, the Lake Area, Bridgeforth Stadium, Warner Commons and the Village. Each has rooms to enter, people to talk to, a quest and five small finds. Every named JMU building now has a detailed outside.
 
 - **Play it:** <https://chaoaj.github.io/zelduke/> (once GitHub Pages is on for this repo)
 - **What comes next:** [PLAN.md](PLAN.md) builds campus out one section at a time
@@ -86,7 +86,8 @@ The 3D view is still mostly visual. Finding your way through it without sight is
 | `js/courtyard.js` | The courtyard between the Student Success Center and Carrier Library |
 | `js/cubes.js` | The light sculpture outside Duke Hall, and when it lights up |
 | `js/stadium.js`, `js/urec.js`, `js/tunnel.js` | Close-up details of the stadium, UREC's front and Duke Dog Alley |
-| `js/overpass.js`, `js/commons.js`, `js/holland.js` | The Carrier Drive bridge, the Union and D-Hall, and Holland Yates Hall's south side |
+| `js/overpass.js`, `js/commons.js`, `js/holland.js` | The Carrier Drive bridge, the Union, and Holland Yates Hall's south side |
+| `js/dhall.js` | D-Hall: its arcade, terraces, loggia, long windows, colonnade and clock tower |
 | `js/quad.js` | Windows, porches, steps, doors, cupolas and dormers for the 26 buildings on the Quad |
 | `js/halls.js` | The same for Hillcrest, Wine-Price, Grafton-Stovall, Mr. Chips, the Student Success Center, the Forbes Center and one house on Mason Street |
 | `js/decks.js` | Parking decks: floors, ramps, stalls, lights and outside walls |
@@ -94,6 +95,7 @@ The 3D view is still mostly visual. Finding your way through it without sight is
 | `js/castle.js` | Kids Castle and the picnic shelters in Purcell Park |
 | `js/lakehalls.js` | Up-close outsides of the Lake Area's halls: Hartman, Showker, Eagle, Shorts, Sonner, Lakeview, the Tree Houses and Greek Row |
 | `js/facades.js` | Up-close outsides of the halls everywhere else: Skyline, East Campus, Hillside, the Village, the Convocation Center, Godwin, Grace Street and West Campus. `LOOKS` sets each hall's colors and windows |
+| `js/outsides.js` | More outsides, drawn from Street View and aerial photos: the Village, The Hub, Anthony-Seeger, the power plants, the Arboretum's visitor center, Leeolou, Ballard Deck's tower and the ballparks |
 | `js/carrier.js`, `js/kingsteps.js`, `js/landbridge.js` | Carrier Library's new wings, the stairs up to King Hall, and the tunnel on Driver Drive |
 | `js/lake.js` | The footbridge, the culvert wall and the stone banks at the north end of Newman Lake |
 | `js/village.js`, `js/sand.js` | The Village's main walk, and the sand volleyball courts |
@@ -159,7 +161,7 @@ To test in the browser's console, try `zelduke.go('Rose Library')` or `zelduke.h
 1. Change `VERSION` in `js/version.js`.
 2. Add what changed to the top of `release-notes.html`, and to the list below.
 3. Run `python3 tools/stamp.py`. It gives each file an address that changes when the file does, so browsers never mix an old copy with new code. Do this last, before every push, even for a small fix.
-4. Commit, then tag it: `git tag v0.5.13 && git push --tags`.
+4. Commit, then tag it: `git tag v0.5.17 && git push --tags`.
 
 | Number | When it goes up |
 | --- | --- |
@@ -176,6 +178,10 @@ To test in the browser's console, try `zelduke.go('Rose Library')` or `zelduke.h
 
 ## Release history
 
+- **0.5.17** (January 1, 2027): D-Hall is rebuilt from photos of all four sides, with an arcade to walk through. Harrison Hall's back entrance follows a photo, and twelve more halls on the Quad have backs in the same style.
+- **0.5.16** (January 1, 2027): About 50 buildings have new outsides from photos, Street View and pictures from above: the Village, The Hub, Greek Row, Lakeview and Sonner Halls, Anthony-Seeger, both power plants, the Bookstore, the ballparks and more.
+- **0.5.15** (January 1, 2027): King Hall's second floor is up to date: hexagonal tables in 236, offices 246A to 246E, conference room 251 and one big room 260.
+- **0.5.14** (January 1, 2027): No flower bed on the paving in front of Wilson Hall.
 - **0.5.13** (January 1, 2027): Fixed a start-up error after an update, caused by browsers mixing old and new files. `tools/stamp.py` prevents it, and the title screen can fetch everything again. Hanson Field is clear of trees.
 - **0.5.12** (December 31, 2026): New bodies for Old Kettle, the Turf Titan and the Glitch. Trees on the Quad follow an aerial photo, with more across campus. New porches on Alger, Harper Allen-Lee and Darcus Johnson Halls. Much less work for the graphics card, and an option for 30 frames a second.
 - **0.5.11** (December 31, 2026): All 80 big buildings are dungeons, each with a key, a vault and a boss, and a way out from the pause menu. Campus is built one region at a time as you walk, which halves the graphics memory. New from photos: the Driver Drive tunnel and land bridge, Carrier Library's 2026 wings, Roop Hall, the stairs up to King Hall, and the railings by White Hall. Paths are clear of trees and fittings, there are fewer squirrels and passers-by, the stadium's bulldog faces the right way, and the ground beside the Cantrell Avenue deck has no gaps.
