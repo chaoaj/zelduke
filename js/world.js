@@ -83,7 +83,8 @@ export async function loadWorld() {
   { const { wall: [p, q], top } = W.lakeside; wall(...p, ...q, 3.4, top - 2.4); }      // the wall where the road's fill meets Newman Lake
   // Kissing Rock: a long outcrop, low at its north end and tallest at the south. js/marks.js draws it.
   for (const m of W.marks) if (m.k === 'rock') for (const [a, r, h] of [[-3.0, 0.7, 0.5], [-1.9, 1.05, 1.0], [-0.6, 1.4, 1.3], [0.9, 1.6, 1.7], [2.3, 1.5, 1.9]]) W.round.push({ x: m.x - 0.06 * a, z: m.z + 0.998 * a, r, h });
-  for (const m of W.marks) if (!['marker', 'tunnel', 'castle', 'rock', 'seal', 'cubes', 'bulldog'].includes(m.k)) put(trunks, 8, m.x, m.z, { x: m.x, z: m.z, r: m.k === 'fountain' ? 4.2 : m.k === 'spirit' ? 1.7 : m.k === 'jimmy' ? 0.8 : m.k === 'dog' ? 1.05 : 1.2, ...(m.bed ? { x: m.bed[0], z: m.bed[1], r: m.bed[2] } : {}) });
+  for (const m of W.marks) if (m.k === 'letters') { const s = Math.sin(m.turn), c = Math.cos(m.turn), at = (a, b) => [m.x + c * a + s * b, m.z - s * a + c * b], r = [[-3.15, -0.35], [3.15, -0.35], [3.15, 0.35], [-3.15, 0.35]]; r.forEach((p, i) => wall(...at(...p), ...at(...r[(i + 1) % 4]), 2.3)); }      // the JMU Letters
+  for (const m of W.marks) if (!['marker', 'tunnel', 'castle', 'rock', 'seal', 'cubes', 'bulldog', 'letters'].includes(m.k)) put(trunks, 8, m.x, m.z, { x: m.x, z: m.z, r: m.k === 'fountain' ? 4.2 : m.k === 'spirit' ? 1.7 : m.k === 'jimmy' ? 0.8 : m.k === 'dog' ? 1.05 : 1.2, ...(m.bed ? { x: m.bed[0], z: m.bed[1], r: m.bed[2] } : {}) });
 }
 
 // The room you are in, when you are inside a building (see js/rooms.js). While there is one, it decides what is floor and what is wall, and campus is ignored.

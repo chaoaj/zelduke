@@ -80,7 +80,7 @@ LANDMARKS = [
     ('Stadium Bulldog', 38.43434, -78.87267, 'bulldog', 'A bronze bulldog more than 10 feet long, standing guard outside the stadium. The sculpture is this game\'s own design.', 0.21),
     ('Warren Hall Duke Dog', 38.43783, -78.87074, 'marker', 'Another Duke Dog, outside the Union.'),
     ('Spirit Rock', 38.43293, -78.86112, 'spirit', 'Student groups paint this rock again and again.'),
-    ('JMU Letters', 38.43757, -78.87032, 'marker', 'The big letters above the train tracks stand here.'),
+    ('JMU Letters', 38.437623, -78.870065, 'letters', 'Three purple letters taller than Bowers, with gold sides, on the lawn in front of the Union. They went up in 2018, and everyone stops here for a picture.', 0.125),
     ('Astronomy Park', 38.43301, -78.86228, 'marker', 'Open lawn for looking at the night sky.'),
     ('Kids Castle', 38.428736, -78.881011, 'castle', 'The timber playground in Purcell Park. Go through the gate, up the steps, and round the walkways to the tower.'),
     ('Newman Lake', 38.43353, -78.87470, 'marker', 'The lake at the foot of Greek Row.'),

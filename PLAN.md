@@ -1,6 +1,6 @@
 # Building out campus
 
-Version 0.6.1 has the first five sections finished: the Quad, the Lake Area, Bridgeforth Stadium, Warner Commons and the Village. The other sections have their land, streets, grounds and detailed building outsides, but no rooms, people or quests of their own yet. One section at a time gets finished, and each one raises the middle number. Next is Hillside, 0.6.0.
+Version 0.6.3 has the first five sections finished: the Quad, the Lake Area, Bridgeforth Stadium, Warner Commons and the Village. The other sections have their land, streets, grounds and detailed building outsides, but no rooms, people or quests of their own yet. One section at a time gets finished, and each one raises the middle number. Next is Hillside, 0.6.0.
 
 Section names follow [JMU's campus map](https://map.jmu.edu) where it has them.
 
@@ -163,6 +163,8 @@ The Forbes Center's other four theaters stay closed for now, so the theater ques
 - **0.0.10: The Lake Area's halls.** Done. Hartman Hall from photos, with its grounds, and true shapes and materials for Showker, Eagle, Shorts, Sonner, Lakeview, the Tree Houses and Greek Row.
 - **0.5.9: King Hall, the cube and the title.** Done. King Hall's front from Street View and an aerial photo, an even 3 x 3 x 3 cube at Duke Hall with a game of three in a row inside it, eight prongs on the kalimba, a new name, and a title picture that shows while the game loads.
 - **0.5.15: King Hall's second floor.** Done. Rooms 236, 246, 251 and 260 match the building today, which is newer than the published plans.
+- **0.6.3: The Union's patio, flat fields and driveways.** Done. The patio is one level block with brick sides (union_patio in the world builder, drawn by js/patio.js). level_fields flattens every field and banks the ground around it. Driveways are cut off at the back of the curb for any street width.
+- **0.6.2: The JMU Letters.** Done. Placed from an aerial photo and Street View. The letter shapes are this game's own plain capitals.
 - **0.6.1: Paul and Mason.** Done. Every house on Paul Street and on South Mason Street as far north as Franklin Street has its own front, in five neighborhoods that load as you come near.
 - **0.6.0: Neighborhoods.** Done. Houses are grouped into neighborhoods that are downloaded when someone comes near. Cardinal Drive, Eastover Drive and the west end of Paul Street are in. The rest of Paul Street and South Mason Street, as far north as Franklin Street, came next, in 0.6.1.
 - **0.5.24: The rest of Woodcrest Circle.** Done. All 22 houses are in, and woods stand at the north corner. Shmosby is off the map and the list of places, as an easter egg.

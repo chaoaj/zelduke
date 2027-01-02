@@ -2,7 +2,9 @@
 
 An open-world adventure across a life-size James Madison University campus, made with [Three.js](https://threejs.org/) r188. You play Bowers, the ranger from [Hunt the Wumpus 3D](https://github.com/chaoaj/hunt-the-wumpus-2d).
 
-**Version 0.6.1.** The first five sections are finished: the Quad, the Lake Area, Bridgeforth Stadium, Warner Commons and the Village. Each has rooms to enter, people to talk to, a quest and five small finds. Every named JMU building now has a detailed outside.
+**Version 0.6.3.** The first five sections are finished: the Quad, the Lake Area, Bridgeforth Stadium, Warner Commons and the Village. Each has rooms to enter, people to talk to, a quest and five small finds. Every named JMU building now has a detailed outside, and so do 180 houses on the streets near campus.
+
+There is more to do outside the quests: 80 big buildings with a key, a vault and a boss, nine holes of disc golf in University Park, three in a row inside the sculpture at Duke Hall, and landmarks to read about, from Kissing Rock to the JMU Letters. The [walkthrough](walkthrough.html) covers all of it.
 
 - **Play it:** <https://chaoaj.github.io/zelduke/> (once GitHub Pages is on for this repo)
 - **What comes next:** [PLAN.md](PLAN.md) builds campus out one section at a time
@@ -78,8 +80,8 @@ The 3D view is still mostly visual. Finding your way through it without sight is
 | `js/ground.js` | Paints streets, paths, parking and fields onto the ground |
 | `js/buildings.js` | Turns outlines into walls, windows, roofs, doors and signs |
 | `js/plants.js` | Trees and grass |
-| `js/marks.js` | Landmarks |
-| `js/statues.js` | Big Jimmy, Little Jimmy, Shmosby and the stadium bulldog |
+| `js/marks.js` | Landmarks: Kissing Rock, the brick court with the seal, the fountain, Spirit Rock and the JMU Letters. The letters are plain capitals made for this game, not the university's wordmark |
+| `js/statues.js` | The bronze statues |
 | `js/shmosby.js`, `js/bulldog.js` | The shapes of the two dog statues. `tools/bake_statues.mjs` saves them in `data/statues.dat`, so the game starts faster |
 | `js/westside.js` | JMAC 5, Taaza 2.0, the houses on South Main Street, the Artworks Gallery, the Studio Center and University Services |
 | `js/hoods.js` | Neighborhoods. Each one's houses are in a file of their own, `data/hood-….json`, which is downloaded when you come near |
@@ -89,7 +91,8 @@ The 3D view is still mostly visual. Finding your way through it without sight is
 | `js/courtyard.js` | The courtyard between the Student Success Center and Carrier Library |
 | `js/cubes.js` | The light sculpture outside Duke Hall, and when it lights up |
 | `js/stadium.js`, `js/urec.js`, `js/tunnel.js` | Close-up details of the stadium, UREC's front and Duke Dog Alley |
-| `js/overpass.js`, `js/commons.js`, `js/holland.js` | The Carrier Drive bridge, the Union, and Holland Yates Hall's south side |
+| `js/commons.js`, `js/patio.js` | The Union: Warren and Taylor Halls, and the level patio around them, with its white wall, windows, planting beds, tables and pergola |
+| `js/overpass.js`, `js/holland.js` | The Carrier Drive bridge, and Holland Yates Hall's south side |
 | `js/dhall.js` | D-Hall: its arcade, terraces, loggia, long windows, colonnade and clock tower |
 | `js/quad.js` | Windows, porches, steps, doors, cupolas and dormers for the 26 buildings on the Quad |
 | `js/halls.js` | The same for Hillcrest, Wine-Price, Grafton-Stovall, Mr. Chips, the Student Success Center, the Forbes Center and one house on Mason Street |
@@ -98,7 +101,7 @@ The 3D view is still mostly visual. Finding your way through it without sight is
 | `js/castle.js` | Kids Castle and the picnic shelters in Purcell Park |
 | `js/lakehalls.js` | Up-close outsides of the Lake Area's halls: Hartman, Showker, Eagle, Shorts, Sonner, Lakeview, the Tree Houses and Greek Row |
 | `js/facades.js` | Up-close outsides of the halls everywhere else: Skyline, East Campus, Hillside, the Village, the Convocation Center, Godwin, Grace Street and West Campus. `LOOKS` sets each hall's colors and windows |
-| `js/corner.js` | Grafton-Stovall Theatre with its patio, Mr. Chips and the Bookstore |
+| `js/corner.js` | Grafton-Stovall Theatre with the benches and planting bed beside it, Mr. Chips and the Bookstore |
 | `js/arbor.js` | The Arboretum: bridge, boardwalk, pond edge, willow, gardens, stage and pavilion |
 | `js/course.js` | The disc golf course in University Park: tees, signs and baskets. Their places are in `tools/course.py` |
 | `js/discgolf.js` | Playing a round of disc golf: aiming, flight, landing flags and the scorecard |
@@ -107,6 +110,8 @@ The 3D view is still mostly visual. Finding your way through it without sight is
 | `js/lake.js` | The footbridge, the culvert wall and the stone banks at the north end of Newman Lake |
 | `js/village.js`, `js/sand.js` | The Village's main walk, and the sand volleyball courts |
 | `js/shapes.js` | Arches, kerbs, stonework and other shapes those files share |
+| `js/materials.js` | The look of every surface: light, shade, wind and noise |
+| `js/merge.js`, `js/util.js` | Small helpers: joining shapes together, and sums that many files use |
 | `js/shrubs.js` | Bushes and flower beds |
 | `js/far.js` | Decides what is near enough, and in view, to be worth drawing |
 | `js/story.js` | Quests, hearts, coins, talking, doors, fishing, the big fight, the journal and saving |
@@ -135,6 +140,7 @@ The 3D view is still mostly visual. Finding your way through it without sight is
 | `js/map.js` | The small map, the big map and the list of places |
 | `js/sky.js`, `js/post.js` | Time of day, and the finishing touches on the picture |
 | `js/input.js`, `js/touch.js`, `js/pad.js` | Keyboard and mouse, touch, controllers |
+| `js/audio.js` | Every sound, made by the browser as you play |
 | `js/version.js` | The version number |
 | `ranger/` | Bowers, from Hunt the Wumpus 3D, with a sword added |
 | `data/` | The finished world, written by `tools/build_world.py`, `tools/bake_statues.mjs` and `tools/bake_titan.mjs` |
@@ -143,14 +149,20 @@ The 3D view is still mostly visual. Finding your way through it without sight is
 
 ## Changing campus
 
-`tools/places.py` lists every JMU building with its number of floors, wall style and roof style, plus the landmarks. `tools/massing.py` holds the shapes, with the Quad's halls under `QUADS`: wings, towers, gables, stadium seats, ballfields and light poles. A building in both files uses `massing.py`. After a change, run:
+`tools/places.py` lists every JMU building with its number of floors, wall style and roof style, plus the landmarks. `tools/massing.py` holds the shapes, with the Quad's halls under `QUADS`: wings, towers, gables, stadium seats, ballfields and light poles. A building in both files uses `massing.py`. Houses are in `tools/hoods.py` and `tools/avenue.py`, and the disc golf course is in `tools/course.py`. After a change, run:
 
 ```sh
 pip install numpy scipy shapely mapbox_earcut pillow
 python3 tools/build_world.py
 ```
 
-It takes about forty seconds and rewrites `data/`. Outlines come from the map data. Many heights, and where one wing meets another, are read by eye from JMU's map, so corrections are welcome.
+It takes about a minute and rewrites `data/`. Outlines come from the map data. Many heights, and where one wing meets another, are read by eye from JMU's map, so corrections are welcome.
+
+The builder also shapes the ground:
+
+- **Fields:** `level_fields` makes every athletic field, court and track flat, and banks the ground around it. Streets, ponds and buildings keep their own height.
+- **The Union's patio:** `union_patio` makes one level floor with brick sides. Its outline, height and furniture are under `PATIO` in `tools/massing.py`.
+- **Driveways:** each house's driveway and front walk stop at the back of the curb, whatever the width of the street.
 
 One unit is one metre. x runs east, z runs south, y is up. (0, 0) is beside Interstate 81 at 38.43425 N, 78.8685 W, and y = 0 is 380 metres above sea level.
 
@@ -169,7 +181,7 @@ To test in the browser's console, try `zelduke.go('Rose Library')` or `zelduke.h
 1. Change `VERSION` in `js/version.js`.
 2. Add what changed to the top of `release-notes.html`, and to the list below.
 3. Run `python3 tools/stamp.py`. It gives each file an address that changes when the file does, so browsers never mix an old copy with new code. Do this last, before every push, even for a small fix.
-4. Commit, then tag it: `git tag v0.6.1 && git push --tags`.
+4. Commit, then tag it: `git tag v0.6.3 && git push --tags`.
 
 | Number | When it goes up |
 | --- | --- |
@@ -187,6 +199,8 @@ To test in the browser's console, try `zelduke.go('Rose Library')` or `zelduke.h
 
 ## Release history
 
+- **0.6.3** (January 2, 2027): A level patio around the Union and Grafton-Stovall Theatre, from JMU's photos and Street View. Every athletic field is flat. Driveways stop at the curb.
+- **0.6.2** (January 2, 2027): The JMU Letters in front of the Union, from photos, with the walk down to the trail.
 - **0.6.1** (January 2, 2027): The rest of Paul Street, and South Mason Street from Martin Luther King Jr. Way to Franklin Street, house by house from Street View.
 - **0.6.0** (January 2, 2027): Houses on Cardinal, Eastover and the west end of Paul Street, from Street View. Neighborhoods load as you come near.
 - **0.5.24** (January 2, 2027): The rest of the houses on Woodcrest Circle, with the woods at its north corner. One statue is a secret now.

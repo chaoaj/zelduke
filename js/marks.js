@@ -51,12 +51,26 @@ function kissingRock(m) {
   group.position.set(m.x, heightAt(m.x, m.z) - 0.04, m.z); group.rotation.y = Math.atan2(-0.998, -0.06); for (const g of [outcrop, lump(3.55, 1.5, 0.62, 1.15, 0.8, 0.85, 3), lump(4.2, 0.7, 0.5, 0.9, 0.9, 0.9, 8), lump(-3.6, 1.5, 0.3, 1.4, 0.5, 0.8, 12)]) { const o = new THREE.Mesh(g, mat); o.castShadow = o.receiveShadow = true; group.add(o); } return group;
 }
 
+// The JMU Letters in front of the Union: three block letters about 2 metres tall, purple on the front and back and gold on the sides, on a low base of
+// pebbled concrete. The shapes are this game's own plain capitals, not the university's wordmark. x runs along them, and z comes out of the front.
+function jmuLetters(m) {
+  const H = 2.05, D = 0.6, EDGE = 0.02, group = new THREE.Group(), g = [], L = [
+    [1.65, s => { s.moveTo(0.93, H); s.lineTo(1.65, H); s.lineTo(1.65, 0.42); s.quadraticCurveTo(1.65, 0, 1.23, 0); s.lineTo(0.42, 0); s.quadraticCurveTo(0, 0, 0, 0.42); s.lineTo(0, 0.9); s.lineTo(0.66, 0.9); s.lineTo(0.66, 0.6); s.lineTo(0.93, 0.6); }],
+    [2.35, s => { for (const [i, p] of [[0, 0], [0.66, 0], [0.66, 1.08], [1, 0.3], [1.35, 0.3], [1.69, 1.08], [1.69, 0], [2.35, 0], [2.35, H], [1.66, H], [1.175, 1.02], [0.69, H], [0, H]].entries()) s[i ? 'lineTo' : 'moveTo'](...p); }],
+    [1.95, s => { s.moveTo(0, H); s.lineTo(0, 0.46); s.quadraticCurveTo(0, 0, 0.46, 0); s.lineTo(1.49, 0); s.quadraticCurveTo(1.95, 0, 1.95, 0.46); s.lineTo(1.95, H); s.lineTo(1.29, H); s.lineTo(1.29, 0.6); s.lineTo(0.66, 0.6); s.lineTo(0.66, H); }]];
+  const purple = new THREE.Color('#450084'), gold = new THREE.Color('#cbb677'); let x = -(1.65 + 2.35 + 1.95 + 0.28) / 2;
+  for (const [w, draw] of L) { const s = new THREE.Shape(); draw(s); const e = new THREE.ExtrudeGeometry(s, { depth: D - EDGE * 2, bevelThickness: EDGE, bevelSize: 0, bevelOffset: 0, bevelSegments: 1, curveSegments: 8 }).translate(x, 0.2, -D / 2 + EDGE), n = e.attributes.normal, a = new Float32Array(n.count * 3); for (let i = 0; i < n.count; i++) (Math.abs(n.getZ(i)) > 0.9 ? purple : gold).toArray(a, i * 3); e.setAttribute('color', new THREE.BufferAttribute(a, 3)); e.deleteAttribute('uv'); e.setIndex([...Array(n.count).keys()]); g.push(e); x += w + 0.14; }
+  const o = new THREE.Mesh(mergeGeometries(g), toon({ vertexColors: true }, { shine: 0.35 })), base = new THREE.Mesh(paint(new THREE.BoxGeometry(6.75, 0.6, 1.05).translate(0, -0.1, 0), '#a8957c'), stoneWork());
+  group.position.set(m.x, heightAt(m.x, m.z), m.z); group.rotation.y = m.turn; for (const q of [o, base]) { q.castShadow = q.receiveShadow = true; group.add(q); } return group;
+}
+
 export function makeMarks() {
   const group = new THREE.Group(), parts = [];
   const statues = W.marks.filter(m => m.k.endsWith('jimmy') || m.k === 'dog' || m.k === 'bulldog'); for (const m of statues) later(m.n, m.x, m.z, 8, () => makeStatues([m]));
   for (const m of W.marks) {
     if (statues.includes(m) || m.k === 'yard' || m.k === 'tunnel' || m.k === 'castle' || m.k === 'cubes' || m.k === 'golf') continue;      // these are built in yard.js, tunnel.js, castle.js, cubes.js and course.js
     if (m.k === 'rock') { later(m.n, m.x, m.z, 12, () => kissingRock(m)); continue; }
+    if (m.k === 'letters') { later(m.n, m.x, m.z, 8, () => jmuLetters(m)); continue; }
     if (m.k === 'seal') { later(m.n, m.x, m.z, 40, court); continue; }
     const y = heightAt(m.x, m.z);
     if (m.k === 'rock' || m.k === 'spirit') {

@@ -36,10 +36,11 @@ export function paint(cv, x0, z0, size, deep, fine) {
   for (const r of of('walk')) if (r.m) line(x, r.p, r.w - 0.3, '#cbc5b7');      // the main walk through the Village: pale concrete in big slabs
   if (fine) for (const r of of('walk')) { line(x, r.p, r.w, C.joint, r.m ? [0.08, 3.4] : [0.07, 1.75]); if (r.m) line(x, side(r.p, r.w * 0.17), 0.07, C.joint); }
   for (const r of of('steps')) { line(x, r.p, r.w, '#a8a090'); line(x, r.p, r.w, 'rgba(60,54,44,.55)', [0.1, 0.32]); }
+  for (const [w, c] of [[0.4, C.curb], [0, C.lane]]) for (const r of of('lane')) if (r.d) line(x, r.p, r.w + w, c, null, 'round');      // house driveways first, so the curb of the street runs across them
   for (const r of of('street')) line(x, r.p, r.w + 0.7, C.curb, null, 'round');
-  for (const r of of('lane', 'aisle')) line(x, r.p, r.w + 0.4, r.k === 'lane' ? C.curb : C.lot, null, 'round');
+  for (const r of of('lane', 'aisle')) if (!r.d) line(x, r.p, r.w + 0.4, r.k === 'lane' ? C.curb : C.lot, null, 'round');
   for (const r of of('aisle')) line(x, r.p, r.w, C.lot, null, 'round');
-  for (const r of of('lane')) line(x, r.p, r.w, C.lane, null, 'round');
+  for (const r of of('lane')) if (!r.d) line(x, r.p, r.w, C.lane, null, 'round');
   for (const r of of('street', 'freeway')) line(x, r.p, r.w, C.tar, null, 'round');
   for (const r of of('pad')) {                               // asphalt laid between the rails, where a path crosses the tracks
     line(x, r.p, r.w, '#45474a'); const [a, b] = [r.p[0], r.p[r.p.length - 1]], l = Math.hypot(b[0] - a[0], b[1] - a[1]), u = [(b[0] - a[0]) / l * r.w / 2, (b[1] - a[1]) / l * r.w / 2]; x.save(); path(x, [[a[0] - u[1], a[1] + u[0]], [a[0] + u[1], a[1] - u[0]], [b[0] + u[1], b[1] - u[0]], [b[0] - u[1], b[1] + u[0]]], true); x.clip(); for (const t of of('rail')) for (const d of [-0.72, 0.72]) line(x, side(t.p, d), 0.13, '#c9c4bd'); x.restore();
