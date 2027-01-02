@@ -625,6 +625,10 @@ def home(f, n, sec, ref, bottom, door):
             if s1 - s0 > 1.5: emit(box(s0, s1 + .0, -min(deep, 6.6), -1.2), y, low, y + 2.4, 9, 'brick', 'slate', 'hip', pitch=.6, owner=n, blank=True).update(q=1, style='side')
         if b1 - b0 > deep + 2: emit(box(m0 + 1.5, m1 - 1.5, b0 - b1, -deep + .1), y, low, y + 3, 9, 'brick', 'slate', 'hip', pitch=.4, owner=n, blank=True).update(q=1, style='rear')
     note(n, mid, H['axis'], y, run=list(H['axis']), half=round(half, 2), main=[round(m0, 2), round(m1, 2)], deep=round(deep, 2), like=H['like'], eave=H['eave'], pitch=H['pitch']); dx = -half + 4.6 if H['like'] == 'foursquare' else (m0 + m1) / 2; pave(LineString([at(dx, 0), at(dx, 9)]).buffer(.75, cap_style='flat'))
+STREETS = []
+def clear_of_streets(t):      # a yard tree that would stand in a street is left out
+    if not STREETS: named = [r for r in roads if r.get('n') and r['k'] not in ('walk', 'steps', 'trail') and len(r['p']) > 1]; lines = [LineString(r['p']) for r in named]; STREETS.extend((STRtree(lines), lines, [r['w'] / 2 + 1.4 for r in named]))
+    p = Point(t[:2]); return all(STREETS[1][i].distance(p) > STREETS[2][i] for i in STREETS[0].query(p.buffer(9)))
 def avenue_house(f, n, sec, ref, bottom, door):
     """A private house, from the tables in tools/avenue.py and tools/hoods.py. js/houses.js draws what goes on it."""
     H = HOUSES[n]; ux, uz = H['axis']; nx, nz = -uz, ux; at0, _ = framed(H['at'], H['axis'])
@@ -639,7 +643,7 @@ def avenue_house(f, n, sec, ref, bottom, door):
     for p in H.get('roofs', []): block(p, True)
     for a, b, c, d in H.get('floors', []): porches.append(['home', *(round(v, 2) for v in at((a + b) / 2, c)), round(nx, 4), round(nz, 4), round(b - a, 2), round(d - c, 2), round(y + up, 2), .01, 0, 0])
     steps = []
-    M.TREES += [t for t in ((*at(a, b), k, s) for a, b, k, s in H.get('trees', [])) if all(LineString(r['p']).distance(Point(t[:2])) > r['w'] / 2 + 1.4 for r in roads if r.get('n') in ('Woodcrest Circle', 'Westmoreland Drive') and len(r['p']) > 1)]
+    M.TREES += [t for t in ((*at(a, b), k, s) for a, b, k, s in H.get('trees', [])) if clear_of_streets(t)]
     for a, b, w in H.get('steps', []):
         r = max(1, round((y + up - height(*at(a, b + (1 if not up else 5)))) / .155)); run = round(r * .3, 2); steps.append([a, b, w, r, run]); porches.append(['home', *(round(v, 2) for v in at(a, b)), round(nx, 4), round(nz, 4), w, .01, round(y + up, 2), run, r, 0])
     street = min((LineString(r['p']) for r in roads if r.get('n') == H.get('street', 'Monument Avenue')), key=lambda l: l.distance(Point(mid))); reach = street.distance(Point(mid)) - 4.2
@@ -823,6 +827,7 @@ for i, t, p in raw:
     if n in M.DECKS: deck(f, n, sec); f = Polygon()
     if i == M.STAR_HOUSE: n, sec = M.HOUSE, None
     if i in HO.BY_ID: n, sec = HO.BY_ID[i], None
+    if i in HO.GONE: continue      # no longer there
     for m, H in M.HOMES.items():      # houses without a name in the map data
         if not n and f.area and f.contains(Point(H['at'])): n, sec = m, None if H.get('private') else 'West Campus'
     for m, H in AV.AVENUE.items():

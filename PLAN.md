@@ -1,6 +1,6 @@
 # Building out campus
 
-Version 0.6.0 has the first five sections finished: the Quad, the Lake Area, Bridgeforth Stadium, Warner Commons and the Village. The other sections have their land, streets, grounds and detailed building outsides, but no rooms, people or quests of their own yet. One section at a time gets finished, and each one raises the middle number. Next is Hillside, 0.6.0.
+Version 0.6.1 has the first five sections finished: the Quad, the Lake Area, Bridgeforth Stadium, Warner Commons and the Village. The other sections have their land, streets, grounds and detailed building outsides, but no rooms, people or quests of their own yet. One section at a time gets finished, and each one raises the middle number. Next is Hillside, 0.6.0.
 
 Section names follow [JMU's campus map](https://map.jmu.edu) where it has them.
 
@@ -163,7 +163,8 @@ The Forbes Center's other four theaters stay closed for now, so the theater ques
 - **0.0.10: The Lake Area's halls.** Done. Hartman Hall from photos, with its grounds, and true shapes and materials for Showker, Eagle, Shorts, Sonner, Lakeview, the Tree Houses and Greek Row.
 - **0.5.9: King Hall, the cube and the title.** Done. King Hall's front from Street View and an aerial photo, an even 3 x 3 x 3 cube at Duke Hall with a game of three in a row inside it, eight prongs on the kalimba, a new name, and a title picture that shows while the game loads.
 - **0.5.15: King Hall's second floor.** Done. Rooms 236, 246, 251 and 260 match the building today, which is newer than the published plans.
-- **0.6.0: Neighborhoods.** Done. Houses are grouped into neighborhoods that are downloaded when someone comes near. Cardinal Drive, Eastover Drive and the west end of Paul Street are in. The rest of Paul Street and South Mason Street, as far north as Franklin Street, come next.
+- **0.6.1: Paul and Mason.** Done. Every house on Paul Street and on South Mason Street as far north as Franklin Street has its own front, in five neighborhoods that load as you come near.
+- **0.6.0: Neighborhoods.** Done. Houses are grouped into neighborhoods that are downloaded when someone comes near. Cardinal Drive, Eastover Drive and the west end of Paul Street are in. The rest of Paul Street and South Mason Street, as far north as Franklin Street, came next, in 0.6.1.
 - **0.5.24: The rest of Woodcrest Circle.** Done. All 22 houses are in, and woods stand at the north corner. Shmosby is off the map and the list of places, as an easter egg.
 - **0.5.23: King Hall and EnGeo from the clean floor plans.** Done. Room 236, 246, 251, 260 and the changed rooms on the other floors match. Glass walls inside come from the plans too.
 - **0.5.22: Woodcrest Circle and a closed door.** Done. Seventeen houses from Street View and an aerial photo. The map's south edge moved from 1840 to 1900. A small arcade game waits behind a door in King Hall.
@@ -248,8 +249,8 @@ Checked against [JMU's building list](https://www.jmu.edu/directory/buildings/in
 | [ ] | Massanutten Hall and the small West Campus houses | West Campus | Backs |
 | [x] | Woodcrest Circle houses | South of University Park | All 22 houses. Twenty fronts are from Street View. Backs and sides are guesses. Woods hide the two at the north corner, so their looks are made up |
 | [x] | Cardinal Drive and Eastover Drive houses | South of Paul Street | All 34 fronts from Street View and an aerial photo. Trees or parked trucks hid parts of about ten, so those are partly guesses. Sides and backs are plain |
-| [ ] | Paul Street houses | East of South Main Street | Seventeen fronts at the west end, as far as Ott Street's block. The rest are next |
-| [ ] | South Mason Street houses | Martin Luther King Jr. Way to Franklin Street | Next |
+| [x] | Paul Street houses | South Main Street to Eastover Drive | 52 houses, nearly all from Street View. Trees hide about ten, so those are partly or wholly guesses. One house is blurred in Street View, so it stays plain on purpose. The Elks lodge and the funeral home are still simple shapes |
+| [x] | South Mason Street houses | Martin Luther King Jr. Way to Franklin Street | 49 houses, nearly all from Street View, and the house with the star from before. Trees hide one. Sides and backs are plain |
 | [ ] | Monument Avenue houses | West Campus | Backs, the five at the west end, and the corner house at Crawford Avenue |
 | [ ] | Mauck Stadium | The Village | Its small buildings are simple boxes |
 

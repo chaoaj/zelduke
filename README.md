@@ -2,7 +2,7 @@
 
 An open-world adventure across a life-size James Madison University campus, made with [Three.js](https://threejs.org/) r188. You play Bowers, the ranger from [Hunt the Wumpus 3D](https://github.com/chaoaj/hunt-the-wumpus-2d).
 
-**Version 0.6.0.** The first five sections are finished: the Quad, the Lake Area, Bridgeforth Stadium, Warner Commons and the Village. Each has rooms to enter, people to talk to, a quest and five small finds. Every named JMU building now has a detailed outside.
+**Version 0.6.1.** The first five sections are finished: the Quad, the Lake Area, Bridgeforth Stadium, Warner Commons and the Village. Each has rooms to enter, people to talk to, a quest and five small finds. Every named JMU building now has a detailed outside.
 
 - **Play it:** <https://chaoaj.github.io/zelduke/> (once GitHub Pages is on for this repo)
 - **What comes next:** [PLAN.md](PLAN.md) builds campus out one section at a time
@@ -84,7 +84,7 @@ The 3D view is still mostly visual. Finding your way through it without sight is
 | `js/westside.js` | JMAC 5, Taaza 2.0, the houses on South Main Street, the Artworks Gallery, the Studio Center and University Services |
 | `js/hoods.js` | Neighborhoods. Each one's houses are in a file of their own, `data/hood-….json`, which is downloaded when you come near |
 | `js/houses.js` | What every private house shares: trim, steps, porches, chimneys, dormers and garages |
-| `js/looks.js` | Draws a house from a short description. `tools/hoods.py` has one for each house on Eastover, Cardinal and Paul |
+| `js/looks.js` | Draws a house from a short description. `tools/hoods.py` has one for each house on Eastover, Cardinal, Paul and South Mason |
 | `js/avenue.js`, `js/crest.js` | The houses on Monument Avenue and Woodcrest Circle, drawn one by one. Their plans are in `tools/avenue.py` |
 | `js/courtyard.js` | The courtyard between the Student Success Center and Carrier Library |
 | `js/cubes.js` | The light sculpture outside Duke Hall, and when it lights up |
@@ -169,7 +169,7 @@ To test in the browser's console, try `zelduke.go('Rose Library')` or `zelduke.h
 1. Change `VERSION` in `js/version.js`.
 2. Add what changed to the top of `release-notes.html`, and to the list below.
 3. Run `python3 tools/stamp.py`. It gives each file an address that changes when the file does, so browsers never mix an old copy with new code. Do this last, before every push, even for a small fix.
-4. Commit, then tag it: `git tag v0.6.0 && git push --tags`.
+4. Commit, then tag it: `git tag v0.6.1 && git push --tags`.
 
 | Number | When it goes up |
 | --- | --- |
@@ -187,6 +187,7 @@ To test in the browser's console, try `zelduke.go('Rose Library')` or `zelduke.h
 
 ## Release history
 
+- **0.6.1** (January 2, 2027): The rest of Paul Street, and South Mason Street from Martin Luther King Jr. Way to Franklin Street, house by house from Street View.
 - **0.6.0** (January 2, 2027): Houses on Cardinal, Eastover and the west end of Paul Street, from Street View. Neighborhoods load as you come near.
 - **0.5.24** (January 2, 2027): The rest of the houses on Woodcrest Circle, with the woods at its north corner. One statue is a secret now.
 - **0.5.23** (January 2, 2027): King Hall and EnGeo follow four clean floor plans, with glass inside walls and the new rooms on every floor.

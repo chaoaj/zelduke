@@ -7,7 +7,7 @@ import { crowd } from './plants.js';
 import { onWay } from './world.js';
 
 // kind: 'round' clipped ball, 'low' hedge plant, 'juniper' tall and feathery, 'white' covered in white blossom, 'gold' covered in yellow flowers, 'plum' dark red leaves, 'pink' and 'red' azaleas in flower
-const LEAF = { round: ['#2f5a2a', '#5b8a3c'], low: ['#34612c', '#6f9a45'], juniper: ['#1f4a33', '#4f8456'], white: ['#4d7638', '#88a85a'], gold: ['#4b7333', '#7fa04c'], plum: ['#451c28', '#7c3340'], pink: ['#3f6a33', '#7a9a52'], red: ['#3a6230', '#6f9048'] }, BLOOM = { white: ['#f1f0e4', 0.16], gold: ['#e9b23c', 0.16], pink: ['#e884b0', -0.02], red: ['#d8405a', -0.02] };
+const LEAF = { round: ['#2f5a2a', '#5b8a3c'], low: ['#34612c', '#6f9a45'], juniper: ['#1f4a33', '#4f8456'], white: ['#4d7638', '#88a85a'], gold: ['#4b7333', '#7fa04c'], plum: ['#451c28', '#7c3340'], violet: ['#5b7550', '#8a9c7a'], pink: ['#3f6a33', '#7a9a52'], red: ['#3a6230', '#6f9048'] }, BLOOM = { white: ['#f1f0e4', 0.16], gold: ['#e9b23c', 0.16], violet: ['#8f80c8', 0.1], pink: ['#e884b0', -0.02], red: ['#d8405a', -0.02] };
 // fine: 2 close up, 1 a little way off, 0 far away.
 function clump(kind, seed, fine) {
   const r = rng(seed), balls = kind === 'round' ? [[0, 0.55, 0, 0.62, 0.62]] : kind === 'juniper' ? [...Array(7)].map((_, i) => [(r() - 0.5) * 0.9, 0.35 + i * 0.17, (r() - 0.5) * 0.9, 0.55 - i * 0.035, 0.5]) : [...Array(5)].map(() => [(r() - 0.5) * 0.8, 0.22 + r() * 0.16, (r() - 0.5) * 0.8, 0.40 + r() * 0.12, 0.34]), parts = [], a = new THREE.Color(), b = new THREE.Color();
