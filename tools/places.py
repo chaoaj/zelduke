@@ -67,6 +67,7 @@ GROUNDS = {'The Quad': [(-520, -525, 150)], 'The Lake Area': [(-560, 90, 140), (
            'Bridgeforth Stadium': [(-388, -110, 90)], 'The Village': [(280, -200, 110), (420, -230, 120)], 'West Campus': [(-770, -1340, 190)], 'East Campus': [(520, 140, 130), (1070, 60, 100)], 'Hillside': [(30, -380, 110)], 'Convocation and UREC': [(150, 270, 100)], 'Skyline': [(1010, 350, 110)]}
 
 # Landmarks from JMU's map: name, latitude, longitude, how to draw it, what the sign says.
+HIDDEN = {'Shmosby'}      # not on the map or in any list: people find him by walking there
 LANDMARKS = [
     ('Practice Yard', 38.43886, -78.87436, 'yard', 'Four targets for the bow and three straw dummies for the sword. Step up to the rack to fill your quiver.'),
     ('Duke Dog Alley', 38.43425, -78.86921, 'tunnel', 'The walking tunnel under Interstate 81. It began as a storm drain, so it can flood in heavy rain.'),
@@ -75,7 +76,7 @@ LANDMARKS = [
     ('Alma Mater Seal', 38.439562, -78.875351, 'seal', 'The round brick court between the Quad and the tunnel to Forbes, with the seal in the middle. The medallion here is this game\'s own design.'),
     ('Little Jimmy', 38.4372, -78.87462, 'jimmy', 'A life-size James Madison in bronze, 5 feet 4 inches tall. Students dress him up for holidays.'),
     ('Big Jimmy', 38.434097, -78.863724, 'bigjimmy', 'A bronze James Madison about 10 feet tall, among the flagpoles in front of King Hall. He arrived for the university\'s 100th birthday in 2008.'),
-    ('Shmosby', 38.4437323, -78.8679557, 'dog', 'Shmosby, a 14-pound Jack Russell and Chihuahua mix, in bronze at life size. He keeps watch over his own back yard, behind the house with the star on Mason Street.', 1.135),
+    ('Shmosby', 38.4437323, -78.8679557, 'dog', 'You found Shmosby! He is a 14-pound Jack Russell and Chihuahua mix, in bronze at life size. He keeps watch over his own back yard, behind the house with the star on Mason Street.', 1.135),
     ('Stadium Bulldog', 38.43434, -78.87267, 'bulldog', 'A bronze bulldog more than 10 feet long, standing guard outside the stadium. The sculpture is this game\'s own design.', 0.21),
     ('Warren Hall Duke Dog', 38.43783, -78.87074, 'marker', 'Another Duke Dog, outside the Union.'),
     ('Spirit Rock', 38.43293, -78.86112, 'spirit', 'Student groups paint this rock again and again.'),
@@ -87,6 +88,7 @@ LANDMARKS = [
     ('Sibert Creek Rain Garden', 38.43809, -78.86724, 'marker', 'A garden that soaks up storm water below Hillside.'),
     ('Arboretum trails', 38.42927, -78.86214, 'marker', 'Paths through the oak and hickory woods start here.'),
     ('University Park', 38.42341, -78.86716, 'marker', 'Fields, courts and trails.'),
+    ('University Park Disc Golf', 38.4250207, -78.8637069, 'golf', 'Nine holes through the woods, and two baskets on every hole: A is near and B is far. The first tee is right here. Walk up to it to play.'),
     ('Sentara Park', 38.42133, -78.86703, 'marker', 'The track and field and soccer stadium.'),
     ('Field Hockey Complex', 38.43378, -78.85660, 'marker', 'Field hockey inside a running track.'),
     ('Village Sand Volleyball Court', 38.435665, -78.868989, 'marker', 'A sand court near Frederikson Hall and the basketball court.'),

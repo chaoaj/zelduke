@@ -22,7 +22,7 @@ export class Touch {
     layer.addEventListener('pointerdown', e => {
       if (!input.active || e.pointerType === 'mouse') return;
       e.preventDefault(); layer.setPointerCapture(e.pointerId);
-      const left = e.clientX < innerWidth * 0.42 && e.clientY > innerHeight * 0.32;
+      const left = !document.body.classList.contains('golf') && e.clientX < innerWidth * 0.42 && e.clientY > innerHeight * 0.32;
       if (left && !this.stick) { this.stick = { id: e.pointerId, x: e.clientX, y: e.clientY }; this.fingers.set(e.pointerId, { role: 'stick' }); this.steer(e); }
       else this.fingers.set(e.pointerId, { role: 'look', x: e.clientX, y: e.clientY });
     });

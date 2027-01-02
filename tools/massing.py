@@ -60,7 +60,7 @@ CUT = {
 }
 
 # Front doors that photos put somewhere else than the wall nearest a path: (x, z, which way it faces)
-DOORS = {'Bookstore': (-202.25, -231.9, -.967, .256), 'Power Plant': (-475.95, -240.6, -1, .045), 'Anthony Seeger Hall': (-573.0, -761.8, .83, .56), 'The Hub': (187.1, -313.2, -.97, .24), 'Cardinal House': (506.0, -368.6, .699, .714), 'Memorial Hall Arts Complex': (-848.9, -1368.0, .82, .57)}
+DOORS = {'Atlantic Union Bank Center': (815.9, 355.2, .880, -.474), 'Power Plant': (-475.95, -240.6, -1, .045), 'Anthony Seeger Hall': (-573.0, -761.8, .83, .56), 'The Hub': (187.1, -313.2, -.97, .24), 'Cardinal House': (506.0, -368.6, .699, .714), 'Memorial Hall Arts Complex': (-848.9, -1368.0, .82, .57)}
 
 # Things standing on, or higher than, the main roof. Roof corners as drawn: (corners, bottom, top, wall, roof, shape)
 def ring(x, z, rx, rz=None, n=20, turn=0):
@@ -73,7 +73,6 @@ def ring_box(x, z, a, b, turn):
 QUAD = 0.88                                                                         # the angle Grace Street runs at, in radians
 
 ADD = {
-    'Bookstore': [([(-203.4, -244.6), (-193.6, -247.2), (-191.0, -237.4), (-200.8, -234.8)], 0, 10.4, BRICK, SLATE, HIP)],
     'Dukes Dining': [([(-232, -472), (-213, -494), (-199, -481), (-217, -458)], 12, 15.4, 'metal', LIGHT, LEVEL)],
     'Grace Street Parking Deck': [(box(-146.8, -549.5, 7, 7, 0.76), 0, 27.5, DARK, FLAT, LEVEL)],
     'Health and Behavioral Studies': [([(-196, -704), (-178, -720), (-160, -702), (-178, -686)], 25, 29, WHITE, FLAT, LEVEL)],
@@ -246,7 +245,7 @@ BENCHES = [(-9.4, -203.4, 1.3), (19.5, -199.4, 0.2), (4.6, -186.6, 3.1), (-47.6,
 def blob(x, z, a, b, turn=0): return ring(x, z, a, b, 12, turn)
 BEDS = [blob(13.2, -226.5, 3.2, 1.9, -0.5), blob(14.0, -236.5, 3.6, 2.0, -0.4), blob(-52, -236.6, 2.6, 1.6, 0.2), blob(-13.4, -178.4, 3.0, 1.5, -1.1), blob(-7.6, -158.4, 3.6, 2.1, 0.6), blob(-61.2, -152.8, 3.0, 1.8, 0.7)]
 SHRUBS = [(k, round(x + a * r, 1), round(z + b * r, 1), s) for (x, z), k, r in [((13.2, -226.5), 'low', 1), ((14, -236.5), 'juniper', 1), ((-52, -236.6), 'round', .8), ((-13.4, -178.4), 'low', .8), ((-7.6, -158.4), 'plum', 1.1), ((-61.2, -152.8), 'low', .9)] for a, b, s in [(-1.6, .4, .9), (-.4, -.5, 1.1), (.7, .5, .95), (1.7, -.4, 1.0)]]
-TREES = [(-370.6, -705.4, 2, .5), (-364.6, -698.5, 2, .5), (-357.6, -693.8, 0, .5), (-352.2, -685.1, 0, .5), (-346.2, -679.7, 2, .5), (-340.1, -673.9, 0, .5),      # small trees on Holland Yates Hall's lawn. (x, z, kind, size)
+TREES = [(577.5, 603.5, 2, 2.1), (-370.6, -705.4, 2, .5), (-364.6, -698.5, 2, .5), (-357.6, -693.8, 0, .5), (-352.2, -685.1, 0, .5), (-346.2, -679.7, 2, .5), (-340.1, -673.9, 0, .5),      # small trees on Holland Yates Hall's lawn. (x, z, kind, size)
     (-478.6, 131, 0, .5), (-474.5, 126.6, 2, .45), (-479.8, 147.5, 0, .5), (-474, 156.8, 2, .5), (-466, 161.4, 0, .5), (-424.3, 82.6, 0, .55), (-389.5, 163.5, 0, .6), (-380.6, 156.5, 0, .55), (-402, 172.5, 0, .6), (-411, 170, 2, .55)]      # and round Hartman Hall's lawn, plaza and garden
 LAMPS = [(-367.6, -701.6), (-354.4, -690.0), (-343.0, -679.4), (-333.6, -668.4)]
 # Sand volleyball courts that the map data leaves out, measured on an aerial photo: the middle, which way it runs, length, width.
@@ -261,7 +260,7 @@ SAND = [(-455.6, 70.3, -0.433, 0.901, 18.4, 9.4), (543.6, 390.9, 0.2395, 0.971, 
 def part(a0, a1, b0, b1, top=None, wall=STONE, roof=TILE, shape=HIP, cap=None, **more): return dict(at=(a0, a1, b0, b1), top=top, wall=wall, roof=roof, shape=shape, cap=cap, **more)
 def flat(a0, a1, b0, b1, top=None, wall=STONE, roof=LIGHT, **more): return part(a0, a1, b0, b1, top, wall, roof, LEVEL, **more)
 AGGREGATE, CREAM, PANEL = 'aggregate', 'cream', 'panel'
-FACES = {'W': (-.99, -.16), 'N': (-.25, -.97), 'HOUSE': (-.91, -.42), 'NE': (.63, -.777), 'SW': (-.63, .777), 'NW': (-.77, -.638), 'SE': (.77, .638)}
+FACES = {'S': (.245, .969), 'WS': (-.967, .253), 'W': (-.99, -.16), 'N': (-.25, -.97), 'HOUSE': (-.91, -.42), 'NE': (.63, -.777), 'SW': (-.63, .777), 'NW': (-.77, -.638), 'SE': (.77, .638)}
 QUADS = {
     'Wilson Hall': dict(face='NW', floors=3, lh=3.9, parts=[flat(-14, 13, -48.5, -28.0, 7.7, roof=SLATE, plain=1), part(-14, 13, -62, -48.5, 15.5, plain=1)], fronts=[]),
     'Gabbin Hall': dict(face='NW', floors=2, lh=3.9, base=1.5, void=[(-7.4, 7.4, -1.7, 1)], fronts=[dict(k='stone', a=0, b=-1.7, w=5.6, d=3.6, sw=4.4)]),
@@ -339,8 +338,18 @@ MORE = {
         posts=[(a, -.35, .42, 5) for a in (-10.4, -6.8, -2.4, -.7, 4.4, 6.1, 10.4)] + [(-10.4, -4.4, .42, 5)], rails=[(-6.8, -.35, -.7, -.35, 0, 1), (4.4, -.35, 10.4, -.35, 0, 1), (10.4, -4, 10.4, -.35, 0, 1), (-6.9, -3.2, -6.9, -.35, 0, 1)]),
     'Wine-Price Building': dict(face='NE', floors=3, lh=3.6, base=.3, wall=BRICK, roof=BROWN, level=1, parts=[wing([(4.4, -22), (37, -22), (37, 1), (4.4, 1)], 9.4, roof=BROWN), wing([(-5.5, -22), (4.4, -22), (4.4, -13.4), (-5.5, -13.4)], 13.2, roof=BROWN)], add=[flat(-22, -12, -10, -4.5, 13.6, 'white', LIGHT, foot=10.6, plain=1)],
         fronts=[dict(k='canopy', a=-12, b=0, w=9, d=3, sw=9)], posts=[(a, 2.6, .25, 4) for a in (-19, -5)]),
-    'Grafton-Stovall Theatre': dict(face='NW', floors=2, lh=4.6, base=.15, wall=BRICK, roof=SLATE, level=1, add=[wing([(-7, -17), (13, -17), (13, -5), (-7, -5)], 13.6, roof=SLATE, plain=1)], fronts=[dict(k='pavilion', a=-10.5, b=0, w=12.6, d=4.4, sw=12.6)], posts=[(a, 4.0, .4, 4) for a in (-16.4, -12.5, -8.5, -4.6)]),
-    'Mr. Chips': dict(face='N', floors=1, lh=4.2, base=.15, wall=BRICK, roof=BROWN, pitch=.3, fronts=[dict(k='shop', a=0, b=0, w=5, d=1.6, sw=5)]),
+    # Grafton-Stovall Theatre: the lobby looks across the patio at Warren Hall. Brick bays step up towards the stage, and each one stands out a little at its near end. Photos: Street View, 2013 and 2017.
+    'Grafton-Stovall Theatre': dict(face='SW', floors=1, lh=6.1, base=.1, wall=BRICK, roof=SLATE, level=1, parts=[wing([(-11, b0), (11, b0), (11, b1), (-11, b1)], h, roof=SLATE, plain=1) for b0, b1, h in ((-13.4, -6, 8.0), (-20.8, -13.4, 9.6), (-28.2, -20.8, 11.2), (-37.5, -28.2, 13.4))],
+        fronts=[dict(k='pavilion', a=0, b=0, w=19.4, d=2.7, sw=19.4)], posts=[(a, 2.2, .45, 4) for a in (-9.2, -4.9, 0, 4.9, 9.2)] + [(e * 10.5, b, .7, 9) for e in (-1, 1) for b in (-6.7, -14.1, -21.5, -28.9)], rails=[(-10.3, -.4, -14.8, -.4, -.3, 1.2), (-14.8, -.4, -14.8, -10.2, -.3, 1.2), (-14.8, -10.2, -20.6, -11.6, -.3, 1.2), (10.4, -13.2, 14.5, -11.2, -.3, 1.2), (14.5, -11.2, 19.5, -11.4, -.3, 1.2), (19.5, -11.4, 23.6, -14.4, -.3, 1.2)],
+        flats=[((-20.6, -10.2, -10.2, 6), -.03, 2)], paved=[(-20.6, -10.2, -11, 6)]),
+    # Mr. Chips: a long low shop of brick and brown timber. Its way in is at the end that faces Bluestone Drive, under the smallest of three gables. Photos: Street View, 2013 and 2026.
+    'Mr. Chips': dict(face='WS', floors=1, lh=3.0, base=.1, wall=BRICK, roof=BROWN, parts=[part(-7, 7, -32, -3.3, 3.0, BRICK, BROWN, GABLE, turn=1, pitch=.36, plain=1), part(-2.75, 1.55, -3.35, 0, 2.75, BRICK, BROWN, GABLE, turn=1, pitch=.36, plain=1)], fronts=[dict(k='shop', a=-.6, b=0, w=3.4, d=0, sw=3.4, sign=(-6.5, 9.5))],
+        posts=[(6.1, -2.1, .35, 2), (6.1, -1.3, .35, 2)], rails=[(.9, 3.6, .9, 9.6, -.2, .9)]),
+    # The Bookstore: an arcade along the parking lot and round the corner, and a square tower where the two sides meet. Photos: Street View, 2019.
+    'Bookstore': dict(face='S', floors=2, lh=3.9, base=-.4, wall=BRICK, roof=GREY, void=[(-23, 16.1, -3.2, 2), (18.5, 24, -31, -5.8), (16.1, 24, -5.8, 2)], parts=[part(-24, 24, -40, 1, 7.9, BRICK, GREY, HIP, pitch=.34)],
+        add=[part(16.1, 21.8, -5.8, -.1, 11.0, BRICK, GREY, HIP, pitch=.3, foot=4.5, plain=1), flat(-16, 16.1, -3.2, -.1, 4.5, BRICK, LIGHT, foot=3.6, plain=1), flat(18.5, 21.8, -31, -5.8, 4.5, BRICK, LIGHT, foot=3.6, plain=1)],
+        fronts=[dict(k='shopdoor', a=13.6, b=-3.2, flat=1, sw=3, w=3, d=0, sign=(26.5, 5)), dict(k='arches', a=.05, b=-3.2, w=32.1, d=3.2, sw=32.1)], flats=[((16.1, 22.5, -31, .6), -.02, 2)], paved=[(-16.6, 22.7, -.2, 1.6), (15.7, 22.7, -31.4, 1)],
+        posts=[(-15.6 + i * 4.53, -.55, .42, 5) for i in range(7)] + [(21.4, -10.6 - i * 4.9, .42, 5) for i in range(5)] + [(a, b, .6, 5) for a in (16.6, 21.3) for b in (-.6, -5.3)]),
     'Student Success Center': dict(face='NW', floors=2, lh=4.1, y=33.58, wall='pale', roof=FLAT, level=1, top=16, cut=COURTYARD['cut'], parts=[
         wing([(-70, -27), (-1.7, -27), (-1.7, 2), (-70, 2)], 8.2, STONE, LIGHT), wing([(-70, -60), (-36, -60), (-36, -27), (-70, -27)], 9.4, 'panel', LIGHT), wing([(10.2, -100), (70, -100), (70, 2), (17.1, 2), (17.1, -5.9), (10.2, -12.1)], 8.6, STONE, LIGHT)], add=[
         wing([(-9, -38.5), (17.6, -38.5), (17.6, -7.6), (-1.7, -7.6), (-1.7, -25), (-9, -25)], 12.4, 'blueglass', LIGHT), wing([(15, -84), (41, -84), (41, -72.6), (64.6, -72.6), (64.6, -46.2), (60.8, -46.2), (60.8, -7.1), (17.6, -7.1)], 13.2, BRICK, LIGHT, foot=8.6),
@@ -465,4 +474,14 @@ KING_STEPS = [dict(top=(409.9, 31.0), way=(-.9596, .2808), w=5.6, foot=(382.7, 3
 
 # ---------- OPEN FIELDS ----------
 # No tree is planted here. Hanson Field is the big lawn west of Hanson Hall, traced from a USGS aerial photo: open grass, with trees only past its south and east edges.
-OPEN = {'the Bookstore gate': [(-207, -224), (-195, -224), (-190, -203), (-203, -200)], 'Hanson Field': [(-135, -153), (-96, -153), (-92, -112), (-92, -100), (-100, -93), (-100, -68), (-135, -68)], "D-Hall's garden": [(-308.6, -301.3), (-282.9, -332.0), (-268.7, -320.1), (-294.4, -289.4)], "D-Hall's long window": [(-383.6, -355.0), (-352.1, -392.6), (-339.8, -382.3), (-371.3, -344.8)], 'the lawn behind Harrison Hall': [(-535.5, -406.5), (-554.6, -421.8), (-542.5, -437.1), (-523.3, -421.8)]}
+# ---------- THE ARBORETUM ----------
+# From JMU's map of the Arboretum (2023), its tour of the Plecker Pond loop (2025), its photos and an aerial photo of November 2026. js/arbor.js draws it.
+# bridge, boardwalk: from, to, how much higher the middle is, and how wide. The rest: the middle of each place, (x, z).
+ARBOR = {'mid': (590, 560), 'bridge': ((625.2, 573.6), (619.6, 588.0), .75, 2.3), 'boardwalk': ((594.5, 556.2), (588.6, 544.4), 0, 2.2), 'patio': (612.4, 571.2), 'willow': (605.4, 564.6), 'pavilion': (664, 538.5), 'stage': (490.5, 536), 'terrace': (488.5, 584), 'herbs': (632, 482), 'perennials': (536, 566), 'sycamore': (577.5, 603.5),
+         'clear': [[(608, 568), (614, 563), (620, 571), (616, 577)], [(584, 540), (596, 540), (600, 558), (588, 562)], [(617, 570), (628, 570), (627, 592), (615, 592)], [(656, 531), (672, 531), (672, 546), (656, 546)], [(483, 529), (498, 529), (498, 543), (483, 543)], [(484, 579), (493, 579), (493, 589), (484, 589)], [(618, 462), (647, 462), (647, 486), (618, 486)], [(600, 560), (610, 560), (610, 569), (600, 569)]]}
+# Paving that the map data leaves out, from aerial photos of November 2026: round the Atlantic Union Bank Center and its deck, and in front of Mr. Chips.
+PAVED = {'plaza': [[(608.2, 570.2), (611, 567.2), (615.5, 569), (618.2, 573.2), (616, 575.8), (611.2, 573.8)], [(485, 533.5), (489, 530.5), (494, 531.5), (496.5, 536), (494, 540.5), (488.5, 541.5), (485, 538.5)], ring(488.5, 584, 3.6, 3.6, 18), [(659, 534.5), (669, 534.5), (669, 542.5), (659, 542.5)], [(788.5, 317), (805.3, 303.4), (818.9, 280), (824.8, 270.3), (836.5, 280), (827.5, 285.9), (824.8, 299.5), (838.5, 322.9), (846.3, 336.6), (853, 369.7), (861.8, 408.7), (868.5, 455.5), (874, 505), (868, 508), (856, 463.3), (850.9, 424.3), (841, 419.5), (819, 358), (806, 331)],
+                   [(-133.4, -311.8), (-128, -318.3), (-121.2, -320.6), (-112.9, -322.9), (-87.6, -333.6), (-86.8, -331.4), (-111, -321.2), (-110.9, -314.4), (-121.2, -315.4), (-127.6, -307)]],
+         'beds': [[(834.5, 364), (839, 361), (845, 372), (848, 388), (843, 391), (838, 381)], [(849.5, 418), (854, 414), (857.5, 428), (856, 436), (852, 434)], [(851, 444), (858, 440), (861, 455), (861, 468), (856, 466)]],
+         'dock': [[(745, 469), (756.5, 455.3), (788, 461), (815, 490), (803, 507)], [(799.5, 506), (817, 492.6), (842, 513.7), (881, 541), (902, 560), (886, 562), (847, 556), (820, 541)]], 'park': [[(-130, -306.6), (-121.2, -314.9), (-110.6, -313.2), (-106.5, -309.6), (-123, -301.6)]]}
+OPEN = {**{f'the Arboretum {i}': q for i, q in enumerate(ARBOR['clear'])}, 'Hanson Field': [(-135, -153), (-96, -153), (-92, -112), (-92, -100), (-100, -93), (-100, -68), (-135, -68)], "D-Hall's garden": [(-308.6, -301.3), (-282.9, -332.0), (-268.7, -320.1), (-294.4, -289.4)], "D-Hall's long window": [(-383.6, -355.0), (-352.1, -392.6), (-339.8, -382.3), (-371.3, -344.8)], 'the lawn behind Harrison Hall': [(-535.5, -406.5), (-554.6, -421.8), (-542.5, -437.1), (-523.3, -421.8)]}

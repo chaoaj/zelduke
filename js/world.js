@@ -184,6 +184,7 @@ export function floorAt(x, y, z) {
   for (const u of W.tunnels) if (u.crown) { const s = onSpan(u, x, z); if (inCut(u, s)) return s.y; }
   const D = deckIn(x, z); let f = D ? deckFloor(D, x, y, z) : heightAt(x, z);
   for (const b of W.bridges) { const s = onSpan(b, x, z); if (s.t > -0.5 && s.t < b.l + 0.5 && Math.abs(s.d) < b.w / 2 && y > s.y - 0.9) f = Math.max(f, s.y + kerb(b, s)); }
+  const [sx, sz] = W.arbor.stage; if (Math.abs(x - sx) < 3 && Math.hypot(x - sx, z - sz) < 3) f = Math.max(f, heightAt(sx, sz) + 0.36);      // the low stage in the Arboretum
   const l = lakeAt(x, z); if (l && f < l.y - SWIM) f = l.y - SWIM;
   const p = porchAt(x, z); if (y > p - 0.9) f = Math.max(f, p); const k = bankAt(x, z); if (y > k - 0.9) f = Math.max(f, k);
   for (const b of buildingsNear(x, z)) if (!b.k && y > b.g && inBuilding(b, x, z)) { const r = roofAt(b, x, z); if (y > r - 0.75) f = Math.max(f, r); }

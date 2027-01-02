@@ -10,11 +10,11 @@ import { board } from './tunnel.js';
 
 const WHITE = '#e8e6df', TRIM = '#cfc9ba', LAMP = '#fff1cc', DARK = '#26292c', PAVE = '#b5b0a3', SMOKED = '#1f262c';
 
-/** Tools for drawing on a building from its front: windows, doors, awnings, roofs. js/avenue.js uses them too. */
+/** Tools for drawing on a building from its front: windows, doors, awnings, roofs. js/houses.js uses them too. */
 export function kit({ paint, box, cyl, bar }) {
   const group = new THREE.Group(), shrubs = [], mat = stoneWork();
   const build = (name, draw) => {
-    const F = typeof name === 'string' ? W.fronts[name] : name; if (!F) return; later(typeof name === 'string' ? name : 'a house', F.mid[0], F.mid[1], 30, () => { F.run ??= [Math.cos(F.yaw), -Math.sin(F.yaw)]; const g = [], turn = Math.atan2(-F.run[1], F.run[0]);
+    const F = typeof name === 'string' ? W.fronts[name] : name; if (!F) return; later(typeof name === 'string' ? name : F.name || 'a house', F.mid[0], F.mid[1], 30, () => { F.run ??= [Math.cos(F.yaw), -Math.sin(F.yaw)]; const g = [], turn = Math.atan2(-F.run[1], F.run[0]);
     const at = (a, b) => [F.mid[0] + F.run[0] * a - F.run[1] * b, F.mid[1] + F.run[1] * a + F.run[0] * b], land = (a, b) => heightAt(...at(a, b)) - F.y, put = (...q) => { for (const o of q) g.push(o.rotateY(turn).translate(F.mid[0], F.y, F.mid[1])); };
     // Work on one wall at a time: x runs right from its left end, and z comes out of it.
     const side = (x0, z0, t = 0) => (...q) => put(...q.map(o => o.rotateY(t).translate(x0, 0, z0)));

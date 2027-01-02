@@ -27,9 +27,11 @@ import { makeFacades } from './facades.js';
 import { makeCubes } from './cubes.js';
 import { makeWestside } from './westside.js';
 import { keepNear } from './far.js';
-import { makeAvenue } from './avenue.js';
+import { makeHoods } from './hoods.js';
 import { makeCourtyard } from './courtyard.js';
 import { makeLakeside } from './lake.js';
+import { makeArbor } from './arbor.js';
+import { makeCourse, solids } from './course.js';
 import { makeQuad } from './quad.js';
 
 const paint = (g, c) => { const n = g.attributes.position.count, a = new Float32Array(n * 3), k = new THREE.Color(c); for (let i = 0; i < n; i++) k.toArray(a, i * 3); g.setAttribute('color', new THREE.BufferAttribute(a, 3)); g.deleteAttribute('uv'); if (!g.index) g.setIndex([...Array(n).keys()]); return g; };
@@ -100,8 +102,9 @@ export function makeProps() {
   const field = W.areas.find(a => a.k === 'football'), mid = field ? [field.p.reduce((t, q) => t + q[0], 0) / field.p.length, field.p.reduce((t, q) => t + q[1], 0) / field.p.length] : [-388, -110], O = W.overpass, C = W.castle;
   one('the stadium', mid, 130, t => { const g = new THREE.Group(), m = new THREE.Mesh(mergeGeometries(stadiumParts(t)), solid); m.castShadow = m.receiveShadow = true; g.add(stadiumSigns(), m); return g; });
   one('UREC', W.urec.mid, 60, makeUrec); one('the overpass', [O.start[0] + O.axis[0] * 50, O.start[1] + O.axis[1] * 50], 130, makeOverpass); one('Holland Yates Hall', W.buildings.find(b => b.n === 'Holland Yates Hall').d, 60, makeHolland); one('the Village walk', [30, -200], 210, makeVillage); one('the underpass', W.underpass.mid, 60, makeUnderpass); one('the land bridge', [396, 440], 60, makeLandBridge); one('the stairs to King Hall', [397, 14], 40, makeKingSteps); one('Carrier Library', W.fronts['the new library'].mid, 75, makeCarrier);
-  one('Kids Castle', C.at, 40, makeCastle); one('the lake bridges', [-535, -20], 170, makeLakeside); one('the courtyard', W.fronts['the courtyard'].mid, 60, makeCourtyard); { const m = W.marks.find(q => q.k === 'cubes'); if (m) one('the cube', [m.x, m.z], 14, makeCubes); }
-  group.add(...[makeCommons, makeDhall, makeSand, makeQuad, makeDecks, makeLakeHalls, makeFacades, makeWestside, makeAvenue, makeGrounds].map(make => { const g = make(tools); g.name = make.name; return g; }));
+  one('Kids Castle', C.at, 40, makeCastle); one('the lake bridges', [-535, -20], 170, makeLakeside); one('the Arboretum', W.arbor.mid, 130, makeArbor); solids(); one('the disc golf course', [385, 980], 190, makeCourse); one('the courtyard', W.fronts['the courtyard'].mid, 60, makeCourtyard); { const m = W.marks.find(q => q.k === 'cubes'); if (m) one('the cube', [m.x, m.z], 14, makeCubes); }
+  group.add(...[makeCommons, makeDhall, makeSand, makeQuad, makeDecks, makeLakeHalls, makeFacades, makeWestside, makeGrounds].map(make => { const g = make(tools); g.name = make.name; return g; }));
+  makeHoods(tools);
   for (const [k, list] of squares) { const [a, b] = k.split(',').map(Number); later('steps and railings', a * 160 + 80, b * 160 + 80, 113, () => { const m = new THREE.Mesh(mergeGeometries(list.flatMap(f => f())), solid); m.castShadow = m.receiveShadow = true; return new THREE.Group().add(m); }); }
   if (tall.length) add(mergeGeometries(tall));
   // Flags that ripple: purple and gold, with Virginia's blue and the United States flag beside Big Jimmy, as in photos.

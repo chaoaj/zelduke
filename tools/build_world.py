@@ -21,12 +21,15 @@ from shapely.ops import unary_union, linemerge, substring
 from shapely.strtree import STRtree
 from shapely import set_precision
 import mapbox_earcut as earcut
-from places import RENAME, NAME_BY_ID, SECTIONS, GROUNDS, LANDMARKS
+from places import RENAME, NAME_BY_ID, SECTIONS, GROUNDS, LANDMARKS, HIDDEN
 import massing as M
 import avenue as AV
+import hoods as HO
+HOUSES = {**AV.AVENUE, **HO.HOUSES}
+import course as CG
 
 HERE = Path(__file__).parent; OUT = HERE.parent / 'data'; OUT.mkdir(exist_ok=True)
-X0, X1, Z0, Z1, CELL, SEA = -1280, 1280, -1520, 1840, 2.5, 380.0      # SEA: metres above sea level that the game calls y = 0
+X0, X1, Z0, Z1, CELL, SEA = -1280, 1280, -1520, 1900, 2.5, 380.0; ZT = 1840      # ZT: where the map ended when the trees were first scattered, so the old ones keep their places. SEA: metres above sea level that the game calls y = 0
 random.seed(1908)
 
 src = json.loads(gzip.open(HERE / 'source/osm.json.gz').read()); KX, KY, L0 = src['kx'], src['ky'], src['L0']
@@ -159,6 +162,8 @@ def slope_to(path, out=4.5, half=1.6):      # shape the land along a path: [(x, 
     x0, z0, x1, z1 = l.bounds
     for j, i in np.argwhere((gx > x0 - out - 3) & (gx < x1 + out + 3) & (gz > z0 - out - 3) & (gz < z1 + out + 3)):
         q = Point(gx[j, i], gz[j, i]); land[j, i] += (np.interp(l.project(q), at, [p[2] for p in pts]) - land[j, i]) * (1 - float(ease(half, half + out, l.distance(q))))
+for _k, _n in (('bridge', 'Plecker Pond bridge'), ('boardwalk', 'the wetland boardwalk')):
+    _a, _b, _up, _w = M.ARBOR[_k]; _ys = [round(max(height(*q) + .06, 37.5 if _k == 'bridge' else 37.35), 2) for q in (_a, _b)]; bridges.append({'n': _n, 'a': list(_a), 'b': list(_b), 'ya': _ys[0], 'yb': _ys[1], 'up': _up, 'w': _w, 'k': 'arbor', 'id': None})
 # Newman Lake's two crossings: banks brought level with the footbridge, and fill under the road that stops at a wall by the water.
 def lake_banks():
     L1 = M.LAKE['foot']; (ax, az, ay), (bx, bz, by) = L1['a'], L1['b']
@@ -574,6 +579,10 @@ def showker(f, n, sec, ref, bottom, door):
     for k, (pts, up, style) in enumerate(H['blocks']): emit(clean(Polygon([at(*q) for q in pts])), y, low, y + up, 4, 'brick', 'white', 'level', blank=True, **({'name': n, 'sec': sec, 'door': door} if not k else {'owner': n}))['style'] = style
 def apron(g, kind='apron'): paved.append(g); areas.append((kind, list(g.exterior.coords)))      # a walk or gravel laid over a parking lot
 def pave(g): paved.append(g); areas.append(('plaza', list(g.exterior.coords)))
+for _q in M.PAVED['dock']: apron(Polygon(_q), 'drive')
+for _q in M.PAVED['park']: apron(Polygon(_q), 'parking')
+for _q in M.PAVED['plaza']: pave(Polygon(_q))
+beds += [list(_q) for _q in M.PAVED['beds']]
 def tower_hall(f, n, sec, ref, bottom, door):
     """Eagle and Shorts: brick piers with strips of windows between them. The way in is at an inside corner."""
     H = M.TOWERS[n]; f = orient(clean(f), 1.0); q = list(f.exterior.coords)[:-1]; m = len(q); turn = lambda i: (q[i][0] - q[i - 1][0]) * (q[(i + 1) % m][1] - q[i][1]) - (q[i][1] - q[i - 1][1]) * (q[(i + 1) % m][0] - q[i][0]); inner = [i for i in range(m) if turn(i) < 0]
@@ -617,8 +626,8 @@ def home(f, n, sec, ref, bottom, door):
         if b1 - b0 > deep + 2: emit(box(m0 + 1.5, m1 - 1.5, b0 - b1, -deep + .1), y, low, y + 3, 9, 'brick', 'slate', 'hip', pitch=.4, owner=n, blank=True).update(q=1, style='rear')
     note(n, mid, H['axis'], y, run=list(H['axis']), half=round(half, 2), main=[round(m0, 2), round(m1, 2)], deep=round(deep, 2), like=H['like'], eave=H['eave'], pitch=H['pitch']); dx = -half + 4.6 if H['like'] == 'foursquare' else (m0 + m1) / 2; pave(LineString([at(dx, 0), at(dx, 9)]).buffer(.75, cap_style='flat'))
 def avenue_house(f, n, sec, ref, bottom, door):
-    """A house on Monument Avenue, from the table in tools/avenue.py. js/avenue.js draws what goes on it."""
-    H = AV.AVENUE[n]; ux, uz = H['axis']; nx, nz = -uz, ux; at0, _ = framed(H['at'], H['axis'])
+    """A private house, from the tables in tools/avenue.py and tools/hoods.py. js/houses.js draws what goes on it."""
+    H = HOUSES[n]; ux, uz = H['axis']; nx, nz = -uz, ux; at0, _ = framed(H['at'], H['axis'])
     if 'size' in H: mid, (wide, deep) = H['at'], H['size']
     else: q = [((x - H['at'][0]) * ux + (z - H['at'][1]) * uz, -(x - H['at'][0]) * uz + (z - H['at'][1]) * ux) for x, z in list(f.exterior.coords)[:-1]]; a0, a1, b0, b1 = min(c[0] for c in q), max(c[0] for c in q), min(c[1] for c in q), max(c[1] for c in q); mid, wide, deep = at0((a0 + a1) / 2, b1), a1 - a0, b1 - b0
     at, box = framed(mid, H['axis']); y = round(max(height(*at(a, 1.2)) for a in (-wide * .4, 0, wide * .4)) + H['rise'], 2); up = H.get('floor', 0)
@@ -630,13 +639,14 @@ def avenue_house(f, n, sec, ref, bottom, door):
     for p in H.get('roofs', []): block(p, True)
     for a, b, c, d in H.get('floors', []): porches.append(['home', *(round(v, 2) for v in at((a + b) / 2, c)), round(nx, 4), round(nz, 4), round(b - a, 2), round(d - c, 2), round(y + up, 2), .01, 0, 0])
     steps = []
+    M.TREES += [t for t in ((*at(a, b), k, s) for a, b, k, s in H.get('trees', [])) if all(LineString(r['p']).distance(Point(t[:2])) > r['w'] / 2 + 1.4 for r in roads if r.get('n') in ('Woodcrest Circle', 'Westmoreland Drive') and len(r['p']) > 1)]
     for a, b, w in H.get('steps', []):
         r = max(1, round((y + up - height(*at(a, b + (1 if not up else 5)))) / .155)); run = round(r * .3, 2); steps.append([a, b, w, r, run]); porches.append(['home', *(round(v, 2) for v in at(a, b)), round(nx, 4), round(nz, 4), w, .01, round(y + up, 2), run, r, 0])
-    street = min((LineString(r['p']) for r in roads if r.get('n') == 'Monument Avenue'), key=lambda l: l.distance(Point(mid))); reach = street.distance(Point(mid)) - 4.2
+    street = min((LineString(r['p']) for r in roads if r.get('n') == H.get('street', 'Monument Avenue')), key=lambda l: l.distance(Point(mid))); reach = street.distance(Point(mid)) - 4.2
     for i, (a, b) in enumerate(H.get('walk', [])): b = max(b, steps[i][1] + steps[i][4] - .2) if i < len(steps) and 'link' not in H else b; g = box(a - .65, a + .65, b, reach + 4).difference(street.buffer(4.4)); apron(max(parts(g), key=lambda q: q.area))
     if 'link' in H: apron(box(*H['link']))
     if 'drive' in H: a, b, c, k = H['drive']; g = box(a, b, c, reach + 5).difference(street.buffer(4.3)); apron(max(parts(g), key=lambda q: q.area), k)
-    note(n, mid, H['axis'], y, run=list(H['axis']), house=1, wide=round(wide, 2), deep=round(deep, 2), reach=round(reach, 2), parts=[list(p) for p in H['parts']], roofs=[list(p) for p in H.get('roofs', [])], floors=[list(p) for p in H.get('floors', [])], steps=steps, up=up, twin=H.get('twin', 0))
+    note(n, mid, H['axis'], y, run=list(H['axis']), house=1, wide=round(wide, 2), deep=round(deep, 2), reach=round(reach, 2), parts=[list(p) for p in H['parts']], roofs=[list(p) for p in H.get('roofs', [])], floors=[list(p) for p in H.get('floors', [])], steps=steps, up=up, **({'look': H['look']} if 'look' in H else {}))
 def studio(f, n, sec, ref, bottom, door):
     """The Studio Center: a tall plain brick hall with one low storey on the street."""
     H = M.STUDIO; at, box = framed(H['mid'], H['axis']); h, d, k = H['half'], H['deep'], H['annex']; nx, nz = -H['axis'][1], H['axis'][0]; y = round(height(*at(0, 2)) + .5, 2); low = low_of(f); c = [at(-h, -d), at(-h, -k), at(h, -k), at(h, -d)]; c = c if Polygon(c).exterior.is_ccw else [c[1], c[0], c[3], c[2]]
@@ -742,7 +752,7 @@ def library(f, n, sec, ref, bottom, door):
     put(drum, T['core'], 'cream', 'light'); put(Polygon(P(H['core'])), T['core'], 'cream', 'light'); put(Polygon(P(H['link'])), T['link'], 'cream', 'light'); [put(Polygon(P(q)), T['tower'], 'stone', 'light') for q in H['towers']]; put(Polygon(P(H['jones'])), T['jones'], 'stone', 'tile', 'hip', cap=9.5)
     lib_ghosts.append(unary_union([Polygon(P(q)).buffer(.05) for q in (H['core'], H['link'], *H['towers'], H['jones'])] + [drum.buffer(.05)]))
 HALLS = {**{n: quad for n in M.QUADS}, 'Carrier Library': library, 'Warren Hall': warren, 'Taylor Hall': taylor, 'D-Hall': dhall, 'Holland Yates Hall': holland, 'Showker Hall': showker, 'Sonner Admissions Hall': sonner, 'Lakeview Hall': lakeview, 'Massanutten Hall': massanutten, 'King Hall': king, 'JMAC 4': jmac4, 'JMAC 2': jmac2, 'JMAC 5': jmac5, 'Taaza 2.0': taaza, 'Studio Center': studio, 'Artworks Gallery': whitesel, 'University Services Building': usb, **{n: home for n in M.HOMES}, **{n: tower_hall for n in M.TOWERS}, **{n: row_house for n in M.ROW_HOUSES}}
-HALLS.update({n: avenue_house for n in AV.AVENUE})
+HALLS.update({n: avenue_house for n in HOUSES})
 small = [(Point(x, z), *rest) for x, z, *rest in M.SMALL]
 urec_front = {}
 def urec(f, n, sec, back_ref):
@@ -812,6 +822,7 @@ for i, t, p in raw:
     if n in M.GABLES: ang, mid, wall, roof, blocks = M.GABLES[n]; door = front_door(orient(clean(unary_union([Polygon(back([(x1, z0), (x1, z1), (x0, z1), (x0, z0)], ang, mid)) for x0, x1, z0, z1, _ in blocks]).buffer(.3).buffer(-.3)), 1.0), hs) or door if n not in M.DOORS else door; gabled(f, ref, bottom, ang, mid, blocks, n, sec, wall, roof, 3.1, door); continue
     if n in M.DECKS: deck(f, n, sec); f = Polygon()
     if i == M.STAR_HOUSE: n, sec = M.HOUSE, None
+    if i in HO.BY_ID: n, sec = HO.BY_ID[i], None
     for m, H in M.HOMES.items():      # houses without a name in the map data
         if not n and f.area and f.contains(Point(H['at'])): n, sec = m, None if H.get('private') else 'West Campus'
     for m, H in AV.AVENUE.items():
@@ -974,7 +985,7 @@ for x, z, ux, uz, L, B in M.COURTS: od.ellipse([x - X0 - L * .62, z - Z0 - L * .
 od.ellipse([D['at'][0] - X0 - 9, D['at'][1] - Z0 - 9, D['at'][0] - X0 + 9, D['at'][1] - Z0 + 9], fill=1); od.line([(D['at'][0] - X0, D['at'][1] - Z0), (D['steps'][0] - X0, D['steps'][1] - Z0)], fill=1, width=10)
 od.polygon([(x - X0, z - Z0) for x, z in c_box(-33, 38, -32, 16).exterior.coords], fill=1)
 noplay = np.array(open_pitch) > 0
-rnd = np.random.default_rng(1908); noise = gaussian_filter(rnd.random((H // 8, W // 8)), 3); noise = (noise - noise.min()) / np.ptp(noise)
+rnd = np.random.default_rng(1908); noise = gaussian_filter(rnd.random(((ZT - Z0) // 8, W // 8)), 3); noise = (noise - noise.min()) / np.ptp(noise)
 trees, buckets = [], {}
 def room(x, z, gap):
     a, b = int(x // 6), int(z // 6)
@@ -995,7 +1006,7 @@ for g in islands:      # a row of trees down the middle of each long grass islan
         if room(c.x, c.y, 5) and all(math.dist(p[:2], (c.x, c.y)) > 2 for p in props['tall'] + props['lamp']): plant(c.x, c.y, 0, .72 + .1 * (k % 3))
 print('village islands', len(islands), 'kerbs', len(kerbs), 'handrails', len(handrails), 'sand courts', len(sand))
 for _ in range(210000):
-    x, z = rnd.uniform(X0 + 8, X1 - 8), rnd.uniform(Z0 + 8, Z1 - 8); i, j = int(x - X0), int(z - Z0); g = ground[j, i]
+    x, z = rnd.uniform(X0 + 8, X1 - 8), rnd.uniform(Z0 + 8, ZT - 8); i, j = int(x - X0), int(z - Z0); g = ground[j, i]
     if g not in (ROUGH, LAWN, WOOD) or noplay[j, i] or clear[j, i] < 2.2 or house[j, i] < 5: continue
     n = noise[min(j // 8, noise.shape[0] - 1), min(i // 8, noise.shape[1] - 1)]
     if g == WOOD: chance, gap = 0.75, 4.6
@@ -1024,7 +1035,7 @@ def by_place(x, z, i, j, g):
     n = noise[min(j // 8, noise.shape[0] - 1), min(i // 8, noise.shape[1] - 1)]
     if oncampus[j, i]: near = math.hypot(x + 330, z + 400) < 420; return (.75 if near else .30 + .4 * max(0, n - .4), 7.8 if near else 8.6, 5, (1.0, 1.6), .10, .03)      # the Quad, the Village and the ground between are thick with trees
     return (.45, 6.2, 5, (.95, 1.4), .16, .04) if g == WOOD else (.10 + .35 * max(0, n - .45), 8, 5, (.9, 1.35), .08, .04) if g == LAWN else (.02 + .30 * max(0, n - .5), 8, 5, (.9, 1.35), .10, .04)
-thicken(9000, -660, -390, -640, -330, by_quad); quad_n = len(trees) - before; thicken(45000, -700, 90, -820, 20, by_place); thicken(150000, X0 + 8, X1 - 8, Z0 + 8, Z1 - 8, by_place); print('trees', before, '+', quad_n, 'on the Quad +', len(trees) - before - quad_n, 'elsewhere')
+thicken(9000, -660, -390, -640, -330, by_quad); quad_n = len(trees) - before; thicken(45000, -700, 90, -820, 20, by_place); thicken(150000, X0 + 8, X1 - 8, Z0 + 8, ZT - 8, by_place); thicken(4200, X0 + 8, X1 - 8, ZT - 8, Z1 - 8, by_place); print('trees', before, '+', quad_n, 'on the Quad +', len(trees) - before - quad_n, 'elsewhere')
 open_fields = unary_union([Polygon(q) for q in M.OPEN.values()]); had = len(trees); trees = [t for t in trees if not open_fields.contains(Point(t[0], t[1]))]; print('trees', had - len(trees), 'kept off open fields')
 # The campus's own trees, from JMU's public Tree Inventory (jmu.edu, Maps & Data), read on January 1, 2027. tools/source/trees.txt holds every living one:
 # squares of 64 m, and in each tree 3 bits for its type, 3 for its height and 12 for its place. Where the inventory has been, its trees take the place of the made-up ones.
@@ -1054,6 +1065,19 @@ cells2(plaza, 1); cells2(king_late['bed'], 2); [cells2(b.buffer(.5), 3) for b in
 taken = [t for t in taken if t is not king_late['ghost'] and not (t.contains(Point(465, 5)))] + king_late['blocks']; areas.append(('plaza', K['plaza'])); beds.append(list(king_late['bed'].exterior.coords)[:-1]); paved.append(plaza)
 for k in ('lamp', 'bench', 'rack'): props[k] = [q for q in props[k] if not plaza.contains(Point(q[0], q[1]))]
 props['lamp'] += [[414.2, 9.0], [414.6, 27.6]]; props['rack'].append([441.2, 1.6, 3.05])
+# The disc golf course in University Park, also laid late: woods between the holes, and a mown fairway from every tee to both of its baskets.
+golf = CG.holes(); fair = unary_union([g for h in golf for b in h['b'] for g in (LineString([h['t'], b[:2]]).buffer(6.6), Point(*b[:2]).buffer(8))] + [Point(*h['t']).buffer(6.5) for h in golf] + [LineString([(398, 1064), golf[0]['t']]).buffer(3)])
+rough = clean(unary_union([Point(*q) for h in golf for q in [h['t']] + [b[:2] for b in h['b']]]).convex_hull.buffer(24)).difference(fair); rnd4 = np.random.default_rng(1911)
+trees = [t for t in trees if not fair.contains(Point(t[0], t[1]))]; buckets.clear(); [buckets.setdefault((int(t[0] // 6), int(t[1] // 6)), []).append((t[0], t[1])) for t in trees]; had = len(trees); last = trees.pop(); x0, z0, x1, z1 = rough.bounds
+wild = Image.new('L', (W, H)); d4 = ImageDraw.Draw(wild)
+for g in parts(rough):
+    d4.polygon([(x - X0, z - Z0) for x, z in g.exterior.coords], fill=1)
+    for r in g.interiors: d4.polygon([(x - X0, z - Z0) for x, z in r.coords], fill=0)
+wild = np.array(wild) > 0; wild &= (clear > 7) & np.isin(ground, (ROUGH, LAWN)); ground = ground.copy(); ground[wild] = WOOD
+for _ in range(16000):
+    x, z = rnd4.uniform(x0, x1), rnd4.uniform(z0, z1); i, j = int(x - X0), int(z - Z0)
+    if wild[j, i] and house[j, i] > 7 and room(x, z, 6.2) and free(x, z) and rough.contains(Point(x, z)) and fair.distance(Point(x, z)) > .9: q = rnd4.random(); plant(x, z, 0 if q < .62 else 5 if q < .78 else 2 if q < .9 else 1, rnd4.uniform(.95, 1.45))
+trees.append(last); print('disc golf: trees planted', len(trees) - had)
 # The loading dock between King Hall and EnGeo, and the ways in to the science buildings, laid late for the same reason.
 S = M.SCIENCE; D0 = S['dock']; halls3 = unary_union([f for f in taken if f.distance(Point(500, 0)) < 170]); alley = max(parts(clean(Polygon(S['alley'])).difference(halls3)), key=lambda q: q.area); walls3 = [(q, r) for f in halls3.geoms if halls3.geom_type != 'Polygon' for ring in [list(orient(f, 1.0).exterior.coords)] for q, r in zip(ring, ring[1:]) if math.dist(q, r) > 2] if halls3.geom_type != 'Polygon' else [(q, r) for ring in [list(halls3.exterior.coords)] for q, r in zip(ring, ring[1:]) if math.dist(q, r) > 2]
 def on_wall(d):      # move a door on to the wall nearest to it that faces the same way, and square it up
@@ -1183,10 +1207,16 @@ b2 = [pack_b(b) for b in blds]
 line = lambda r: {'k': r['k'], 'w': round(r['w'], 1), 'p': rows(r['p']), **({'n': r['n']} if r['n'] else {}), **({'two': 1} if r['two'] else {}), **({'m': 1} if r.get('m') else {})}
 spot = lambda b: {k: ([round(v, 2) for v in b[k]] if isinstance(b[k], tuple) else round(b[k], 2) if isinstance(b[k], float) else b[k]) for k in b if k != 'id'}
 marks = []
-for n, lat, lon, kind, text, *turn in LANDMARKS: x, z = place(lat, lon); marks.append({'n': n, 'x': round(x, 1), 'z': round(z, 1), 'k': kind, 't': text, **({'turn': turn[0]} if turn else {}), **({'bed': M.JIMMY_BED} if kind == 'bigjimmy' else {})})
+for n, lat, lon, kind, text, *turn in LANDMARKS: x, z = place(lat, lon); marks.append({'n': n, 'x': round(x, 1), 'z': round(z, 1), 'k': kind, 't': text, **({'turn': turn[0]} if turn else {}), **({'hide': 1} if n in HIDDEN else {}), **({'bed': M.JIMMY_BED} if kind == 'bigjimmy' else {})})
 world = {'made': 'tools/build_world.py', 'credit': 'Map data © OpenStreetMap contributors (ODbL). Elevation: USGS 3DEP via Terrain Tiles.', 'sea': SEA, 'origin': L0, 'kx': KX, 'ky': KY, 'size': [X0, X1, Z0, Z1, CELL],
          'sections': [{'n': n, 't': d, 'g': GROUNDS.get(n, [])} for n, (d, _) in SECTIONS.items()], 'roads': [line(r) for r in roads if LineString(r['p']).intersects(inside)], 'areas': [{'k': k, 'p': rows(p)} for k, p in areas if clean(p).intersects(inside)],
-         'crossings': [rows(c) for c in crossings], 'campus': [rows(c.exterior.coords) for c in campus], 'buildings': b2, 'lakes': [{'y': l['y'], 'p': rows(l['p'].simplify(.2).exterior.coords)} for l in lakes], 'bridges': [spot(b) for b in bridges], 'tunnels': [spot(t) for t in tunnels], 'marks': marks, 'porches': porches, 'stadium': stadium, 'urec': urec_front, 'overpass': overpass, 'fronts': fronts, 'castle': M.CASTLE, 'lakeside': {'wall': M.LAKE['wall'], 'top': M.LAKE['top'], 'stones': M.LAKE['stones'], 'road': [q[:2] for q in M.LAKE['road']['path']]}, 'court': M.COURT, 'shelters': M.SHELTERS, 'underpass': {k: M.MAIN[k] for k in ('west', 'east', 'w', 'h', 'street', 'plaza', 'court', 'stairs')} | {'mid': M.MAIN['mid'], 'yaw': round(math.atan2(-M.MAIN['axis'][1], M.MAIN['axis'][0]), 5)}, 'kerbs': [rows(q) for q in kerbs], 'handrails': [rows(q) for q in handrails], 'shrubs': [[k, round(x, 1), round(z, 1), s] for k, x, z, s in M.SHRUBS], 'props': props, 'fields': fields}
+         'crossings': [rows(c) for c in crossings], 'campus': [rows(c.exterior.coords) for c in campus], 'buildings': b2, 'lakes': [{'y': l['y'], 'p': rows(l['p'].simplify(.2).exterior.coords)} for l in lakes], 'bridges': [spot(b) for b in bridges], 'tunnels': [spot(t) for t in tunnels], 'marks': marks, 'porches': porches, 'stadium': stadium, 'urec': urec_front, 'overpass': overpass, 'fronts': fronts, 'castle': M.CASTLE, 'lakeside': {'wall': M.LAKE['wall'], 'top': M.LAKE['top'], 'stones': M.LAKE['stones'], 'road': [q[:2] for q in M.LAKE['road']['path']]}, 'court': M.COURT, 'shelters': M.SHELTERS, 'underpass': {k: M.MAIN[k] for k in ('west', 'east', 'w', 'h', 'street', 'plaza', 'court', 'stairs')} | {'mid': M.MAIN['mid'], 'yaw': round(math.atan2(-M.MAIN['axis'][1], M.MAIN['axis'][0]), 5)}, 'kerbs': [rows(q) for q in kerbs], 'handrails': [rows(q) for q in handrails], 'shrubs': [[k, round(x, 1), round(z, 1), s] for k, x, z, s in M.SHRUBS], 'props': props, 'fields': fields, 'arbor': {k: v for k, v in M.ARBOR.items() if k != 'clear'}, 'golf': golf}
+hoods = {}      # each neighborhood's houses go in a file of their own. world.json only says where the neighborhoods are
+for n in HOUSES: hoods.setdefault(HOUSES[n]['hood'], {})[n] = fronts.pop(n)
+for old in OUT.glob('hood-*.json'): old.unlink()
+world['hoods'] = []
+for k, hs2 in hoods.items():
+    (OUT / f'hood-{k}.json').write_text(json.dumps(hs2, separators=(',', ':'))); xs, zs = zip(*(h['mid'] for h in hs2.values())); cx, cz = (min(xs) + max(xs)) / 2, (min(zs) + max(zs)) / 2; world['hoods'].append({'k': k, 'x': round(cx), 'z': round(cz), 'r': round(max(math.hypot(x - cx, z - cz) for x, z in zip(xs, zs)) + 20)}); print('hood', k, len(hs2), 'houses')
 (OUT / 'world.json').write_text(json.dumps(world, separators=(',', ':'), ensure_ascii=False))
 q = np.clip(np.round(land * 50), -30000, 30000).astype('<i2'); d = q.copy(); d[:, 1:] = q[:, 1:] - q[:, :-1]; d[1:, 0] = q[1:, 0] - q[:-1, 0]
 # Mown grass: all of the Quad, a wide strip beside every path, and a narrow one through the woods. This comes last, so it doesn't move any trees.

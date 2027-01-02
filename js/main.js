@@ -32,7 +32,7 @@ const $ = id => document.getElementById(id), canvas = $('view');
 $('version').textContent = `Version ${VERSION}`;
 
 // ---------- OPTIONS ----------
-const SAVE = 'zelduke', options = { quality: 'auto', fps: 60, sens: 1, vol: 0.7, music: true, invert: false, gentle: false, slow: false, calm: matchMedia('(prefers-reduced-motion: reduce)').matches, clock: true, hour: 16.6 };
+const SAVE = 'zelduke', options = { quality: 'auto', fps: 60, sens: 1, vol: 0.7, music: true, invert: false, gentle: false, slow: false, line: true, calm: matchMedia('(prefers-reduced-motion: reduce)').matches, clock: true, hour: 16.6 };
 try { Object.assign(options, JSON.parse(localStorage.getItem(SAVE) || '{}')); } catch { /* private browsing */ }
 const TIERS = {
   low: { dots: 1.2, grass: 0.2, msaa: 0, ratio: 0.7, shadow: 1024, contact: false }, medium: { dots: 2.1, grass: 0.45, msaa: 2, ratio: 1, shadow: 2048, every: 2 },
@@ -47,7 +47,7 @@ catch (e) { $('loading').textContent = 'This browser could not start WebGL 2. Tr
 renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap; renderer.shadowMap.autoUpdate = false; renderer.info.autoReset = false;
 const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(58, 1, 0.2, 7500), breathe = () => new Promise(r => { const t = setTimeout(r, 60); requestAnimationFrame(() => setTimeout(() => { clearTimeout(t); r(); }, 0)); });
 const input = new Input(canvas), player = new Player(camera), sound = new Sound(), touch = new Touch(input), pad = new Pad(input, touch, { lost: () => { if (state === 'play') { openDialog('pause'); $('live').textContent = 'The controller was unplugged. The game is paused.'; } } });
-let ground, grass, sky, post, hero, atlas, fight, story, saves, state = 'title', hour = +options.hour, hourTo = null, section = null, prompt = null, sayT = 0, bumpT = 0, titleT = 0, paused = false, frameNo = 0;
+let ground, grass, sky, post, hero, atlas, fight, story, saves, golf = null, state = 'title', hour = +options.hour, hourTo = null, section = null, prompt = null, sayT = 0, bumpT = 0, titleT = 0, paused = false, frameNo = 0;
 W.time = G.uTime;
 
 async function build() {
@@ -69,13 +69,18 @@ async function build() {
     hero.stepSound = run => sound.step(run, player.below || story?.room?.plan.id === 'tunnels' ? 'tunnel' : story?.room ? 'stone' : player.wet > 0.05 ? 'water' : [KIND.rough, KIND.lawn, KIND.wood, KIND.turf].includes(kindAt(player.pos.x, player.pos.z)) && player.pos.y - heightAt(player.pos.x, player.pos.z) < 0.2 ? 'grass' : 'stone');
     player.onJump = () => sound.jump(); player.onGlide = on => sound.sail(on); player.onLand = v => { sound.land(v); if (v > 12) player.shake = clamp(v / 40); };
     fight = new Fight(scene, player, camera, hero, sound, pad, say); player.onSwim = on => { sound.splash(on ? 1 : 0.5); if (on) { fight.rest(); say('You start to swim. Head for the bank to climb out.', 3.5); } };
-    story = new Story({ scene, player, camera, fight, sound, pad, sky, hero, options, phone: PHONE, say, card, fade, put, curtain, fading: () => !!fading, open: openDialog, where: () => section, keep: new Set([hero.group, hero.cloak]) }); $('start').textContent = story.saved ? 'Carry on' : 'Start walking'; $('again').hidden = !story.saved; home(); applyOptions();
+    story = new Story({ scene, player, camera, fight, sound, pad, sky, hero, options, phone: PHONE, say, card, fade, put, curtain, golf: startGolf, fading: () => !!fading, open: openDialog, where: () => section, keep: new Set([hero.group, hero.cloak]) }); $('start').textContent = story.saved ? 'Carry on' : 'Start walking'; $('again').hidden = !story.saved; home(); applyOptions();
     saves = savesWindow({ story, playing: () => state !== 'title', use: loadGame });
   });
 }
+// Disc golf has its own rules, camera and controls. Its code is only fetched when you first play.
+async function startGolf() {
+  if (golf?.coming) return; if (!golf) { golf = { coming: true }; curtain('University Park Disc Golf', 'Nine holes through the woods', 'Hanging the baskets…'); try { const { DiscGolf } = await import('./discgolf.js'); golf = new DiscGolf({ scene, player, camera, hero, sound, pad, options, story, say, card, fade, put, open: openDialog, fading: () => !!fading }); } catch (e) { console.error(e); golf = null; say(`Disc golf could not load. ${e.message}`, 6); } curtain(null); if (!golf) return; }
+  fight.rest(); golf.ask();
+}
 // Stand on the Quad, looking at Wilson Hall.
 function home() { const w = W.halls.find(b => b.n === 'Wilson Hall'), x = -500, z = -505; put(x, z, Math.atan2(w.x - x, w.z - z)); }
-function put(x, z, yaw) { if (story?.room) { story.leave(true); if (here.room) return; } fight.rest(); player.reset(x, z, yaw, floorAt(x, heightAt(x, z) + 2.2, z)); hero.fresh = true; section = null; for (let i = 0; i < 5; i++) ground.update(x, z, true); player.follow(1); sortNear(camera, true); }
+function put(x, z, yaw) { if (golf?.on && !golf.busy) golf.stop(); if (story?.room) { story.leave(true); if (here.room) return; } fight.rest(); player.reset(x, z, yaw, floorAt(x, heightAt(x, z) + 2.2, z)); hero.fresh = true; section = null; for (let i = 0; i < 5; i++) ground.update(x, z, true); player.follow(1); sortNear(camera, true); }
 
 // ---------- GRAPHICS ----------
 let scaleNow = 1, grassNow = 1, frameMs = 16, tuned = 0;
@@ -100,6 +105,7 @@ function say(text, seconds = 5) { $('say').textContent = text; $('say').classLis
 function card(t) { const c = $('card'); c.textContent = t; c.classList.remove('on'); void c.offsetWidth; c.classList.add('on'); }
 const hallNear = far => { let best = null, bd = far; for (const b of W.halls) { const d = gap(b, player.pos.x, player.pos.z); if (d < bd) { bd = d; best = b; } } return best; };
 function whereAmI() {
+  if (golf?.on) return golf.where();
   if (story.room) return `${story.tell()} You are facing ${compass(Math.sin(player.yaw), Math.cos(player.yaw))}.`;
   const p = player.pos, b = hallNear(150), s = streetAt(p.x, p.z), out = [`You are ${player.below ? `in the ${player.below.n} tunnel, under ${player.below.k === 'main' ? 'the street, between the Quad and the Forbes Center' : player.below.k === 'road' ? 'the East Campus Land Bridge' : 'Interstate 81'}` : section ? (section === 'The Quad' ? 'on the Quad' : `in ${section.replace(/^The /, 'the ')}`) : 'in Harrisonburg, off campus'}${s && !player.below ? `, near ${s}` : ''}.`];
   if (b) out.push(`${b.n} is ${feet(gap(b, p.x, p.z))} ${compass(clamp(p.x, b.box.x0, b.box.x1) - p.x || b.x - p.x, clamp(p.z, b.box.z0, b.box.z1) - p.z || b.z - p.z)}.`); if (atlas.goal) out.push(`${atlas.goal.n} is ${feet(Math.hypot(atlas.goal.x - p.x, atlas.goal.z - p.z))} ${compass(atlas.goal.x - p.x, atlas.goal.z - p.z)}.`);
@@ -107,7 +113,7 @@ function whereAmI() {
 }
 let hudT = 0, toldAct = null;
 function hud(dt) {
-  if (sayT > 0 && (sayT -= dt) <= 0) $('say').classList.remove('on'); atlas.drawMini(dt); if ((hudT -= dt) > 0) return; hudT = 0.2; const p = player.pos, room = story.room, s = room ? section : sectionAt(p.x, p.z);
+  if (sayT > 0 && (sayT -= dt) <= 0) $('say').classList.remove('on'); if (!golf?.on) atlas.drawMini(dt); if ((hudT -= dt) > 0) return; hudT = 0.2; if (golf?.on) return golf.hud(); const p = player.pos, room = story.room, s = room ? section : sectionAt(p.x, p.z);
   document.body.classList.toggle('inside', !!room);
   if (s !== section || hudT === undefined) { const first = section === null; section = s; $('section').textContent = s || 'Harrisonburg'; if (s) { card(s); if (!first) $('live').textContent = `You have entered ${s.replace(/^The /, 'the ')}.`; } }
   const b = hallNear(45), st = streetAt(p.x, p.z); $('near').textContent = room ? room.hall || room.plan.name : player.below ? player.below.n : b && b.n !== s ? b.n : st || '';
@@ -120,7 +126,7 @@ function hud(dt) {
 
 // ---------- MENUS ----------
 const dialogs = [...document.querySelectorAll('dialog')];
-function openDialog(id) { if (id === 'map' && story?.room?.plan.site) id = 'floor'; if (id === 'pause') { const R = story?.room; $('getout').hidden = !R; $('getout').textContent = R?.plan.id === 'tunnels' ? 'Climb out of the tunnels' : R ? `Leave ${R.hall || R.plan.hall || 'the building'}` : ''; $('home').hidden = !!R; } const d = $(id); if (d.open) return; if (state === 'play') { state = 'paused'; input.active = false; input.clear(); input.release(); touch.reset(); } sound.open(); d.showModal(); d.scrollTop = 0; if (id === 'map') atlas.open(); if (id === 'options') fillOptions(); if (id === 'journal') story.journal(); if (id === 'saves') saves.open(); if (id === 'floor') { const k = story.dungeon, g = story.pin(), L = k.list(); $('floorh').textContent = L.name; $('floorpic').innerHTML = k.map(g && { x: g.x - story.room.ox, z: g.z - story.room.oz }); $('floorgo').textContent = g ? `Next: ${g.n}, ${feet(Math.hypot(g.x - player.pos.x, g.z - player.pos.z))} ${compass(g.x - player.pos.x, g.z - player.pos.z)}.` : ''; requestAnimationFrame(() => { const b = $('floorpic'), m = b.querySelector('svg > path:last-child')?.getBoundingClientRect(), r = b.getBoundingClientRect(); if (m) b.scrollLeft += m.left - r.left - r.width / 2; }); $('floorshut').textContent = L.shut.length ? `Shut: ${[...new Set(L.shut)].join(', ')}.` : ''; for (const [i, l] of [['floorups', L.ups], ['floorrooms', L.rooms]]) $(i).replaceChildren(...l.map(t => Object.assign(document.createElement('li'), { textContent: t }))); } if (id === 'talk') $('talkgo').querySelector('button:not(:disabled)')?.focus(); }
+function openDialog(id) { if (golf?.on && (id === 'map' || id === 'journal')) return golf.map(); if (id === 'map' && story?.room?.plan.site) id = 'floor'; if (id === 'pause') { const R = story?.room; $('getout').hidden = !R && !golf?.on; $('getout').textContent = golf?.on ? 'Leave the course' : R?.plan.id === 'tunnels' ? 'Climb out of the tunnels' : R ? `Leave ${R.hall || R.plan.hall || 'the building'}` : ''; $('home').hidden = !!R || !!golf?.on; } const d = $(id); if (d.open) return; if (state === 'play') { state = 'paused'; input.active = false; input.clear(); input.release(); touch.reset(); } sound.open(); d.showModal(); d.scrollTop = 0; if (id === 'map') atlas.open(); if (id === 'options') fillOptions(); if (id === 'journal') story.journal(); if (id === 'saves') saves.open(); if (id === 'floor') { const k = story.dungeon, g = story.pin(), L = k.list(); $('floorh').textContent = L.name; $('floorpic').innerHTML = k.map(g && { x: g.x - story.room.ox, z: g.z - story.room.oz }); $('floorgo').textContent = g ? `Next: ${g.n}, ${feet(Math.hypot(g.x - player.pos.x, g.z - player.pos.z))} ${compass(g.x - player.pos.x, g.z - player.pos.z)}.` : ''; requestAnimationFrame(() => { const b = $('floorpic'), m = b.querySelector('svg > path:last-child')?.getBoundingClientRect(), r = b.getBoundingClientRect(); if (m) b.scrollLeft += m.left - r.left - r.width / 2; }); $('floorshut').textContent = L.shut.length ? `Shut: ${[...new Set(L.shut)].join(', ')}.` : ''; for (const [i, l] of [['floorups', L.ups], ['floorrooms', L.rooms]]) $(i).replaceChildren(...l.map(t => Object.assign(document.createElement('li'), { textContent: t }))); } if (id === 'talk') $('talkgo').querySelector('button:not(:disabled)')?.focus(); }
 function closed() { if (dialogs.some(d => d.open)) return; if (state === 'paused') { state = 'play'; input.active = true; canvas.focus({ preventScroll: true }); input.grab(); last = performance.now(); } }
 for (const d of dialogs) {
   d.addEventListener('close', closed);
@@ -133,10 +139,10 @@ const shut = () => dialogs.forEach(d => d.open && d.close());
 $('travel').onclick = () => { const p = atlas.picked; shut(); go(p); }; $('guide').onclick = () => { const p = atlas.picked, on = atlas.goal !== p; atlas.goal = on ? p : null; shut(); if (state === 'title') begin(); say(on ? `Follow the gold arrow to ${p.n}.` : 'Stopped pointing the way.'); };
 $('playkal').onclick = () => { $('pause').close(); story.kalimba.free(); };
 $('home').onclick = () => { shut(); fade(home); };
-$('getout').onclick = $('getout2').onclick = () => { shut(); story.leave(); };
+$('getout').onclick = $('getout2').onclick = () => { shut(); golf?.on ? golf.leave() : story.leave(); };
 $('mainmenu').onclick = () => { shut(); fade(title); };
 // Back to the title screen. The game is saved, so Start walking carries on from here.
-function title() { if (story.room) story.leave(true); story.save(); fight.rest(); atlas.goal = null; state = 'title'; input.active = false; input.clear(); input.release(); touch.reset(); $('hud').hidden = true; $('title').hidden = false; $('loading').textContent = 'Your game is saved.'; $('start').textContent = 'Carry on'; $('again').hidden = false; titleT = 0; section = null; $('start').focus(); }
+function title() { if (story.room) story.leave(true); golf?.on && golf.stop(); story.save(); fight.rest(); atlas.goal = null; state = 'title'; input.active = false; input.clear(); input.release(); touch.reset(); $('hud').hidden = true; $('title').hidden = false; $('loading').textContent = 'Your game is saved.'; $('start').textContent = 'Carry on'; $('again').hidden = false; titleT = 0; section = null; $('start').focus(); }
 // The loading screen for a building, or for a part of campus that is not built yet. curtain(null) lifts it.
 function curtain(name, line = '', now = '') { $('dungeon').hidden = !name; if (!name) return; for (const [k, t] of [['dungeonname', name], ['dungeonline', line], ['dungeonsay', now]]) if ($(k).textContent !== t) $(k).textContent = t; }
 function go(p) { if (state === 'title') begin(); fade(() => { put(...atlas.arrive(p)); if (atlas.goal === p) atlas.goal = null; sound.arrive(); say(`You arrive at ${p.n}.`); }); }
@@ -145,8 +151,8 @@ let fading = null; function fade(then, t = 0) { fading = { t, then }; }
 const eye = () => state === 'title' ? [-470, -470] : [player.pos.x, player.pos.z], NEAR = PHONE ? 70 : 120;
 // While the screen is dark: build what is near, a little in every frame. Returns true when it is done.
 function settle() { if (story.room) return true; const [x, z] = eye(), left = regions.work(x, z, NEAR, 30); fading.of ??= left + 1; if (left && performance.now() - (fading.from ??= performance.now()) > 160) curtain(section || sectionAt(x, z) || 'Harrisonburg', 'Stepping outside', `Building what is near, ${Math.round((1 - left / fading.of) * 100)} percent`); if (left) return false; if (fading.from) curtain(null); sortNear(camera, true); return true; }
-function fillOptions() { for (const [k, v] of Object.entries({ quality: options.quality, fps: options.fps, sens: options.sens, vol: options.vol })) $(`o-${k}`).value = v; for (const k of ['invert', 'calm', 'clock', 'music', 'gentle', 'slow']) $(`o-${k}`).checked = options[k]; const h = $('o-hour'); h.value = [...h.options].map(o => +o.value).reduce((a, b) => Math.abs(b - hour) < Math.abs(a - hour) ? b : a); }
-for (const k of ['quality', 'fps', 'sens', 'vol', 'invert', 'calm', 'clock', 'music', 'gentle', 'slow']) $(`o-${k}`).addEventListener('input', e => { options[k] = e.target.type === 'checkbox' ? e.target.checked : e.target.type === 'range' ? +e.target.value : e.target.value; applyOptions(); });
+function fillOptions() { for (const [k, v] of Object.entries({ quality: options.quality, fps: options.fps, sens: options.sens, vol: options.vol })) $(`o-${k}`).value = v; for (const k of ['invert', 'calm', 'clock', 'music', 'gentle', 'slow', 'line']) $(`o-${k}`).checked = options[k]; const h = $('o-hour'); h.value = [...h.options].map(o => +o.value).reduce((a, b) => Math.abs(b - hour) < Math.abs(a - hour) ? b : a); }
+for (const k of ['quality', 'fps', 'sens', 'vol', 'invert', 'calm', 'clock', 'music', 'gentle', 'slow', 'line']) $(`o-${k}`).addEventListener('input', e => { options[k] = e.target.type === 'checkbox' ? e.target.checked : e.target.type === 'range' ? +e.target.value : e.target.value; applyOptions(); });
 $('o-hour').addEventListener('input', e => { hourTo = null; hour = options.hour = +e.target.value; applyOptions(); });
 input.onUnlock = () => { if (state === 'play') openDialog('pause'); };
 document.addEventListener('visibilitychange', () => { if (document.hidden) { if (state !== 'title') story?.save(); if (state === 'play') openDialog('pause'); } }); addEventListener('pagehide', () => { if (state !== 'title') story?.save(); });
@@ -166,22 +172,22 @@ export function tick(dt, ms = 16) {
   const playing = state === 'play', still = state === 'paused'; if (still && frameNo % 6) { frameNo++; return; }      // rest while a menu is open
   G.uTime.value += still ? 0 : dt; if (options.clock && !still) hour += dt / 75; if (hourTo !== null) { hour = lerp(hour, hourTo, 1 - Math.exp(-3 * dt)); if (Math.abs(hour - hourTo) < 0.03) { hour = hourTo; hourTo = null; } } if (hour >= 24 && hourTo === null) hour -= 24;
   if (playing) {
-    if (input.hit('pause')) openDialog('pause'); else if (input.hit('map')) openDialog('map'); else if (input.hit('help')) openDialog('help'); if (state === 'play') story.update(dt, input, G.uNight.value, hour); if (state === 'play' && input.hit('read') && prompt && !story.now && !player.aiming) { $('signh').textContent = prompt.n; $('signtext').textContent = prompt.t; openDialog('sign'); }
-    if (state === 'play') { touch.update(dt, player.aiming, !!fight.bow.lock, fight.bow.draw); fight.update(dt, input); }
+    if (input.hit('pause')) openDialog('pause'); else if (input.hit('map') || (golf?.on && input.hit('journal'))) openDialog('map'); else if (input.hit('help')) openDialog('help'); if (state === 'play' && !golf?.on) story.update(dt, input, G.uNight.value, hour); if (state === 'play' && !golf?.on && input.hit('read') && prompt && !story.now && !player.aiming) { $('signh').textContent = prompt.n; $('signtext').textContent = prompt.t; openDialog('sign'); }
+    if (state === 'play') { touch.update(dt, player.aiming, !!fight.bow.lock, fight.bow.draw); golf?.on ? golf.update(dt, input) : fight.update(dt, input); }
     if (input.hit('where')) say(whereAmI(), 9); if (input.hit('mute')) { options.vol = options.vol > 0 ? 0 : 0.7; applyOptions(); say(options.vol ? 'Sound on.' : 'Sound off.', 2); } if (input.hit('cancel') && atlas.goal) { atlas.goal = null; say('Stopped pointing the way.', 2); }
-    if (input.hit('time')) { const s = [[8, 'Morning'], [13, 'Midday'], [16.6, 'Afternoon'], [18.7, 'Sunset'], [22, 'Night']], n = s.find(q => q[0] > hour + 0.4) || s[0]; hourTo = n[0] < hour ? n[0] + 24 : n[0]; say(`${n[1]}.`, 2); }
-    if (state === 'play') { if (!fight.bow.lock) player.look(dt, input); const slow = player.aiming && !player.grounded && player.pos.y - floorAt(player.pos.x, player.pos.y, player.pos.z) > 1.5 ? 0.3 : 1; player.move(dt * slow, input); fight.bow.fly(dt * slow, fight.arrows >= fight.cap);      // time runs slowly while you aim in mid-air
+    if (input.hit('time') && !golf?.on) { const s = [[8, 'Morning'], [13, 'Midday'], [16.6, 'Afternoon'], [18.7, 'Sunset'], [22, 'Night']], n = s.find(q => q[0] > hour + 0.4) || s[0]; hourTo = n[0] < hour ? n[0] + 24 : n[0]; say(`${n[1]}.`, 2); }
+    if (state === 'play' && !golf?.on) { if (!fight.bow.lock) player.look(dt, input); const slow = player.aiming && !player.grounded && player.pos.y - floorAt(player.pos.x, player.pos.y, player.pos.z) > 1.5 ? 0.3 : 1; player.move(dt * slow, input); fight.bow.fly(dt * slow, fight.arrows >= fight.cap);      // time runs slowly while you aim in mid-air
       if ((bumpT -= dt) < 0 && player.bump === 'edge') { bumpT = 7; say('The map ends here for now.'); } }
     input.endFrame();
   }
   if (state === 'title' && atlas) { titleT += options.calm ? 0 : dt; const d = 112 + Math.cos(titleT * 0.04) * 12, e = Math.sin(titleT * 0.05) * 8 - 3, x = -423.6 - 0.756 * d - 0.654 * e, z = -434.25 - 0.654 * d + 0.756 * e; camera.position.set(x, heightAt(x, z) + 5.5, z); camera.lookAt(-423.6, heightAt(x, z) + 9, -434.25);      // over the open lawn, between the trees
-    camera.updateMatrixWorld(); player.dist = 5.4; } else player.follow(dt);
-  G.uPlayer.value.copy(player.pos); if (!still) hero.update(dt, { pos: player.pos, yaw: player.yaw, speed: player.speed, grounded: player.grounded, vy: player.vel.y, gliding: player.gliding, bank: player.bank, ...fight.pose(player) }); if (playing) fight.sword.follow();
-  hero.show(player.dist > 1.0 || state === 'title'); sky.setTime(hour); lightCubes(hour, G.uTime.value, G.uNight.value, options.calm); sky.follow(state === 'title' ? camera.position : player.pos);
-  if (!story?.room) { if (!still && !fading?.hold) regions.update(...eye(), camera); ground.update(camera.position.x, camera.position.z); sortNear(camera); grass.userData.cull(camera); } if (playing) { hud(dt); fight.marks(input); } post.u.focus.value = player.aim * 0.8; if (story) post.u.hurt.value = options.calm ? 0 : Math.max(story.hitT * 1.1, playing && story.s.hp <= 2 ? 0.28 : 0);
+    camera.updateMatrixWorld(); player.dist = 5.4; } else if (golf?.on) golf.view(dt); else player.follow(dt);
+  G.uPlayer.value.copy(player.pos); if (!still) hero.update(dt, { pos: player.pos, yaw: player.yaw, speed: player.speed, grounded: player.grounded, vy: player.vel.y, gliding: player.gliding, bank: player.bank, ...(golf?.on ? golf.pose() : fight.pose(player)) }); if (golf?.on) golf.hold(); if (playing) fight.sword.follow();
+  hero.show(player.dist > 1.0 || state === 'title' || !!golf?.on); sky.setTime(hour); lightCubes(hour, G.uTime.value, G.uNight.value, options.calm); sky.follow(state === 'title' ? camera.position : player.pos);
+  if (!story?.room) { if (!still && !fading?.hold) regions.update(...eye(), camera); ground.update(camera.position.x, camera.position.z); sortNear(camera); grass.userData.cull(camera); } if (playing) { hud(dt); if (!golf?.on) fight.marks(input); } post.u.focus.value = player.aim * 0.8; if (story) post.u.hurt.value = options.calm ? 0 : Math.max(story.hitT * 1.1, playing && story.s.hp <= 2 ? 0.28 : 0);
   if (fading) { fading.t += dt * 3.2; if (fading.then && fading.t >= 1) { fading.then(); fading.then = null; fading.hold = true; } if (fading.hold) { fading.t = 1; if (settle()) fading.hold = false; } post.u.fade.value = fading.t < 1 ? fading.t : Math.max(0, 2.4 - fading.t) / 1.4; if (fading.t > 2.4) { fading = null; post.u.fade.value = 0; } }
   sound.update(dt, playing ? player.speed : 0, player.gliding, G.uNight.value, !!player.below || !!story?.room);
-  const busy = !playing || player.speed > 0.05 || !player.grounded || player.aiming || !!story?.boss?.awake || story?.foes.some(f => !f.gone); if (busy && playing || player.camYaw !== seenYaw || player.camPitch !== seenPitch) restT = 0; else restT += dt; seenYaw = player.camYaw; seenPitch = player.camPitch;
+  const busy = !playing || !!golf?.on || player.speed > 0.05 || !player.grounded || player.aiming || !!story?.boss?.awake || story?.foes.some(f => !f.gone); if (busy && playing || player.camYaw !== seenYaw || player.camPitch !== seenPitch) restT = 0; else restT += dt; seenYaw = player.camYaw; seenPitch = player.camPitch;
   if (frameNo++ % (busy ? tier().every || 1 : 6) === 0 || frameNo < 4)      // shadows change slowly while you stand still
     renderer.shadowMap.needsUpdate = true;
   renderer.info.reset(); post.render(scene, camera); if (playing) tune(ms, dt);
@@ -195,4 +201,4 @@ canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); $('live')
 build().then(() => { $('loading').textContent = 'Campus is ready.'; $('progress').hidden = true; $('start').disabled = false; if (!location.hash.includes('hold')) requestAnimationFrame(frame); })
   .catch(e => { console.error(e); $('progress').hidden = true; if (location.protocol === 'file:') $('loading').textContent = 'Open this page through a local web server. The README shows how.'; else window.loadFailed(e.message); });
 // For testing from the browser's console: zelduke.go('Rose Library')
-window.zelduke = { player, input, W, tick, options, renderer, scene, camera, put, get ready() { return !$('start').disabled; }, get atlas() { return atlas; }, get fight() { return fight; }, regions, get story() { return story; }, get hero() { return hero; }, get state() { return state; }, begin, hour: h => { hour = h; hourTo = null; }, go: n => go(atlas.places.find(p => p.n === n)) };
+window.zelduke = { player, input, W, tick, options, renderer, scene, camera, put, get ready() { return !$('start').disabled; }, get atlas() { return atlas; }, get fight() { return fight; }, get golf() { return golf; }, regions, get story() { return story; }, get hero() { return hero; }, get state() { return state; }, begin, hour: h => { hour = h; hourTo = null; }, go: n => go(atlas.places.find(p => p.n === n)) };

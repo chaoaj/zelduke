@@ -1,13 +1,15 @@
-// Halls away from the Quad, drawn with the same tools (see js/quad.js): Hillcrest, Wine-Price, Grafton-Stovall, Mr. Chips, the Student Success Center,
+// Halls away from the Quad, drawn with the same tools (see js/quad.js): Hillcrest, Wine-Price, the Student Success Center,
 // the Forbes Center, and one brick house on Mason Street. They follow Google Street View and aerial photos. Walls and roofs come from MORE in tools/massing.py.
 import * as THREE from 'three';
 import { heightAt } from './world.js';
 import { hip, STONE, GLASS, BRICK } from './shapes.js';
 import { board } from './tunnel.js';
+import { cornerFronts, cornerExtras } from './corner.js';
 
 const WHITE = '#e6e1d4', TRIM = '#cfc9ba', DARK = '#26292c', TILE = '#a9573c', LAMP = '#fff1cc', LEAD = '#5e605f', CREAM = '#ddd5c1', SLATE = '#7d868b', TAN = '#b79f79', COPPER = '#9a5a36', WOOD = '#6b4226';
 const row = (y, h, n = 2, more = {}) => ({ y, h, n, w: 1.02, ...more });
 export const HALL_LOOKS = {
+  Bookstore: { every: 7.4, rows: [row(5.0, 1.9, 2, { w: 1.3 })] },
   'Hillcrest Hall': { every: 4.3, rows: [row(0.85, 1.7, 2), row(4.1, 1.6, 2)] },
   'Wine-Price Building': { every: 6.0, rows: [-1, 0, 1, 2].map(i => row(3.6 * i + 0.95, 1.7, 4, { w: 0.98 })) },
   'Student Success Center': { by: (b, [a]) => b.w === 'stone' ? (a > 8 ? { every: 5.4, rows: [row(0.7, 2.7, 3, { w: 1.25 }), row(4.7, 2.7, 3, { w: 1.25 })] } : { every: 3.0, rows: [row(1.0, 1.6, 1, { w: 1.0 }), row(5.0, 1.6, 1, { w: 1.0 })] })
@@ -36,17 +38,12 @@ export function hallFronts({ F, T, g, sh, box, cyl, bar, paint, land, column, do
       glassDoors(f.a, f.b, 6.4, 2.9); g.push(box(17, 0.34, 3.5, f.a, 3.35, f.b + 1.75, '#74777a'), box(16.6, 0.06, 3.1, f.a, 3.15, f.b + 1.7, WHITE)); for (const x of [-7.6, -4.6, 4.6, 7.6]) { const s = new THREE.Shape(); s.moveTo(0, 0); s.quadraticCurveTo(0.35, 2.2, 2.9, 3.15); s.lineTo(0, 3.15); s.lineTo(-0.0, 0); g.push(paint(new THREE.ExtrudeGeometry(s, { depth: 0.2, bevelEnabled: false }).rotateY(-Math.PI / 2).translate(f.a + x + 0.1, 0, f.b + 0.02), WHITE)); }
       for (const x of [-3, 0, 3]) g.push(cyl(0.18, 0.18, 0.05, f.a + x, 3.1, f.b + 1.7, LAMP, 14)); for (const [x0, x1] of [[-10.2, -5.4], [5.4, 10.2]]) { const x = f.a + (x0 + x1) / 2, w = x1 - x0; for (const y of [0.1, 1.1]) g.push(box(w, 0.12, 0.12, x, y, f.b + 3.1, WHITE)); for (let i = 0; i <= 10; i++) g.push(box(0.06, 1, 0.08, f.a + x0 + w * i / 10, 0.6, f.b + 3.1, WHITE)); for (const y of [0.35, 0.6, 0.85]) g.push(box(w, 0.05, 0.08, x, y, f.b + 3.1, WHITE)); g.push(box(w, 1.6, 0.3, x, -0.85, f.b + 3.1, BRICK)); }
     },
-    // Grafton-Stovall: a low lobby behind square brick piers, which stand up through a deep band of dark ribbed metal.
-    pavilion(f) {
-      const z = f.b + f.d, RIB = '#5d534a'; for (const [a, b] of F.cols) g.push(box(0.9, 5.5, 0.9, a, 2.55, b, BRICK), box(1.02, 0.14, 1.02, a, 5.36, b, '#b9ae9a')); g.push(box(f.w + 0.8, 1.35, f.d + 0.2, f.a, 4.2, f.b + f.d / 2 + 0.1, RIB), box(f.w + 1.0, 0.3, f.d + 0.5, f.a, 3.4, f.b + f.d / 2 + 0.2, '#e9e4d8'), box(f.w + 1.0, 0.12, f.d + 0.4, f.a, 4.92, f.b + f.d / 2 + 0.15, LEAD)); for (let x = -f.w / 2 - 0.2; x < f.w / 2 + 0.3; x += 0.42) g.push(box(0.07, 1.34, 0.08, f.a + x, 4.2, z + 0.22, '#7a6e62')); for (const e of [-1, 1]) for (let q = 0.3; q < f.d; q += 0.42) g.push(box(0.08, 1.34, 0.07, f.a + e * (f.w / 2 + 0.42), 4.2, f.b + q, '#7a6e62'));
-      glassDoors(f.a, f.b, 8.4, 3.0, DARK); g.push(box(1.5, 1.3, 0.24, f.a + 5.4, 1.75, f.b + 0.05, WHITE), box(1.2, 1.0, 0.3, f.a + 5.4, 1.75, f.b + 0.05, GLASS), box(1.6, 0.1, 0.5, f.a + 5.4, 1.05, f.b + 0.2, WHITE)); for (const x of [-4.4, 0, 4.4]) g.push(cyl(0.16, 0.16, 0.05, f.a + x, 3.23, f.b + 2.2, LAMP, 14)); add(board(['Grafton-Stovall Theatre'], 4.2, 0.62, '#ffffff', '#3b2a78'), f.a, 4.55, z + 0.3); add(board(['FREE FILMS FRIDAY'], 4.2, 0.6, '#ffcf6b', '#1d1f21'), f.a, 3.94, z + 0.3);
-    },
     // Hoffman: a tall open frame of white posts and beams in front of a low glass lobby.
     pergola(f) {
       const z = f.b + f.d, H = 6.4; glassWall(f.a - 5.2, f.a + 5.2, 0.05, 3.6, f.b + 0.05, 8, 2, DARK); glassDoors(f.a, f.b + 0.12, 3.2, 2.9, DARK); g.push(box(13, 0.34, 1.6, f.a, 3.9, f.b + 0.8, '#3a3f42'));
       for (const [a, b] of F.cols) g.push(box(0.62, H, 0.62, a, H / 2 - 0.1, b, WHITE), box(0.8, 0.2, 0.8, a, H - 0.12, b, WHITE), box(0.8, 0.3, 0.8, a, 0.1, b, TRIM)); for (const b of [f.b + 0.9, z - 0.5]) g.push(box(f.w + 0.3, 0.62, 0.6, f.a, H + 0.2, b, WHITE)); for (const e of [-1, 1]) g.push(box(0.6, 0.62, f.d - 0.4, f.a + e * (f.w / 2 - 0.5), H + 0.2, f.b + f.d / 2 + 0.2, WHITE)); for (let i = 0; i < 9; i++) g.push(box(0.16, 0.42, f.d + 1.2, f.a + (i - 4) * (f.w + 0.6) / 8, H + 0.68, f.b + f.d / 2 + 0.2, WHITE)); g.push(box(f.w + 1.4, 0.12, f.d + 1.4, f.a, H + 0.95, f.b + f.d / 2 + 0.2, '#f1efe8')); for (const x of [-2, 2]) g.push(cyl(0.16, 0.16, 0.05, f.a + x, H - 0.05, f.b + 2.4, LAMP, 14));
     },
-    shop(f) { glassDoors(f.a, f.b, 3.4, 2.5); g.push(box(5.6, 0.24, 1.9, f.a, 2.95, f.b + 0.95, TAN)); for (const x of [-2.6, 2.6]) g.push(box(0.14, 2.9, 0.14, f.a + x, 1.4, f.b + 1.7, WHITE)); },
+...cornerFronts({ F, g, box, cyl, paint, land, add, glassDoors }),
     // The Student Success Center's way in from Mason Street: three floors of glass, set back between the stone wing and the tall corner.
     atrium(f) { glassWall(-1.5, 17.4, 0, 12.2, f.b + 0.06, 13, 6); g.push(box(9.4, 1.5, 0.3, f.a, 3.9, f.b + 0.2, WHITE), box(9.6, 0.24, f.d, f.a, 3.1, f.b + f.d / 2, WHITE)); glassDoors(f.a, f.b + 0.2, 7.2, 2.7); for (const x of [-4.4, 4.4]) g.push(cyl(0.12, 0.12, 3.0, f.a + x, 1.5, f.b + f.d - 0.3, WHITE, 12)); },
     portico(f) { const z = f.b + f.d; for (const e of [-3.8, -1.6, 1.6, 3.8]) column(f.a + e, z - 0.4, 0, 4.4, 0.26, 18); g.push(box(f.w + 0.4, 0.6, f.d, f.a, 4.7, f.b + f.d / 2, WHITE)); pediment(f.a, f.w / 2 + 0.2, 5.0, z, f.b - 0.3, 2.1); doors(f.a, f.b, { wide: 2.0 }); },
@@ -81,10 +78,7 @@ export function hallExtras({ F, T, g, sh, box, cyl, bar, paint, land, world, shr
   return {
     'Hillcrest Hall'() { chimney(7.4, -10, 5, T + 4.6); chimney(-3.6, -13, 5, T + 4); for (const a of [-1.8, 5.4, 7.2, 9]) bush('round', a, 1.4, 1.5); bush('juniper', 12.4, -3, 1.1); },
     'Wine-Price Building'() { for (const [x, y] of [[-35.9, T], [4.4, T]]) g.push(box(0.9, y + 6, 0.5, x + 0.4, (y - 6) / 2 + 0.4, 0.1, CREAM)); for (let i = -6; i < 6; i++) if (Math.abs(i * 5.4 + 14.7) > 7.5) bush('low', i * 5.4 + 2.7, 1.6, 1.1); },
-    'Grafton-Stovall Theatre'() {      // tall brick walls that fold in and out like a fan, with a pale band along the top
-      const h = T; for (let i = 0; i < 4; i++) { const x = -1.2 + i * 5.0, w = 5.3; g.push(box(w, h + 1.5, 0.7, 0, (h - 1.5) / 2, 0, BRICK).rotateY(0.2).translate(x + 0.4, 0, 0.35), box(w + 0.06, 0.5, 0.78, 0, h + 0.1, 0, CREAM).rotateY(0.2).translate(x + 0.4, 0, 0.35)); } g.push(box(20.4, 0.5, 0.3, 3, 13.4, -4.9, CREAM)); for (const a of [2, 7, 12, 17]) bush('round', a, 2.4, 1.3);
-    },
-    'Mr. Chips'() { for (const [x0, x1] of [[-14.2, -3], [3, 14.2]]) { const w = x1 - x0, x = (x0 + x1) / 2, n = Math.round(w / 1.4); g.push(box(w, 1.0, 0.16, x, 3.35, 0.06, WHITE)); for (let i = 0; i < n; i++) g.push(box(w / n - 0.1, 0.84, 0.22, x0 + w * (i + 0.5) / n, 3.35, 0.06, GLASS)); g.push(box(w, 1.5, 0.12, x, 2.08, 0.05, CREAM)); for (let i = 0; i < w / 0.3; i++) g.push(box(0.06, 1.5, 0.18, x0 + 0.15 + i * 0.3, 2.08, 0.05, TRIM)); } g.push(box(29.6, 0.45, 0.5, 0, 4.2, 0.1, TAN)); for (const e of [-1, 1]) g.push(box(0.16, 3.9, 9.6, e * 14.5, 1.95, -5.4, WHITE)); },
+    ...cornerExtras({ F, g, box, cyl, bar, land, bush }),
     'Student Success Center'() {      // the curved white canopy over the drive, bands of trim, and hedges
       const c = [-50.7, -3.7]; g.push(cyl(0.42, 0.48, 7.8, c[0], 3.6, c[1], WHITE, 24)); const s = new THREE.Shape(); s.absarc(0, 0, 8.6, -0.35, Math.PI * 0.72); s.absarc(0, 0, 3.0, Math.PI * 0.72, -0.35, true); g.push(paint(new THREE.ExtrudeGeometry(s, { depth: 0.5, bevelEnabled: false, curveSegments: 28 }).rotateX(-Math.PI / 2).translate(c[0] - 3, 7.3, c[1] + 4.7), WHITE));
       g.push(box(48.6, 0.8, 0.34, 41.2, 9.2, -5.9, WHITE), box(0.34, 0.8, 40, 66, 9.2, -26, WHITE)); for (const [a, b, w, d, y] of [[38, -41, 36.6, 58.6, 18.6], [37, -43, 26.6, 42.6, 22.4]]) for (const [x, z, lx, lz] of [[a, b + d / 2, w, 0.3], [a, b - d / 2, w, 0.3], [a - w / 2, b, 0.3, d], [a + w / 2, b, 0.3, d]]) g.push(box(lx, 0.55, lz, x, y + 0.1, z, WHITE));

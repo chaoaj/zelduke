@@ -1,6 +1,6 @@
 # Building out campus
 
-Version 0.5.19 has the first five sections finished: the Quad, the Lake Area, Bridgeforth Stadium, Warner Commons and the Village. The other sections have their land, streets, grounds and detailed building outsides, but no rooms, people or quests of their own yet. One section at a time gets finished, and each one raises the middle number. Next is Hillside, 0.6.0.
+Version 0.6.0 has the first five sections finished: the Quad, the Lake Area, Bridgeforth Stadium, Warner Commons and the Village. The other sections have their land, streets, grounds and detailed building outsides, but no rooms, people or quests of their own yet. One section at a time gets finished, and each one raises the middle number. Next is Hillside, 0.6.0.
 
 Section names follow [JMU's campus map](https://map.jmu.edu) where it has them.
 
@@ -29,7 +29,7 @@ Section names follow [JMU's campus map](https://map.jmu.edu) where it has them.
 | 0.10.0 | **The Arboretum** | 1 | Real trail woods, the pond, wildflowers | Bow and arrow targets, plant and bird spotting |
 | 0.11.0 | **Grace Street** | 15 | Insides for the Forbes Center and Hotel Madison. (All outsides, the three decks and the tunnel under Main Street are done) | A theater quest at Forbes |
 | 0.12.0 | **West Campus** | 10 | Insides for Memorial Hall, Veterans Memorial Park. (Outsides are done) | Home run contest |
-| 0.13.0 | **University Park** | 0 | The disc golf course, the field house, Sentara Park's stands | Disc golf with a bow |
+| 0.13.0 | **University Park** | 0 | The field house, Sentara Park's stands. (The disc golf course is done) | Nine holes of disc golf. Done |
 | 1.0.0 | **The full game** | | A story that ties the sections together | |
 
 Quests and ideas are suggestions. Swap them freely.
@@ -163,6 +163,12 @@ The Forbes Center's other four theaters stay closed for now, so the theater ques
 - **0.0.10: The Lake Area's halls.** Done. Hartman Hall from photos, with its grounds, and true shapes and materials for Showker, Eagle, Shorts, Sonner, Lakeview, the Tree Houses and Greek Row.
 - **0.5.9: King Hall, the cube and the title.** Done. King Hall's front from Street View and an aerial photo, an even 3 x 3 x 3 cube at Duke Hall with a game of three in a row inside it, eight prongs on the kalimba, a new name, and a title picture that shows while the game loads.
 - **0.5.15: King Hall's second floor.** Done. Rooms 236, 246, 251 and 260 match the building today, which is newer than the published plans.
+- **0.6.0: Neighborhoods.** Done. Houses are grouped into neighborhoods that are downloaded when someone comes near. Cardinal Drive, Eastover Drive and the west end of Paul Street are in. The rest of Paul Street and South Mason Street, as far north as Franklin Street, come next.
+- **0.5.24: The rest of Woodcrest Circle.** Done. All 22 houses are in, and woods stand at the north corner. Shmosby is off the map and the list of places, as an easter egg.
+- **0.5.23: King Hall and EnGeo from the clean floor plans.** Done. Room 236, 246, 251, 260 and the changed rooms on the other floors match. Glass walls inside come from the plans too.
+- **0.5.22: Woodcrest Circle and a closed door.** Done. Seventeen houses from Street View and an aerial photo. The map's south edge moved from 1840 to 1900. A small arcade game waits behind a door in King Hall.
+- **0.5.21: disc golf.** Done. Its own mode, like a dungeon: you start at the first tee, stand where the disc landed until you throw, and play nine holes.
+- **0.5.20: the Arboretum and four buildings that faced the wrong way.** Done. Street View and aerial photos for Grafton-Stovall Theatre and its patio, Mr. Chips, the Bookstore and the Atlantic Union Bank Center. The Arboretum from its own map and photos.
 - **0.5.19: King Hall and EnGeo from their floor plans.** Done. Every room on the four plans is in, at its measured size. About 250 offices, restrooms and stores are shut doors. Slanted rooms are drawn by their corners. 260 stays one room, which is newer than the plans.
 - **0.5.18: real trees and five more backs.** Done. Trees from JMU's Tree Inventory, and the backs of Darcus Johnson, Wampler, Harper Allen-Lee, Wilson and Keezell Halls from photos.
 - **0.5.17: D-Hall and the backs of the Quad.** Done. D-Hall follows photos of all four sides. Harrison Hall's back entrance follows a photo, and twelve other halls have backs in its style.
@@ -207,7 +213,7 @@ Checked against [JMU's building list](https://www.jmu.edu/directory/buildings/in
 | [x] | Hartman, Eagle and Shorts Halls | The Lake Area | The architects' and JMU's photos |
 | [x] | Lakeview and Sonner Halls, lake sides | The Lake Area | Photos across the lake. Their land sides were done before |
 | [x] | Power Plant | Bridgeforth Stadium | The builder's photos. The yard next door follows a picture from above |
-| [x] | Bookstore | Bridgeforth Stadium | Photos of the front. Street View shows the loading gate |
+| [x] | Bookstore | Bridgeforth Stadium | Turned round to match Street View: arcade and doors facing the parking lot, tower at the southeast corner |
 | [x] | Hoffman Hall | The Quad | Photos of its white pergola. In the game it stands about 4 metres from its real spot |
 | [x] | Harrison Hall and its annex | The Quad | Photos of the arched window and entrance. Moved in 0.5.17 to the side that faces Roop Hall, where an aerial photo shows it |
 | [x] | Darcus Johnson, Wampler, Harper Allen-Lee, Wilson and Keezell Halls, backs (0.5.18) | The Quad | Photos from Street View in 2013 and JMU in 2026. Trees hide parts of Wampler, Harper Allen-Lee and Wilson |
@@ -232,7 +238,7 @@ Checked against [JMU's building list](https://www.jmu.edu/directory/buildings/in
 | [ ] | Backs of ten Quad halls | The Quad | Gabbin, Johnston, Sheldon, Alumnae, Moody, Converse, Cleveland, Gifford, Wayland and Logan have a back door modeled on Harrison Hall's, and Alger on Harper Allen-Lee's. None has a photo of its own yet, and Hoffman's back is plain |
 | [ ] | Harper Allen-Lee Hall | The Quad | Its porch copies Alger Hall's |
 | [ ] | Carrier Library | The Quad | The east and west sides between the two new fronts |
-| [ ] | Grafton-Stovall Theatre | Warner Commons | The lobby now follows photos. Which side it is on is still a guess, and so is the back |
+| [x] | Grafton-Stovall Theatre | Warner Commons | Street View and aerial photos: lobby, stepped brick bays and the patio to the Union. The back is by eye |
 | [ ] | Chandler, Chesapeake and Shenandoah Halls | Skyline | Photos show the ends and lobbies, and they match in outline. Details of the lobbies |
 | [ ] | East Campus Dining Hall | Skyline | Terrace and back |
 | [ ] | Leeolou Alumni Center | East Campus | The entrance follows a photo. The garden side and back don't |
@@ -240,6 +246,10 @@ Checked against [JMU's building list](https://www.jmu.edu/directory/buildings/in
 | [ ] | Showker Hall | The Lake Area | North and west sides |
 | [ ] | Forbes Center and Student Success Center | Grace Street | Back walls |
 | [ ] | Massanutten Hall and the small West Campus houses | West Campus | Backs |
+| [x] | Woodcrest Circle houses | South of University Park | All 22 houses. Twenty fronts are from Street View. Backs and sides are guesses. Woods hide the two at the north corner, so their looks are made up |
+| [x] | Cardinal Drive and Eastover Drive houses | South of Paul Street | All 34 fronts from Street View and an aerial photo. Trees or parked trucks hid parts of about ten, so those are partly guesses. Sides and backs are plain |
+| [ ] | Paul Street houses | East of South Main Street | Seventeen fronts at the west end, as far as Ott Street's block. The rest are next |
+| [ ] | South Mason Street houses | Martin Luther King Jr. Way to Franklin Street | Next |
 | [ ] | Monument Avenue houses | West Campus | Backs, the five at the west end, and the corner house at Crawford Avenue |
 | [ ] | Mauck Stadium | The Village | Its small buildings are simple boxes |
 
@@ -274,9 +284,11 @@ Everything else on JMU's list follows photos on at least its main side.
 
 These came from my reading of the map, not from a survey. Someone who walks campus every day will spot what's wrong.
 
+- [ ] **Disc golf.** JMU's scorecard has no 3B, so 328 feet, par 3 comes from the map. On hole 4 the map and the scorecard disagree about which basket is A, so the nearer one has the shorter distance.
 - [ ] **Rooms, people and stories.** All made up. The real rooms are bigger and laid out differently, and nobody in the game is a real person.
 - [ ] **Outsides added in 0.5.1.** Colors, windows and entrances follow photos, mostly of the fronts. Backs repeat the front's pattern, and sizes are by eye. The buildings that are still guesses are in the list above.
 - [ ] **West Campus, from 0.5.4.** Street View shows the street sides only, so backs repeat the front's pattern. JMAC 2 was seen from far away. The Services Annex was mostly hidden by trees. Heights are by eye.
+- [ ] **Woodcrest Circle.** Backs, sides and rooflines are by eye. The two houses at the north corner are hidden by woods from the street and the air, so they stay plain, with the woods around them.
 - [ ] **Monument Avenue.** The fronts follow Street View pictures from 2020. Backs are guesses, two houses were half hidden by trees, and sizes are by eye. The big house on the corner of Crawford Avenue was too hidden to copy, and the five at the west end haven't been looked at. They keep the plain look.
 - [ ] **The courtyard.** The layout comes from an aerial photo and is good to about half a metre. Heights, plants and the steps down to the north-east are by eye.
 - [ ] **JMAC 4 and Massanutten Hall.** The back and far end of JMAC 4 repeat the front's pattern. Massanutten's covered stair and side lane are from one distant view.
@@ -297,7 +309,7 @@ These came from my reading of the map, not from a survey. Someone who walks camp
 - [ ] **Newman Lake's crossings.** Shapes and places come from an aerial photo. There were no photos from the ground, so the rails, the deck boards and the wall's stone are by eye.
 - [ ] **The seal.** The medallion in the brick court is this game's own design, not the university's seal.
 - [ ] **Inside the parking decks.** The outsides, floor heights and ways in follow photos and the map. The single ramp up the middle, the columns and the stalls are made up, so every deck works the same way.
-- [ ] **Backs of the newer halls.** Which side of Grafton-Stovall Theatre has the lobby is a guess. So are the back walls of the Forbes Center and the Student Success Center, and the rooms' windows on both.
+- [ ] **Backs of the newer halls.** These are guesses: the back walls of the Forbes Center and the Student Success Center, and the rooms' windows on both.
 - [ ] **Purcell Park.** Kids Castle follows photos of the new one, but its walkways are simpler than the real ones.
 - [ ] **Backs of the Quad's halls.** The fronts follow photos, most of them from 2013 to 2019. Six halls' backs follow photos: Harrison, Darcus Johnson, Wampler, Harper Allen-Lee, Wilson and Keezell. Eleven others have a back door modeled on those. Porch sizes, step counts and chimney spots are by eye. The front doors of Hoffman, Johnston, Frye and Harrison Hall Annex are guesses.
 - [ ] **Sand courts.** The ones at Shorts Hall and Shenandoah Hall come from an aerial photo, so check that they are still there.

@@ -218,7 +218,7 @@ export function makeQuad({ paint, box, cyl, bar }) {
       'Carrier Library'() { sh.face([0, -2], [1, 0], [0, 1]); for (const x of [-3.6, 3.6]) sh.window(x, 0.95, 2, 1.0, 2.1); for (const x of [-3.6, 0, 3.6]) sh.window(x, 5.3, 2, 1.0, 2.0); },
     };
     const bay = BACKS[name] && backs(BACKS[name]); for (const b of blocks) if (b.q) walls(b);
-    const kit = { name, F, T, g, sh, box, cyl, bar, paint, land, world, local, shrubs, column, rail, turned, doors, chimney, pediment, disc, dormer, floor, add(m) { const o = new THREE.Group(); o.position.set(F.mid[0], F.y, F.mid[1]); o.rotation.y = F.yaw; o.add(m); group.add(o); } }, OWN = hallFronts(kit);
+    const kit = { name, F, T, g, sh, box, cyl, bar, paint, land, world, local, shrubs, column, rail, turned, doors, chimney, pediment, disc, dormer, floor, add(m, x, y, z) { if (x !== undefined) m.position.set(x, y, z); const o = new THREE.Group(); o.position.set(F.mid[0], F.y, F.mid[1]); o.rotation.y = F.yaw; o.add(m); group.add(o); } }, OWN = hallFronts(kit);
     for (const f of F.fronts) { steps(f); (FRONT[f.k] || OWN[f.k])(f); }
     EXTRA[name]?.(); hallExtras(kit)[name]?.();
     for (const [q, shade] of [[sh.geometry(), false], [g.length && mergeGeometries(g), true]]) if (q) { const m = new THREE.Mesh(q, mat); m.position.set(F.mid[0], F.y, F.mid[1]); m.rotation.y = F.yaw; m.castShadow = shade; m.receiveShadow = true; group.add(m); }      // windows and trim are too flat to need shadows of their own

@@ -2,7 +2,7 @@
 
 An open-world adventure across a life-size James Madison University campus, made with [Three.js](https://threejs.org/) r188. You play Bowers, the ranger from [Hunt the Wumpus 3D](https://github.com/chaoaj/hunt-the-wumpus-2d).
 
-**Version 0.5.19.** The first five sections are finished: the Quad, the Lake Area, Bridgeforth Stadium, Warner Commons and the Village. Each has rooms to enter, people to talk to, a quest and five small finds. Every named JMU building now has a detailed outside.
+**Version 0.6.0.** The first five sections are finished: the Quad, the Lake Area, Bridgeforth Stadium, Warner Commons and the Village. Each has rooms to enter, people to talk to, a quest and five small finds. Every named JMU building now has a detailed outside.
 
 - **Play it:** <https://chaoaj.github.io/zelduke/> (once GitHub Pages is on for this repo)
 - **What comes next:** [PLAN.md](PLAN.md) builds campus out one section at a time
@@ -82,7 +82,10 @@ The 3D view is still mostly visual. Finding your way through it without sight is
 | `js/statues.js` | Big Jimmy, Little Jimmy, Shmosby and the stadium bulldog |
 | `js/shmosby.js`, `js/bulldog.js` | The shapes of the two dog statues. `tools/bake_statues.mjs` saves them in `data/statues.dat`, so the game starts faster |
 | `js/westside.js` | JMAC 5, Taaza 2.0, the houses on South Main Street, the Artworks Gallery, the Studio Center and University Services |
-| `js/avenue.js` | The houses on Monument Avenue. Their plans are in `tools/avenue.py` |
+| `js/hoods.js` | Neighborhoods. Each one's houses are in a file of their own, `data/hood-….json`, which is downloaded when you come near |
+| `js/houses.js` | What every private house shares: trim, steps, porches, chimneys, dormers and garages |
+| `js/looks.js` | Draws a house from a short description. `tools/hoods.py` has one for each house on Eastover, Cardinal and Paul |
+| `js/avenue.js`, `js/crest.js` | The houses on Monument Avenue and Woodcrest Circle, drawn one by one. Their plans are in `tools/avenue.py` |
 | `js/courtyard.js` | The courtyard between the Student Success Center and Carrier Library |
 | `js/cubes.js` | The light sculpture outside Duke Hall, and when it lights up |
 | `js/stadium.js`, `js/urec.js`, `js/tunnel.js` | Close-up details of the stadium, UREC's front and Duke Dog Alley |
@@ -95,6 +98,10 @@ The 3D view is still mostly visual. Finding your way through it without sight is
 | `js/castle.js` | Kids Castle and the picnic shelters in Purcell Park |
 | `js/lakehalls.js` | Up-close outsides of the Lake Area's halls: Hartman, Showker, Eagle, Shorts, Sonner, Lakeview, the Tree Houses and Greek Row |
 | `js/facades.js` | Up-close outsides of the halls everywhere else: Skyline, East Campus, Hillside, the Village, the Convocation Center, Godwin, Grace Street and West Campus. `LOOKS` sets each hall's colors and windows |
+| `js/corner.js` | Grafton-Stovall Theatre with its patio, Mr. Chips and the Bookstore |
+| `js/arbor.js` | The Arboretum: bridge, boardwalk, pond edge, willow, gardens, stage and pavilion |
+| `js/course.js` | The disc golf course in University Park: tees, signs and baskets. Their places are in `tools/course.py` |
+| `js/discgolf.js` | Playing a round of disc golf: aiming, flight, landing flags and the scorecard |
 | `js/outsides.js` | More outsides, drawn from Street View and aerial photos: the Village, The Hub, Anthony-Seeger, the power plants, the Arboretum's visitor center, Leeolou, Ballard Deck's tower and the ballparks |
 | `js/carrier.js`, `js/kingsteps.js`, `js/landbridge.js` | Carrier Library's new wings, the stairs up to King Hall, and the tunnel on Driver Drive |
 | `js/lake.js` | The footbridge, the culvert wall and the stone banks at the north end of Newman Lake |
@@ -106,6 +113,7 @@ The 3D view is still mostly visual. Finding your way through it without sight is
 | `js/saves.js` | Saving a game to a JSON file, checking one, and loading it |
 | `js/regions.js` | Builds the close-up detail of campus one place at a time, near you first, and takes it down when you are far away |
 | `js/plans.js`, `js/dungeon.js` | The insides of the 80 big buildings: a floor plan made to fit each outline, then its rooms, furniture, key, vault and boss. Only downloaded when you go in |
+| `js/arcade.js` | A small arcade game hidden in King Hall |
 | `js/king.js`, `js/kingplans.js` | King Hall, EnGeo and Physics/Chemistry: their traced floor plans and their quest |
 | `js/labs.js` | Its three puzzles: the robot, the switchboard and the laser table |
 | `walkthrough.html`, `pictures/guide/` | A guide to every quest, made to print or save as a PDF |
@@ -161,7 +169,7 @@ To test in the browser's console, try `zelduke.go('Rose Library')` or `zelduke.h
 1. Change `VERSION` in `js/version.js`.
 2. Add what changed to the top of `release-notes.html`, and to the list below.
 3. Run `python3 tools/stamp.py`. It gives each file an address that changes when the file does, so browsers never mix an old copy with new code. Do this last, before every push, even for a small fix.
-4. Commit, then tag it: `git tag v0.5.19 && git push --tags`.
+4. Commit, then tag it: `git tag v0.6.0 && git push --tags`.
 
 | Number | When it goes up |
 | --- | --- |
@@ -179,7 +187,13 @@ To test in the browser's console, try `zelduke.go('Rose Library')` or `zelduke.h
 
 ## Release history
 
-- **0.5.19** (January 1, 2027): King Hall and EnGeo are rebuilt from four floor plans, measured wall by wall, on all five floors. Room 260 stays one big room. The floor plan in the game shows every room.
+- **0.6.0** (January 2, 2027): Houses on Cardinal, Eastover and the west end of Paul Street, from Street View. Neighborhoods load as you come near.
+- **0.5.24** (January 2, 2027): The rest of the houses on Woodcrest Circle, with the woods at its north corner. One statue is a secret now.
+- **0.5.23** (January 2, 2027): King Hall and EnGeo follow four clean floor plans, with glass inside walls and the new rooms on every floor.
+- **0.5.22** (January 1, 2027): Seventeen houses on Woodcrest Circle from Street View, a map that reaches farther south, and a surprise behind a closed door in King Hall.
+- **0.5.21** (January 1, 2027): Nine holes of disc golf in University Park, from JMU's course map and scorecard, with near and far baskets, landing flags and a scorecard.
+- **0.5.20** (January 1, 2027): The Arboretum from photos, with its bridge, boardwalk, willow and gardens. Grafton-Stovall Theatre, Mr. Chips, the Bookstore and the Atlantic Union Bank Center now face the right way and follow photos.
+- **0.5.19** (January 1, 2027): King Hall and EnGeo are rebuilt from four floor plans, measured wall by wall, on all five floors. The floor plan in the game shows every room.
 - **0.5.18** (January 1, 2027): Campus trees come from JMU's public Tree Inventory, in eight types. Darcus Johnson, Wampler, Harper Allen-Lee, Wilson and Keezell Halls have true backs, with an arched gate and a round terrace beside Wampler.
 - **0.5.17** (January 1, 2027): D-Hall is rebuilt from photos of all four sides, with an arcade to walk through. Harrison Hall's back entrance follows a photo, and twelve more halls on the Quad have backs in the same style.
 - **0.5.16** (January 1, 2027): About 50 buildings have new outsides from photos, Street View and pictures from above: the Village, The Hub, Greek Row, Lakeview and Sonner Halls, Anthony-Seeger, both power plants, the Bookstore, the ballparks and more.

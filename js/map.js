@@ -19,7 +19,7 @@ export class Atlas {
   constructor(streets, player, on) {
     drawSheet(streets); Object.assign(this, { player, on, zoom: 1.2, x: 0, z: 0, goal: null, picked: null, clock: 0, dpr: 1, text: 1 }); this.big = $('bigmap'); this.mini = $('mini');
     // Everywhere you can go: halls and landmarks, sorted into their sections.
-    this.places = [...W.halls.map(b => ({ n: b.n, s: b.s, x: b.d ? b.d[0] : b.x, z: b.d ? b.d[1] : b.z, b, t: '' })), ...W.marks.map(m => ({ n: m.n, s: m.s, x: m.x, z: m.z, m, t: m.t }))].sort((a, b) => a.n.localeCompare(b.n));
+    this.places = [...W.halls.map(b => ({ n: b.n, s: b.s, x: b.d ? b.d[0] : b.x, z: b.d ? b.d[1] : b.z, b, t: '' })), ...W.marks.filter(m => !m.hide).map(m => ({ n: m.n, s: m.s, x: m.x, z: m.z, m, t: m.t }))].sort((a, b) => a.n.localeCompare(b.n));
     this.fill(); this.wire();
   }
   fill() {
@@ -41,7 +41,7 @@ export class Atlas {
   pick(p) { this.picked = p; const d = Math.hypot(p.x - this.player.pos.x, p.z - this.player.pos.z); $('placeh').textContent = p.n; $('placetext').textContent = `${p.s}. ${p.t ? p.t + ' ' : ''}${feet(d)} ${compass(p.x - this.player.pos.x, p.z - this.player.pos.z)} of you.`; $('guide').textContent = this.goal === p ? 'Stop pointing the way' : 'Point the way'; this.on.pick(p); }
   // A clear spot to stand in front of a place, and which way to face.
   arrive(p) {
-    if (['dog', 'bulldog', 'cubes'].includes(p.m?.k)) { const t = p.m.turn, [a, b] = { dog: [1.7, 3.6], bulldog: [3, 8.5], cubes: [2, 12] }[p.m.k]; return [p.x + Math.sin(t) * b + Math.cos(t) * a, p.z + Math.cos(t) * b - Math.sin(t) * a, t + Math.PI]; }      // stand to one side, or Bowers would hide him
+    if (['bulldog', 'cubes'].includes(p.m?.k)) { const t = p.m.turn, [a, b] = { bulldog: [3, 8.5], cubes: [2, 12] }[p.m.k]; return [p.x + Math.sin(t) * b + Math.cos(t) * a, p.z + Math.cos(t) * b - Math.sin(t) * a, t + Math.PI]; }      // stand to one side, or Bowers would hide him
     let sx = p.x, sz = p.z; if (p.b?.d) { const out = p.n.includes('UREC)') ? 21 : 11; sx += p.b.d[2] * out; sz += p.b.d[3] * out; } else if (p.m) { sz += p.m.k === 'tunnel' ? -9 : 6; }
     const ok = (x, z) => x > X0 + 30 && x < X1 - 30 && z > Z0 + 30 && z < Z1 - 30 && !lakeAt(x, z) && kindAt(x, z) !== 7 && !buildingsNear(x, z).some(b => inBuilding(b, x, z)) && Math.hypot(heightAt(x + 1, z) - heightAt(x - 1, z), heightAt(x, z + 1) - heightAt(x, z - 1)) < 1.1;
     for (let k = 0; k < 160; k++) { const a = k * 2.4, r = k * 0.45, x = sx + Math.cos(a) * r, z = sz + Math.sin(a) * r; if (ok(x, z) && (k < 1 || Math.hypot(x - p.x, z - p.z) > 3.5)) return [x, z, Math.atan2(p.x - x, p.z - z)]; } return [sx, sz, 0];
@@ -60,8 +60,8 @@ export class Atlas {
     this.x = hold(this.x, X0, X1, c.width / this.zoom / 2); this.z = hold(this.z, Z0, Z1, c.height / this.zoom / 2); const x = this.view(c, this.x, this.z, this.zoom), at = (a, b) => [(a - this.x) * this.zoom + c.width / 2, (b - this.z) * this.zoom + c.height / 2], q = $('zoomin').parentElement.getBoundingClientRect(), e0 = c.getBoundingClientRect(), used = [[(q.left - e0.left) * d, (q.top - e0.top) * d, (q.right - e0.left) * d, (q.bottom - e0.top) * d]];      // names keep clear of the buttons
     const label = (t, a, b, size, col, bold) => { let [px, py] = at(a, b); const f = size * d * this.text; x.font = `${bold ? 700 : 400} ${f}px "Atkinson Hyperlegible", system-ui, sans-serif`; const w = x.measureText(t).width; if (px < 0 || px > c.width || py < 0 || py > c.height) return; const e = 6 * d; px = clamp(px, w / 2 + e, c.width - w / 2 - e); py = clamp(py, f * 0.8 + e, c.height - f * 0.8 - e); const r = [px - w / 2 - 5 * d, py - f * 0.9, px + w / 2 + 5 * d, py + f * 0.9]; if (used.some(q => q[0] < r[2] && q[2] > r[0] && q[1] < r[3] && q[3] > r[1])) return; used.push(r); x.textAlign = 'center'; x.textBaseline = 'middle'; x.lineJoin = 'round'; x.lineWidth = f * 0.32; x.strokeStyle = '#1a0a2e'; x.strokeText(t, px, py); x.fillStyle = col; x.fillText(t, px, py); };
     if (this.zoom / d < 1.1) for (const s of W.sections) if (s.mid) label(s.n, ...s.mid, 17, '#ffe39a', true);
-    for (const m of W.marks) { const [px, py] = at(m.x, m.z); x.beginPath(); x.arc(px, py, 4 * d, 0, 7); x.fillStyle = '#fff'; x.fill(); x.lineWidth = 2 * d; x.strokeStyle = '#5b1fa0'; x.stroke(); }
-    if (this.zoom / d > 0.75) { for (const b of W.halls) label(b.n, b.x, b.z, 14, '#fff'); if (this.zoom / d > 1.1) for (const m of W.marks) label(m.n, m.x, m.z + 12 / this.zoom * d, 13, '#e3cbff'); }
+    for (const m of W.marks) if (!m.hide) { const [px, py] = at(m.x, m.z); x.beginPath(); x.arc(px, py, 4 * d, 0, 7); x.fillStyle = '#fff'; x.fill(); x.lineWidth = 2 * d; x.strokeStyle = '#5b1fa0'; x.stroke(); }
+    if (this.zoom / d > 0.75) { for (const b of W.halls) label(b.n, b.x, b.z, 14, '#fff'); if (this.zoom / d > 1.1) for (const m of W.marks) if (!m.hide) label(m.n, m.x, m.z + 12 / this.zoom * d, 13, '#e3cbff'); }
     if (this.goal) this.pin(x, ...at(this.goal.x, this.goal.z), 9 * d); this.arrow(x, ...at(this.player.pos.x, this.player.pos.z), this.player.yaw, 13 * d);
   }
   drawMini(dt) {

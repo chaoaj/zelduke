@@ -28,7 +28,7 @@ const LOOKS = {
   'East Campus Power Plant': { w: 'pale', tint: '#b9bcba', rtint: '#c9c8c2', q: 1 },
   'Hillside Hall': hillside, 'Bell Hall': hillside, 'McGraw-Long Hall': hillside,
   'Potomac Hall': { w: 'brick', tint: '#a8644c', win: [3.2, 0.52, 0.30, 0.74], trim: [2, 1, 0, 0], rtint: '#5a5f68' }, 'The Hub': { w: 'white', tint: '#dcdedd', q: 1 }, 'Cardinal House': { w: 'brick', tint: '#8a6a50', rtint: '#6f6a62', q: 1 },
-  Bookstore: { w: 'brick', tint: '#86543f', rtint: '#5b5e63', win: [5.0, 1.35, 0.24, 0.84], trim: [2, 3, 0, 0] }, 'Power Plant': { w: 'stone', tint: '#6f7477', q: 1 },
+  'Power Plant': { w: 'stone', tint: '#6f7477', q: 1 },
   'Memorial Hall': { w: 'brick', tint: '#a27358', win: [4.3, 1.6, 0.22, 0.80], trim: [2, 4, 0, 0] }, 'Memorial Hall Arts Complex': { w: 'metal', tint: '#cfc6ac', rtint: '#c9bd9d', q: 1 },
   'Hotel Madison': { w: 'cream', tint: '#ddd4be', win: [3.7, 0.78, 0.27, 0.74], trim: [1, 2, 0, 1] }, 'Health and Behavioral Studies': { w: 'pale', tint: '#a9adb0', win: [2.9, 0.42, 0.20, 0.82], trim: [1, 1, 0, 1] },
   'Foundation Hall': { w: 'brick', tint: '#8f4f3d', win: [3.7, 0.62, 0.26, 0.78], trim: [2, 2, 0, 0] },
@@ -115,6 +115,9 @@ export function makeFacades({ paint, box, cyl, bar }) {
     D.put(box(36, 0.06, 15, 0, -0.01, 8, '#b7b2a6')); for (const e of [-1, 1]) { D.put(box(0.9, 0.55, 5.4, e * 19.4, 0.2, 8, '#c9b48f')); for (let i = 0; i < 4; i++) bush(i % 2 ? 'gold' : 'round', ...D.at(e * 21, 5.4 + i * 1.6), 0.9); }
     // The tall sign by the walk, with a dark screen.
     { const X = 27, Z = 17, [x, z] = D.at(X, Z), y = heightAt(x, z) - M.d[4]; D.put(box(3.4, 0.9, 1.5, X, y + 0.3, Z, '#c9b48f'), box(2.8, 6.4, 1.1, X, y + 3.6, Z, '#dcd9cf'), box(3.6, 0.5, 1.7, X, y + 7.0, Z, WHITE), box(2.1, 3.1, 1.16, X, y + 4.2, Z, '#3a1f6b')); }
+    // The plaza between the arena and its parking deck: planted ovals with low concrete rims, and lamps along the walk.
+    for (const [x, z, rx, rz, t] of [[841, 375, 4.2, 13, -0.35], [854, 426, 3.2, 9.5, -0.12], [858, 456, 3.6, 11, -0.1]]) { const y = heightAt(x, z), at = (a, k) => [x + Math.cos(a) * rx * k * Math.cos(t) - Math.sin(a) * rz * k * Math.sin(t), z + Math.cos(a) * rx * k * Math.sin(t) + Math.sin(a) * rz * k * Math.cos(t)]; g.push(cyl(1, 1, 0.5, 0, 0, 0, '#c3beb2', 28).scale(rx + 0.3, 1, rz + 0.3).rotateY(-t).translate(x, y + 0.05, z), cyl(1, 1, 0.1, 0, 0, 0, '#5f4632', 28).scale(rx, 1, rz).rotateY(-t).translate(x, y + 0.3, z)); for (let i = 0; i < 10; i++) { const [a, b] = at(i * 0.628, 0.62); bush(['gold', 'low', 'plum', 'low'][i % 4], a, b, 0.95); } for (const k of [-0.45, 0, 0.45]) { const [a, b] = at(Math.PI / 2, k); bush('round', a, b, 1.15); } for (const k of [-0.66, 0, 0.66]) W.round.push({ x: at(Math.PI / 2, k)[0], z: at(Math.PI / 2, k)[1], r: rx, h: 0.5 }); }
+    for (const [x, z] of [[826, 292], [834, 318], [845, 345], [857, 385], [864, 420], [869, 455], [872, 490]]) { const y = heightAt(x, z); g.push(cyl(0.07, 0.1, 5, x, y + 2.5, z, '#26292c', 10), cyl(0.3, 0.16, 0.4, x, y + 5.1, z, LAMP, 12), cyl(0.34, 0.34, 0.08, x, y + 5.36, z, '#26292c', 12)); W.round.push({ x, z, r: 0.18, h: 5 }); }
     units(g, M, [[-30, 38], [-22, 44], [34, 30], [40, 22]], M.e);
   });
 
@@ -249,15 +252,7 @@ export function makeFacades({ paint, box, cyl, bar }) {
     if (l < 0.6 || hid(l / 2, 4)) return; s.slab(-0.1, l + 0.1, top - 0.2, top + 1.5, 0, 0.5, '#e6e8e7'); s.slab(0, l, 4.9, 5.3, 0, 0.9, '#e6e8e7'); s.slab(0, l, -2, 0.35, 0, 0.2, '#b5b7b4');
   }, (s, M, g) => { const D = entry(M, g, { w: 6, h: 3.4, deep: 6, over: 3, posts: 2, post: 0.24, roof: '#e6e8e7', thick: 0.5, name: 'ROSE LIBRARY', size: 0.7 }); D.put(box(1.1, 13.2, 7.5, -7.2, 5.8, 3.4, '#e6e8e7'), box(12, 0.45, 5.4, -1.4, 8.6, 2.6, '#a98468')); for (let i = 1; i < 6; i++) D.put(box(1.14, 0.05, 7.54, -7.2, i * 2.2, 3.4, '#c4c7c6')); });
 
-  // ---------- LEEOLOU, THE POWER PLANTS, THE HUB AND THE BOOKSTORE ----------
-  hall('Bookstore', (s, b, { l, top, hid }) => {
-    if (l < 1.5) return; cap(s, top, 0.5, 0.4, WHITE); if (hid(l / 2, 2)) return; s.slab(0, l, 3.4, 3.8, 0, 0.12, '#d8d0be'); s.slab(0, l, -1.5, 0.5, 0, 0.14, '#cbc3b1');
-    if (!b.n) { const m = l / 2; for (const [y, h] of [[0.7, 2.4], [5.0, 3.0]]) { s.slab(m - 2.2, m + 2.2, y - 0.2, y + h, 0, 0.1, WHITE); for (let i = 0; i < 4; i++) for (let j = 0; j < 2; j++) s.pane(m - 2.05 + i * 1.04, m - 2.05 + i * 1.04 + 0.94, y + j * h / 2, y + (j + 1) * h / 2 - 0.08, 0.12, GLASS); s.fan(m, y + h, 0, 2.2, 0, Math.PI, 0.1, y > 3 ? WHITE : '#d8d0be', 14); if (y > 3) for (let k = 0; k < 6; k++) s.fan(m, y + h + 0.06, 0.2, 2.0, k * Math.PI / 6 + 0.04, (k + 1) * Math.PI / 6 - 0.04, 0.12, GLASS, 2); } }
-  }, (s, M, g) => {
-    entry(M, g, { w: 3.6, deep: 2.4, posts: 1, name: 'BOOKSTORE', size: 0.6 });
-    // The loading yard on the west side, behind a grey gate on brick posts.
-    const D = door([-193.9, -211.5, -0.97, 0.245, heightAt(-197, -211)], g); for (const x of [-3.2, 3.2]) { D.put(box(0.9, 2.9, 0.9, x, 1.35, 2.6, BRICK), box(1.1, 0.2, 1.1, x, 2.88, 2.6, '#d8d0be'), box(0.4, 2.2, 2.4, x, 1.0, 1.2, BRICK)); D.post(x, 2.6, 0.7, 3); D.post(x, 1.2, 0.6, 3); } for (const x of [-1.4, 1.4]) D.put(box(2.7, 2.2, 0.1, x, 1.15, 2.6, '#9fa3a5')); for (let x = -2.6; x < 2.7; x += 0.3) D.put(box(0.04, 2.2, 0.14, x, 1.15, 2.6, '#8a8e90')); for (const x of [-2, -0.7, 0.7, 2]) D.post(x, 2.6, 0.6, 3); for (const [x, z] of [[-4.8, 2.4], [-6.3, 2.2], [4.8, 2.4], [6.4, 2.3]]) bush('juniper', ...D.at(x, z), 1.5);
-  });
+  // ---------- LEEOLOU, THE POWER PLANTS AND THE HUB ----------
 
   // ---------- HILLSIDE ----------
   // Brick below, pale panels above with slim dark windows, and open brick stairs at the ends.

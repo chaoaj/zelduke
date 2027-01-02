@@ -19,7 +19,7 @@ def gather():
     while queue:
         f = queue.pop()
         if f in need: continue
-        need[f] = f.read_text(); queue += [(f.parent / m).resolve() for m in re.findall(r"from '(\.[^']+)'", need[f])]
+        need[f] = f.read_text(); queue += [(f.parent / m).resolve() for m in re.findall(r"(?:from |import\()'(\.[^']+)'", need[f])]
     for d in ('js', 'data', 'lib', 'fonts'): shutil.rmtree(OUT / d, ignore_errors=True)
     for f, s in need.items():
         shared = f.parent.name == 'ranger'; to = OUT / 'js' / ('shared' if shared else '') / f.name; to.parent.mkdir(parents=True, exist_ok=True); to.write_text(s.replace("'../ranger/", "'./shared/"))
@@ -42,7 +42,8 @@ def geojson():
     for r in W['roads']:
         k = r['k']; add('path' if k in ('walk', 'steps', 'trail') else 'rail' if k == 'rail' else 'stream' if k == 'stream' else 'road', 'LineString', points(r['p']), name=r.get('n'), type=k, width=r['w'])
     for b in W['buildings']: add('building', 'Polygon', points(b['p']), name=b.get('n') if b.get('s') else None, section=b.get('s'), part_of=b.get('o') if b.get('o') in NAMED else None, height=round(b['e'] - b['g'], 1), ground=round(b['g'] + W['sea'], 1), wall=b['w'], roof=b['r'])
-    for m in W['marks']: add('landmark', 'Point', [(m['x'], m['z'])], name=m['n'], about=m['t'])
+    for m in W['marks']:
+        if not m.get('hide'): add('landmark', 'Point', [(m['x'], m['z'])], name=m['n'], about=m['t'])
     (OUT / 'campus.geojson').write_text(json.dumps({'type': 'FeatureCollection', 'attribution': W['credit'], 'features': out}, ensure_ascii=False, separators=(',', ':'))); print(len(out), 'outlines')
 NAMED = {b['n'] for b in W['buildings'] if b.get('s')}
 

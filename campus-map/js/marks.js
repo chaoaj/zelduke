@@ -55,7 +55,7 @@ export function makeMarks() {
   const group = new THREE.Group(), parts = [];
   const statues = W.marks.filter(m => m.k.endsWith('jimmy') || m.k === 'dog' || m.k === 'bulldog'); for (const m of statues) later(m.n, m.x, m.z, 8, () => makeStatues([m]));
   for (const m of W.marks) {
-    if (statues.includes(m) || m.k === 'yard' || m.k === 'tunnel' || m.k === 'castle' || m.k === 'cubes') continue;      // these are built in yard.js, tunnel.js, castle.js and cubes.js
+    if (statues.includes(m) || m.k === 'yard' || m.k === 'tunnel' || m.k === 'castle' || m.k === 'cubes' || m.k === 'golf') continue;      // these are built in yard.js, tunnel.js, castle.js, cubes.js and course.js
     if (m.k === 'rock') { later(m.n, m.x, m.z, 12, () => kissingRock(m)); continue; }
     if (m.k === 'seal') { later(m.n, m.x, m.z, 40, court); continue; }
     const y = heightAt(m.x, m.z);
